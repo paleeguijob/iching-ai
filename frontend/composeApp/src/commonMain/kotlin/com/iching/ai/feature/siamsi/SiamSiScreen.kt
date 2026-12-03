@@ -194,9 +194,14 @@ fun SiamSiScreen(viewModel: SiamSiViewModel, onBack: () -> Unit, onOpenPaywall: 
                     results = s.progress.rounds.mapNotNull { it.result },
                     shown = s.progress.rounds.last().result,
                     autoConfirmed = s.autoConfirmed,
-                    button = strings.openSlip,
+                    button = when {
+                        s.opening -> LocalStrings.current.common.openingAd
+                        viewModel.slipNeedsAd -> strings.openSlipWithAd
+                        else -> strings.openSlip
+                    },
                     onButton = viewModel::onOpenSlip,
                     onToss = null,
+                    notice = s.notice,
                 )
                 is SiamSiStage.Slip -> if (set != null) {
                     Column(
@@ -277,6 +282,7 @@ private fun DrawStep(
     button: String?,
     onButton: () -> Unit,
     bottom: (@Composable () -> Unit)? = null,
+    notice: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(Modifier.fillMaxSize().navigationBarsPadding()) {
@@ -287,6 +293,15 @@ private fun DrawStep(
             horizontalAlignment = Alignment.CenterHorizontally,
             content = content,
         )
+        notice?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.bodySmall,
+                color = ZenColors.CinnabarRed,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = ZenSpacing.screen).padding(top = ZenSpacing.sm),
+            )
+        }
         Box(Modifier.padding(horizontal = ZenSpacing.screen, vertical = ZenSpacing.lg)) {
             when {
                 bottom != null -> bottom()
@@ -400,9 +415,10 @@ private fun PuaStep(
     button: String,
     onButton: () -> Unit,
     onToss: (() -> Unit)?,
+    notice: String? = null,
 ) {
     val strings = LocalStrings.current.siamsi
-    DrawStep(progress = 0.9f, button = button, onButton = onButton) {
+    DrawStep(progress = 0.9f, button = button, onButton = onButton, notice = notice) {
         Text(
             strings.tossPrompt,
             style = MaterialTheme.typography.bodyMedium.copy(fontStyle = FontStyle.Italic),

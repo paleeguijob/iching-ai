@@ -128,10 +128,8 @@ fun platformModule(bridges: NativeBridges): Module = module {
             settings = get(),
             ads = get<NativeBridges>().ads,
             status = session.status,
-            online = session.online,
             log = session::log,
             today = { bangkokEpochDay(Clock.System.now().toEpochMilliseconds()) },
-            languageHolder = get(),
         )
     }
 }
@@ -203,6 +201,7 @@ val presentationModule = module {
             session = get(),
             journal = get(),
             settings = get(),
+            gate = get(),
             random = secureRandom(),
             today = { bangkokEpochDay(Clock.System.now().toEpochMilliseconds()) },
             languageHolder = get(),

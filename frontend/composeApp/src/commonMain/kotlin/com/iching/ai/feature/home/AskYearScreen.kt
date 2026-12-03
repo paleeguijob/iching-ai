@@ -1,5 +1,7 @@
 package com.iching.ai.feature.home
 
+import com.iching.ai.feature.prayer.PrayerDialog
+
 import com.iching.ai.ui.theme.ZenSpacing
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.components.ZenChip
@@ -52,9 +54,17 @@ fun AskYearScreen(
 ) {
     val sheet by viewModel.sheet.collectAsStateWithLifecycle()
     val deciding by viewModel.deciding.collectAsStateWithLifecycle()
-    val status by viewModel.status.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel) {
         viewModel.castRequests.collect { onCast(it.question) }
+    }
+    val prayer by viewModel.prayer.collectAsStateWithLifecycle()
+    prayer?.let { request ->
+        PrayerDialog(
+            prayer = LocalStrings.current.prayer.iching(request.question),
+            confirm = LocalStrings.current.prayer.prayedIching,
+            onPrayed = viewModel::onPrayed,
+            onDismiss = viewModel::onPrayerDismissed,
+        )
     }
     sheet?.let { ui ->
         PreCastSheet(
@@ -87,8 +97,6 @@ fun AskYearScreen(
                 Spacer(Modifier.height(12.dp))
                 ZenChip(LocalStrings.current.common.category(QuestionCategory.NEWYEAR), selected = true, onClick = {})
                 Spacer(Modifier.height(24.dp))
-                GuidanceQuotaBar(guidanceQuota(status, LocalStrings.current.home))
-                Spacer(Modifier.height(12.dp))
                 ZenPrimaryButton(
                     text = startButtonText(deciding, LocalStrings.current.home),
                     onClick = { viewModel.onStart(question.trim(), QuestionCategory.NEWYEAR) },

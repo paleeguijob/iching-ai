@@ -62,7 +62,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.Canvas
+import com.iching.ai.ui.components.loadIllustration
+import com.iching.ai.ui.components.cachedIllustration
+import com.iching.ai.ui.components.ArtPaths
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.runtime.produceState
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.Image
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -448,20 +461,60 @@ private fun SiamSiJournalDetail(
     }
 }
 
-/** A small Siam Si stick in place of the hexagram figure on a journal row. */
+/**
+ * A small Siam Si stick in place of the hexagram figure on a journal row: the 3D render
+ * ([ArtPaths.SIAMSI_STICK], drawn lying flat, red tip right) turned upright, or a bamboo stick drawn here until it ships.
+ */
 @Composable
 private fun SiamSiStickIcon() {
+    val render by produceState(cachedIllustration(ArtPaths.SIAMSI_STICK)) {
+        if (value == null) value = loadIllustration(ArtPaths.SIAMSI_STICK)
+    }
     Box(
         Modifier.size(width = 34.dp, height = 40.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Box(
+        render?.let { stick ->
+            Image(
+                stick,
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                filterQuality = FilterQuality.High,
+                // Laid along 42 dp, then turned so the red tip points up, leaning right like a drawn stick.
+                modifier = Modifier.requiredSize(width = 42.dp, height = 10.dp).graphicsLayer { rotationZ = -76f },
+            )
+            return@Box
+        }
+        Canvas(
             Modifier
-                .size(width = 7.dp, height = 38.dp)
-                .graphicsLayer { rotationZ = 14f }
-                .clip(RoundedCornerShape(3.dp))
-                .background(ZenColors.current.scrollWood),
-        )
+                .size(width = 9.dp, height = 40.dp)
+                .graphicsLayer { rotationZ = 14f },
+        ) {
+            val p = ZenColors.current
+            val w = 7.dp.toPx()
+            val h = 38.dp.toPx()
+            val left = (size.width - w) / 2
+            val top = (size.height - h) / 2
+            val round = CornerRadius(w / 2)
+            val drop = 1.5.dp.toPx()
+            drawRoundRect(p.stickDeep.copy(alpha = 0.3f), Offset(left + drop, top + drop), Size(w, h), round)
+            drawRoundRect(
+                Brush.horizontalGradient(listOf(p.stickDeep, p.stickLight, p.stickDeep), startX = left, endX = left + w),
+                Offset(left, top),
+                Size(w, h),
+                round,
+            )
+            val band = 1.dp.toPx()
+            listOf(0.30f, 0.62f).forEach { at ->
+                drawRect(p.bambooGreen.copy(alpha = 0.6f), Offset(left, top + h * at), Size(w, band))
+            }
+            drawRoundRect(
+                Color.White.copy(alpha = 0.4f),
+                Offset(left + w * 0.28f, top + w * 0.5f),
+                Size(1.dp.toPx(), h - w),
+                CornerRadius(0.5.dp.toPx()),
+            )
+        }
     }
 }
 

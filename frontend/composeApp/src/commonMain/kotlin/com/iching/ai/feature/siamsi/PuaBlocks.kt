@@ -3,6 +3,22 @@ package com.iching.ai.feature.siamsi
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import com.iching.ai.ui.components.ArtPaths
+import com.iching.ai.ui.components.rememberArt
+import kotlin.math.roundToInt
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -15,7 +31,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,7 +39,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.contentDescription
@@ -78,33 +92,92 @@ fun PuaBlocks(result: PuaResult?, onToss: (() -> Unit)?, modifier: Modifier = Mo
     }
 }
 
-/** Block size from the design (74×40 at 300 wide), scaled up for a phone. */
+/** Block size from the design (74×40 at 300 wide), scaled up for a phone; [BLOCK_DEPTH] is how much of its thickness shows. */
 private val BLOCK_W = 96.dp
 private val BLOCK_H = 52.dp
+private val BLOCK_DEPTH = 16.dp
+private const val LAYERS = 30
 
+/**
+ * One crescent block drawn as a solid: its front face is a half-moon with a hollowed base, swept back and up
+ * by [BLOCK_DEPTH] so the flat face (หงาย) or the lit curved back (คว่ำ) shows above it. Once the
+ * renders ship (docs/design/3d-hexagram-pieces.md) they are drawn instead, tumbling the same way. While tossed it
+ * tumbles end over end and spins, then lands on a soft ground shadow.
+ */
 @Composable
 private fun Block(up: Boolean, spin: Int, hop: Float, label: Boolean?) {
     val p = ZenColors.current
-    // As in the design: a rounded slab, domed on top when it lands หงาย and flipped when คว่ำ,
-    // the หงาย one leaning left and the คว่ำ one right.
-    val shape = if (up) {
-        RoundedCornerShape(topStart = 42.dp, topEnd = 42.dp, bottomEnd = 10.dp, bottomStart = 10.dp)
-    } else {
-        RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp, bottomEnd = 42.dp, bottomStart = 42.dp)
-    }
+    // The หงาย one leaning left and the คว่ำ one right, as in the design.
     val lean = if (up) -6f else 9f
-    val colors = if (up) listOf(p.puaLight, p.puaDeep) else listOf(p.puaShade, p.puaDark)
+    val front = if (up) listOf(p.puaLight, p.puaDeep) else listOf(p.puaShade, p.puaDark)
+    val top = if (up) lerp(p.puaLight, p.puaShade, 0.35f) else lerp(p.puaLight, Color.White, 0.12f)
+    val side = if (up) p.puaDeep else p.puaDark
+    val art = rememberArt(if (up) ArtPaths.PUA_UP else ArtPaths.PUA_DOWN)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(
-            Modifier
-                .size(BLOCK_W, BLOCK_H)
-                .graphicsLayer {
-                    rotationZ = lean + spin * 320f * hop
-                    translationY = -110f * hop
-                }
-                .shadow(10.dp, shape, ambientColor = p.cardShadow, spotColor = p.cardShadow)
-                .background(Brush.verticalGradient(colors), shape),
-        )
+        Box(Modifier.size(BLOCK_W, BLOCK_H + BLOCK_DEPTH)) {
+            Canvas(Modifier.matchParentSize()) {
+                val spread = 1f - hop * 0.4f
+                val w = size.width * 0.9f * spread
+                val h = 12.dp.toPx() * spread
+                drawOval(
+                    p.cardShadow.copy(alpha = (p.cardShadow.alpha * 3f).coerceAtMost(0.4f) * (1f - hop * 0.7f)),
+                    topLeft = Offset((size.width - w) / 2, size.height - h * 0.6f),
+                    size = Size(w, h),
+                )
+            }
+            Spacer(
+                Modifier
+                    .matchParentSize()
+                    .graphicsLayer {
+                        rotationZ = lean + spin * 320f * hop
+                        rotationY = spin * 360f * hop
+                        rotationX = 180f * hop
+                        cameraDistance = 12f * density
+                        translationY = -110f * hop
+                    }
+                    .drawWithCache {
+                        if (art != null) {
+                            // The render, as wide as the block and standing on its floor.
+                            val h = size.width * art.height / art.width.toFloat()
+                            return@drawWithCache onDrawBehind {
+                                drawImage(
+                                    art,
+                                    dstOffset = IntOffset(0, (size.height - h).roundToInt()),
+                                    dstSize = IntSize(size.width.roundToInt(), h.roundToInt()),
+                                    filterQuality = FilterQuality.High,
+                                )
+                            }
+                        }
+                        val depth = BLOCK_DEPTH.toPx()
+                        val shiftX = depth * 0.22f
+                        val w = size.width - shiftX
+                        val h = size.height - depth
+                        val face = crescent(w, h, domeUp = !up)
+                        val faceBrush = Brush.verticalGradient(front, startY = 0f, endY = h)
+                        val edge = crescentEdge(w, h, domeUp = !up)
+                        val edgeStroke = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
+                        val sheen = Brush.radialGradient(
+                            listOf(Color.White.copy(alpha = 0.28f), Color.Transparent),
+                            center = Offset(w * 0.32f, if (up) h * 0.7f else h * 0.3f),
+                            radius = w * 0.35f,
+                        )
+                        onDrawBehind {
+                            // Back to front: each slice a little nearer and darker, ending at the front face.
+                            for (i in LAYERS downTo 1) {
+                                val f = i / LAYERS.toFloat()
+                                translate(left = shiftX * f, top = depth * (1f - f)) {
+                                    drawPath(face, lerp(side, top, f))
+                                }
+                            }
+                            translate(top = depth) {
+                                drawPath(face, faceBrush)
+                                drawPath(face, sheen)
+                                drawPath(edge, Color.White.copy(alpha = 0.35f), style = edgeStroke)
+                            }
+                        }
+                    },
+            )
+        }
         Spacer(Modifier.height(14.dp))
         Text(
             when (label) {
@@ -115,6 +188,26 @@ private fun Block(up: Boolean, spin: Int, hop: Float, label: Boolean?) {
             style = MaterialTheme.typography.labelSmall,
             color = ZenColors.InkSoft,
         )
+    }
+}
+
+/** A half-moon [w]×[h] with a hollowed base: curved back up when [domeUp] (คว่ำ), else flipped so the flat face is on top (หงาย). */
+private fun crescent(w: Float, h: Float, domeUp: Boolean) = Path().apply {
+    fun y(v: Float) = if (domeUp) v else h - v
+    moveTo(0f, y(h))
+    cubicTo(w * 0.06f, y(-h * 0.3f), w * 0.94f, y(-h * 0.3f), w, y(h))
+    quadraticTo(w / 2, y(h * 0.42f), 0f, y(h))
+    close()
+}
+
+/** The edge where the front face meets the top, caught by the light. */
+private fun crescentEdge(w: Float, h: Float, domeUp: Boolean) = Path().apply {
+    if (domeUp) {
+        moveTo(w * 0.06f, h * 0.62f)
+        cubicTo(w * 0.12f, -h * 0.12f, w * 0.88f, -h * 0.12f, w * 0.94f, h * 0.62f)
+    } else {
+        moveTo(w * 0.04f, h * 0.02f)
+        quadraticTo(w / 2, h * 0.55f, w * 0.96f, h * 0.02f)
     }
 }
 

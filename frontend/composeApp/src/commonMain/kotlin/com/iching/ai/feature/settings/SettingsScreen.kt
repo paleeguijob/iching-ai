@@ -19,6 +19,9 @@ import androidx.compose.ui.semantics.selected
 import com.iching.ai.ui.theme.ZenSpacing
 import com.iching.ai.ui.components.ZenTextButton
 import com.iching.ai.ui.components.ZenPrimaryButton
+import com.iching.ai.ui.components.ZenSecondaryButton
+import androidx.compose.ui.text.style.TextOverflow
+import com.iching.ai.domain.model.Account
 import com.iching.ai.ui.components.ZenCardDivider
 import com.iching.ai.ui.components.ZenCard
 import com.iching.ai.ui.components.CinnabarSeal
@@ -105,6 +108,7 @@ fun SettingsScreen(
     val message by viewModel.message.collectAsStateWithLifecycle()
     val uri = LocalUriHandler.current
     var confirmDelete by remember { mutableStateOf(false) }
+    var confirmSignOut by remember { mutableStateOf(false) }
     val notificationsGranted by viewModel.notificationsGranted.collectAsStateWithLifecycle()
     val pushBlocked by viewModel.pushBlocked.collectAsStateWithLifecycle()
     val feedback by viewModel.feedback.collectAsStateWithLifecycle()
@@ -142,8 +146,6 @@ fun SettingsScreen(
         isBackEnabled = page != SettingsPage.MAIN,
         onBackCompleted = { page = SettingsPage.MAIN },
     )
-    val provider = account?.provider ?: SignInProvider.ANONYMOUS
-
     PaperBackground(showMountains = false) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -186,6 +188,16 @@ fun SettingsScreen(
                 ) {
                     when (shown) {
                         SettingsPage.MAIN -> {
+                            AccountCard(
+                                account = account,
+                                supportsApple = viewModel.supportsApple,
+                                supportsGoogle = viewModel.supportsGoogle,
+                                busy = busy,
+                                strings = st,
+                                onLink = viewModel::link,
+                                onSignOut = { confirmSignOut = true },
+                            )
+
                             Card {
                                 Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                                     CinnabarSeal(text = "易", size = 36.dp, tilt = 0f)
@@ -253,14 +265,7 @@ fun SettingsScreen(
                             }
 
                             Card {
-                                LinkRow(
-                                    SettingsPage.ACCOUNT.title(st),
-                                    subtitle = when (provider) {
-                                        SignInProvider.APPLE -> st.linkedApple
-                                        SignInProvider.GOOGLE -> st.linkedGoogle
-                                        SignInProvider.ANONYMOUS -> st.notLinked
-                                    },
-                                ) { page = SettingsPage.ACCOUNT }
+                                LinkRow(SettingsPage.ACCOUNT.title(st)) { page = SettingsPage.ACCOUNT }
                                 Divider()
                                 LinkRow(SettingsPage.FEEDBACK.title(st)) { page = SettingsPage.FEEDBACK }
                                 Divider()
@@ -273,40 +278,6 @@ fun SettingsScreen(
                         SettingsPage.ACCOUNT -> {
                             SectionLabel(st.sectionAccount)
                             Card {
-                                Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                                    Text(
-                                        when (provider) {
-                                            SignInProvider.APPLE -> st.linkedApple
-                                            SignInProvider.GOOGLE -> st.linkedGoogle
-                                            SignInProvider.ANONYMOUS -> st.localAccount
-                                        },
-                                        style = MaterialTheme.typography.bodyMedium,
-                                    )
-                                    Text(
-                                        account?.email ?: st.accountId(account?.uid?.take(8) ?: "—"),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = ZenColors.InkFaint,
-                                    )
-                                    if (provider == SignInProvider.ANONYMOUS) {
-                                        Spacer(Modifier.height(6.dp))
-                                        Text(
-                                            st.linkHint,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = ZenColors.InkSoft,
-                                        )
-                                    }
-                                }
-                                if (provider == SignInProvider.ANONYMOUS) {
-                                    if (viewModel.supportsApple) {
-                                        Divider()
-                                        LinkRow(st.signInApple, enabled = !busy) { viewModel.link(SignInProvider.APPLE) }
-                                    }
-                                    if (viewModel.supportsGoogle) {
-                                        Divider()
-                                        LinkRow(st.signInGoogle, enabled = !busy) { viewModel.link(SignInProvider.GOOGLE) }
-                                    }
-                                }
-                                Divider()
                                 LinkRow(st.syncJournal, enabled = !busy) { viewModel.syncJournal() }
                             }
 
@@ -374,6 +345,22 @@ fun SettingsScreen(
         )
     }
 
+    if (confirmSignOut) {
+        AlertDialog(
+            onDismissRequest = { confirmSignOut = false },
+            containerColor = ZenColors.PaperCream,
+            title = { Text(st.signOutTitle, style = MaterialTheme.typography.titleMedium) },
+            text = { Text(st.signOutBody, style = MaterialTheme.typography.bodySmall) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmSignOut = false
+                    viewModel.signOut()
+                }) { Text(st.signOut, color = ZenColors.CinnabarRed) }
+            },
+            dismissButton = { TextButton(onClick = { confirmSignOut = false }) { Text(strings.common.cancel, color = ZenColors.InkSoft) } },
+        )
+    }
+
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
@@ -393,6 +380,86 @@ fun SettingsScreen(
             },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(strings.common.cancel, color = ZenColors.InkSoft) } },
         )
+    }
+}
+
+/**
+ * The first block of Settings. Signed out (an anonymous account on this device): a sign-in button per
+ * provider, so linking is one tap away. Signed in with Apple/Google: who, and a way to sign out.
+ */
+@Composable
+private fun AccountCard(
+    account: Account?,
+    supportsApple: Boolean,
+    supportsGoogle: Boolean,
+    busy: Boolean,
+    strings: SettingsStrings,
+    onLink: (SignInProvider) -> Unit,
+    onSignOut: () -> Unit,
+) {
+    val provider = account?.provider ?: SignInProvider.ANONYMOUS
+    ZenCard(accentTop = provider == SignInProvider.ANONYMOUS) {
+        if (provider == SignInProvider.ANONYMOUS) {
+            Text(strings.signInTitle, style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(ZenSpacing.xs))
+            Text(strings.linkHint, style = MaterialTheme.typography.bodySmall, color = ZenColors.InkSoft)
+            Spacer(Modifier.height(ZenSpacing.md))
+            // Apple leads where it is offered (App Store rule); Google then takes the quieter button.
+            if (supportsApple) {
+                ZenPrimaryButton(
+                    strings.signInApple,
+                    onClick = { onLink(SignInProvider.APPLE) },
+                    enabled = !busy,
+                    showSeal = false,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            if (supportsGoogle) {
+                if (supportsApple) {
+                    Spacer(Modifier.height(ZenSpacing.sm))
+                    ZenSecondaryButton(
+                        strings.signInGoogle,
+                        onClick = { onLink(SignInProvider.GOOGLE) },
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                } else {
+                    ZenPrimaryButton(
+                        strings.signInGoogle,
+                        onClick = { onLink(SignInProvider.GOOGLE) },
+                        enabled = !busy,
+                        showSeal = false,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+        } else {
+            val label = if (provider == SignInProvider.APPLE) strings.linkedApple else strings.linkedGoogle
+            val email = account?.email?.takeIf { it.isNotBlank() }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(44.dp).clip(CircleShape).background(ZenColors.InkBlack),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        (email?.firstOrNull() ?: if (provider == SignInProvider.APPLE) 'A' else 'G').uppercase(),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = ZenColors.PaperCream,
+                    )
+                }
+                Spacer(Modifier.width(ZenSpacing.md))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        email ?: label,
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (email != null) Text(label, style = MaterialTheme.typography.labelSmall, color = ZenColors.InkFaint)
+                }
+                ZenTextButton(strings.signOut, onClick = onSignOut, enabled = !busy)
+            }
+        }
     }
 }
 

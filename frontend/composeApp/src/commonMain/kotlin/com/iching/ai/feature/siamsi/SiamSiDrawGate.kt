@@ -7,82 +7,44 @@ import com.iching.ai.domain.siamsi.grant
 import com.iching.ai.platform.NativeAds
 import com.iching.ai.platform.NativeException
 import com.iching.ai.platform.awaitNative
-import com.iching.ai.ui.strings.AppLanguageHolder
-import com.iching.ai.ui.strings.SiamSiStrings
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-enum class DrawButton { WATCH_AD, SHAKE, PAYWALL, DISABLED }
-
-data class DrawGateUi(val button: DrawButton, val line: String)
-
 sealed interface DrawOutcome {
     data object Ready : DrawOutcome
-    data object Dismissed : DrawOutcome
     data object LimitReached : DrawOutcome
 }
 
-private const val PLACEMENT = "siamsi_draw"
+/** What came of the ad that opens a confirmed slip. */
+enum class SlipAdOutcome {
+    /** Watched to the end, or none was needed (Premium) or could be shown: the slip opens. */
+    OPEN,
 
-/** The quota line and main button of the Siam Si home, per spec table 2.2. */
-fun drawGateUi(
-    premium: Boolean,
-    left: Int,
-    pending: Boolean,
-    adUnavailable: Boolean,
-    lastAdDismissed: Boolean,
-    strings: SiamSiStrings,
-): DrawGateUi = when {
-    premium && (pending || left > 0) -> DrawGateUi(DrawButton.SHAKE, strings.gateLeft(left))
-    premium -> DrawGateUi(DrawButton.DISABLED, strings.gateLimit)
-    pending -> DrawGateUi(DrawButton.SHAKE, strings.gateAdWatched)
-    left <= 0 -> DrawGateUi(DrawButton.PAYWALL, strings.gateLimit)
-    adUnavailable -> DrawGateUi(DrawButton.SHAKE, strings.gateNoAd)
-    lastAdDismissed -> DrawGateUi(DrawButton.WATCH_AD, strings.gateAdDismissed)
-    else -> DrawGateUi(DrawButton.WATCH_AD, strings.gateWatchAd(left))
+    /** Closed before the end: the slip stays shut until the seeker watches one through. */
+    DISMISSED,
 }
 
+private const val PLACEMENT = "siamsi_slip"
+
 /**
- * Pays for each Siam Si draw: a rewarded ad for free users, nothing for Premium. Counted on the device,
- * apart from the I Ching ad credits (it never calls claimAdReward). A paid draw stays pending until its slip is confirmed.
+ * The Siam Si daily draws, counted on the device apart from the I Ching ad credits (it never calls claimAdReward).
+ * Starting a draw is free; a free user pays with a rewarded ad once the pua has confirmed the stick, before the
+ * slip opens. A started draw stays pending until its slip opens, so leaving midway never spends a second one.
  */
 class SiamSiDrawGate(
     private val settings: SettingsRepository,
     private val ads: NativeAds,
     private val status: StateFlow<AccountStatus>,
-    private val online: StateFlow<Boolean>,
     private val log: (String, Map<String, String>) -> Unit,
     private val today: () -> Long,
-    private val languageHolder: AppLanguageHolder,
 ) {
-    private val lastAdUnavailable = MutableStateFlow(false)
-    private val lastAdDismissed = MutableStateFlow(false)
     private val mutex = Mutex()
 
-    /** Today, re-read when Home comes back ([refreshDay]): a process kept alive past midnight sees the new day. */
-    private val day = MutableStateFlow(today())
-    private val lastAd = combine(lastAdUnavailable, lastAdDismissed, languageHolder.language) { unavailable, dismissed, _ -> unavailable to dismissed }
-
-    val ui: Flow<DrawGateUi> = combine(settings.settings, status, online, lastAd, day) { s, st, on, (unavailable, dismissed), d ->
-        val usage = s.siamsiUsage.on(d)
-        drawGateUi(
-            st.premium, drawsLeft(usage, d, st.siamsi.drawsPerDay), usage.pendingDraw, unavailable || !on, dismissed,
-            languageHolder.strings.siamsi,
-        )
-    }
-
-    fun refreshDay() {
-        day.value = today()
-    }
-
+    /** Counts a draw for today, or says today's are used up. A draw already pending is handed back as is. */
     suspend fun requestDraw(): DrawOutcome = mutex.withLock {
-        refreshDay()
-        val day = day.value
+        val day = today()
         val usage = settings.settings.first().siamsiUsage.on(day)
         if (usage.pendingDraw) return DrawOutcome.Ready
         val st = status.value
@@ -90,26 +52,24 @@ class SiamSiDrawGate(
             log("siamsi_limit_reached", mapOf("tier" to if (st.premium) "premium" else "free"))
             return DrawOutcome.LimitReached
         }
-        if (!st.premium && !watchAd()) return DrawOutcome.Dismissed
         settings.update { it.copy(siamsiUsage = it.siamsiUsage.grant(day)) }
         DrawOutcome.Ready
     }
 
-    /** True when the draw may go ahead: the ad was watched to the end, or none could be shown. */
-    private suspend fun watchAd(): Boolean {
+    /** True when opening the slip asks for an ad first. */
+    fun slipNeedsAd(): Boolean = !status.value.premium
+
+    /** The ad before the slip opens; Premium skips it, and an ad that cannot load lets the slip open anyway. */
+    suspend fun watchSlipAd(): SlipAdOutcome {
+        if (!slipNeedsAd()) return SlipAdOutcome.OPEN
         log("siamsi_ad_start", mapOf("ad_placement" to PLACEMENT))
         return try {
-            val outcome = awaitNative { ads.showRewarded(it) }
-            val rewarded = outcome == "rewarded"
-            lastAdUnavailable.value = false
-            lastAdDismissed.value = !rewarded
+            val rewarded = awaitNative { ads.showRewarded(it) } == "rewarded"
             log("siamsi_ad_result", mapOf("ad_placement" to PLACEMENT, "result" to if (rewarded) "rewarded" else "dismissed"))
-            rewarded
+            if (rewarded) SlipAdOutcome.OPEN else SlipAdOutcome.DISMISSED
         } catch (e: NativeException) {
-            lastAdUnavailable.value = true
-            lastAdDismissed.value = false
             log("siamsi_ad_unavailable", mapOf("ad_placement" to PLACEMENT, "result" to "unavailable"))
-            true
+            SlipAdOutcome.OPEN
         } finally {
             ads.preload()
         }

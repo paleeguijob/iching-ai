@@ -204,6 +204,13 @@ class SiamSiHomeViewModelTest {
     }
 
     @Test
+    fun onlineBeforeTheServerAnswersKeepsSiamSiIfItWasOnBefore() {
+        val vm = viewModel(status = AccountStatus.UNKNOWN_FREE, online = true, stored = AppSettings(siamsiLastEnabled = true))
+        assertEquals(true, vm.enabled.value)
+        assertEquals(true, settings.flow.value.siamsiLastEnabled)
+    }
+
+    @Test
     fun theServerSwitchIsRememberedForOfflineLaunches() {
         viewModel(stored = AppSettings())
         assertEquals(true, settings.flow.value.siamsiLastEnabled)

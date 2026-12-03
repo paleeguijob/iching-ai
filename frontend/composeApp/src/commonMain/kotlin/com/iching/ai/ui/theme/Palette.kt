@@ -34,6 +34,10 @@ data class ZenPalette(
     val woodLight: Color = Color(0xFFD2A874),
     val stickLight: Color = Color(0xFFE7C99C),
     val stickDeep: Color = Color(0xFFC79A63),
+    /** Bronze shared by the coins and the 3D hexagram bars: lit edge, body, shaded edge. */
+    val bronzeLight: Color = Color(0xFFD9BE8A),
+    val bronze: Color = Color(0xFFB08D57),
+    val bronzeDark: Color = Color(0xFF7A5C33),
     /** The 籤 carved on the cylinder. */
     val woodLabel: Color = Color(0xFFFFF8EC),
     /** The pua blocks: red lacquer, the light and the shaded side. */

@@ -1,0 +1,748 @@
+<title>Home Hub Flow</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Charm:wght@400;700&family=Noto+Serif+Thai:wght@400;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap">
+<style>
+/* Layout: a storyboard. Each flow is one lane of phones read left to right, scrolling sideways inside its lane.
+   Phones use the app's own paper palette (fixed); the board around them follows the viewer's theme. */
+:root {
+  --board: #EFECE4;
+  --board-ink: #2D3748;
+  --board-soft: #5A6578;
+  --board-line: #D9D3C4;
+  --board-panel: #F7F5EF;
+  --note-accent: #9C4221;
+  --step-new: #9C4221;
+
+  /* App palette (Palette.kt, default theme). Not themed: the phones show the app as it ships. */
+  --paper-cream: #FAF9F6;
+  --paper-mid: #F7F4EC;
+  --paper-deep: #E7E1D3;
+  --ink: #2D3748;
+  --ink-soft: #5A6578;
+  --ink-faint: #9AA1AD;
+  --bamboo: #8F9779;
+  --bamboo-deep: #6B7357;
+  --cinnabar: #9C4221;
+  --cinnabar-soft: #C9785A;
+  --outline: #CFC8B8;
+  --outline-v: #E3DDCF;
+  --card: #FFFFFF;
+  --scroll: #F6F0E1;
+  --scroll-wood: #5B4636;
+  --bronze: #A8834A;
+  --bronze-deep: #6E5228;
+  --pua: #B8502C;
+  --pua-deep: #7A3218;
+  --scrim: rgba(28, 32, 40, .52);
+
+  --f-display: "Charm", "Noto Serif Thai", serif;
+  --f-body: "Noto Serif Thai", Georgia, serif;
+  --f-ui: "IBM Plex Sans Thai", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --board: #1C1F25; --board-ink: #E8E4DA; --board-soft: #A9AFBA; --board-line: #353A44; --board-panel: #242830; --note-accent: #D98A68; --step-new: #D98A68;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --board: #1C1F25; --board-ink: #E8E4DA; --board-soft: #A9AFBA; --board-line: #353A44; --board-panel: #242830; --note-accent: #D98A68; --step-new: #D98A68;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body { background: var(--board); color: var(--board-ink); font-family: var(--f-ui); font-size: 15px; line-height: 1.6; }
+.wrap {
+  max-width: 1320px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 72px;
+  display: flex; flex-direction: column; gap: 60px;
+}
+header.intro { display: grid; gap: 10px; max-width: 72ch; }
+.eyebrow { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--note-accent); font-weight: 600; }
+h1 { font-family: var(--f-body); font-size: clamp(26px, 4vw, 36px); line-height: 1.3; margin: 0; text-wrap: balance; }
+h2 { font-family: var(--f-body); font-size: 22px; line-height: 1.4; margin: 0; text-wrap: balance; }
+p { margin: 0; }
+.lede { color: var(--board-soft); font-size: 16px; }
+.legend { font-size: 12.5px; color: var(--board-soft); }
+section { display: grid; gap: 22px; min-width: 0; }
+.sec-head { display: grid; gap: 6px; max-width: 72ch; }
+.sec-head p { color: var(--board-soft); }
+
+/* ---------- overview ---------- */
+.overview { display: grid; gap: 14px; background: var(--board-panel); border: 1px solid var(--board-line); border-radius: 16px; padding: 20px; min-width: 0; }
+.ov-row { display: grid; grid-template-columns: 88px 1fr; gap: 12px; align-items: center; min-width: 0; }
+.ov-row > b { font-size: 14px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 4px; align-items: center; min-width: 0; }
+.chip { font-size: 13px; padding: 4px 11px; border-radius: 999px; border: 1px solid var(--board-line); background: var(--board); white-space: nowrap; }
+.chip.new { border-color: var(--step-new); color: var(--step-new); font-weight: 600; }
+.chip.cond { border-style: dashed; color: var(--board-soft); }
+.chips .sep { color: var(--board-soft); font-size: 13px; padding: 0 2px; }
+.ov-key { display: flex; flex-wrap: wrap; gap: 16px; font-size: 12.5px; color: var(--board-soft); }
+.ov-key span { display: inline-flex; gap: 6px; align-items: center; }
+@media (max-width: 560px) { .ov-row { grid-template-columns: 1fr; gap: 6px; } }
+
+/* ---------- lanes ---------- */
+.lane { display: flex; gap: 22px; overflow-x: auto; padding: 4px 2px 14px; scroll-snap-type: x proximity; }
+.step { display: grid; gap: 10px; align-content: start; width: 300px; flex: none; scroll-snap-align: start; }
+.step-tag { display: flex; gap: 8px; align-items: center; font-weight: 600; font-size: 14px; }
+.step-tag i { font-style: normal; display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; background: var(--board-ink); color: var(--board); font-size: 12px; }
+.step-tag.new i { background: var(--step-new); }
+.step-tag em { font-style: normal; font-size: 11px; font-weight: 600; color: var(--step-new); border: 1px solid var(--step-new); border-radius: 6px; padding: 0 6px; }
+.cap { font-size: 13px; color: var(--board-soft); }
+.cap b { color: var(--board-ink); font-weight: 600; }
+
+/* ---------- phone ---------- */
+.phone { width: 300px; height: 640px; border-radius: 32px; padding: 8px; background: #1E1E1E; box-shadow: 0 18px 40px -20px rgba(0,0,0,.5); }
+.screen { height: 100%; border-radius: 25px; overflow: hidden; position: relative; background: var(--paper-cream); color: var(--ink); font-family: var(--f-body); display: flex; flex-direction: column; }
+.screen.mtn::after { content: ""; position: absolute; inset: auto 0 0 0; height: 200px; pointer-events: none;
+  background: radial-gradient(120% 70% at 20% 100%, rgba(143,151,121,.16), transparent 60%), radial-gradient(90% 60% at 85% 100%, rgba(143,151,121,.12), transparent 62%); }
+.status { height: 24px; display: flex; justify-content: space-between; align-items: center; padding: 0 18px; font: 600 10.5px var(--f-ui); flex: none; position: relative; z-index: 1; }
+.content { flex: 1; display: flex; flex-direction: column; padding: 0 16px 14px; gap: 12px; position: relative; z-index: 1; min-height: 0; }
+.gesture { height: 16px; display: grid; place-items: center; flex: none; position: relative; z-index: 1; }
+.gesture i { width: 92px; height: 4px; border-radius: 2px; background: rgba(45,55,72,.35); }
+
+.topbar { display: flex; align-items: center; gap: 10px; height: 44px; flex: none; }
+.seal { width: 24px; height: 24px; border-radius: 4px; background: var(--cinnabar); color: #FFF4EC; display: grid; place-items: center; font: 700 14px serif; flex: none; }
+.app-name { font: 600 16px var(--f-body); flex: 1; }
+.icon-btn { width: 40px; height: 40px; display: grid; place-items: center; color: var(--ink-soft); border-radius: 50%; flex: none; }
+.icon-btn svg { width: 20px; height: 20px; }
+.icon-btn.back { margin-left: -10px; color: var(--ink); }
+.bar-title { font: 600 16px var(--f-body); flex: 1; }
+
+.hub-q { font: 400 26px/1.5 var(--f-display); margin-top: 18px; }
+.rituals { display: grid; gap: 12px; }
+.ritual { position: relative; border-radius: 22px; background: var(--card); border: 1px solid var(--outline-v); padding: 16px; display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; min-height: 168px; overflow: hidden; }
+.ritual.recent { border-color: var(--outline); box-shadow: 0 6px 18px -10px rgba(45,55,72,.28); }
+.ritual h3 { margin: 0; font: 700 29px/1.45 var(--f-display); }
+.ritual .zh { font: 400 11.5px var(--f-body); color: var(--ink-faint); letter-spacing: .1em; }
+.ritual .desc { font: 400 12px/1.6 var(--f-body); color: var(--ink-soft); max-width: 17ch; margin-top: 4px; }
+.ritual .meta { grid-column: 1 / -1; display: flex; justify-content: flex-end; }
+.go { width: 34px; height: 34px; border-radius: 50%; background: var(--ink); color: var(--paper-cream); display: grid; place-items: center; font: 16px var(--f-ui); }
+.recent-tag { position: absolute; top: 12px; right: 14px; font: 500 10.5px var(--f-ui); color: var(--cinnabar); }
+.art { grid-row: 1 / 4; grid-column: 2; align-self: center; display: grid; place-items: center; }
+
+.coins { display: flex; gap: 6px; align-items: center; }
+.coin { --s: 38px; width: var(--s); height: var(--s); border-radius: 50%; position: relative; flex: none;
+  background: radial-gradient(circle at 35% 30%, #D8B77A, var(--bronze) 55%, var(--bronze-deep));
+  box-shadow: inset 0 0 0 2px rgba(110,82,40,.55), 0 2px 4px rgba(45,55,72,.2); }
+.coin::before { content: ""; position: absolute; inset: 0; margin: auto; width: 28%; height: 28%; background: var(--paper-cream); box-shadow: 0 0 0 1.5px rgba(110,82,40,.7); }
+.ritual .coin::before { background: var(--card); }
+.coin:nth-child(1) { transform: rotate(-8deg); }
+.coin:nth-child(2) { transform: translateY(-6px) rotate(14deg); }
+.coin:nth-child(3) { transform: rotate(-14deg); }
+.coins.big { gap: 12px; }
+.coins.big .coin { --s: 70px; }
+.coin.yin { background: radial-gradient(circle at 35% 30%, #CDB58A, #9C8458 55%, #5F4A2A); }
+
+.stage { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; min-height: 0; text-align: center; }
+.prompt { font: 400 29px/1.5 var(--f-display); }
+.caption { font: 400 12.5px/1.6 var(--f-body); color: var(--ink-soft); max-width: 30ch; }
+.setbtn { display: inline-flex; align-items: center; gap: 4px; height: 34px; padding: 0 10px 0 12px; border-radius: 18px; border: 1px solid var(--outline); font: 500 12px var(--f-ui); background: rgba(255,255,255,.55); white-space: nowrap; }
+.field { border-radius: 24px; background: var(--card); border: 1px solid var(--outline-v); min-height: 48px; display: flex; align-items: center; padding: 0 18px; font: 400 13.5px var(--f-body); color: var(--ink); }
+.field.ph { color: var(--ink-faint); white-space: nowrap; overflow: hidden; }
+.cta { min-height: 50px; border-radius: 25px; background: var(--ink); color: var(--paper-cream); display: grid; place-items: center; font: 600 14.5px var(--f-body); flex: none; padding: 0 16px; text-align: center; }
+.cta.ghost { background: transparent; color: var(--ink); border: 1px solid var(--outline); }
+.textbtn { text-align: center; font: 500 13px var(--f-ui); color: var(--ink-soft); padding: 6px; }
+.pray-line { width: 32px; height: 1px; background: var(--outline); margin-top: -8px; }
+
+.tabbar { flex: none; display: flex; justify-content: space-around; padding: 8px 6px 12px; background: rgba(247,244,236,.94); border-top: 1px solid var(--outline-v); position: relative; z-index: 2; }
+.tab { display: grid; justify-items: center; font: 500 10.5px var(--f-ui); color: var(--ink-faint); }
+.tab svg { width: 20px; height: 20px; }
+.tab.on { color: var(--ink); }
+.tab .ind { width: 4px; height: 4px; border-radius: 1px; margin-top: 2px; }
+.tab.on .ind { background: var(--cinnabar); }
+
+/* the screen behind a dialog */
+.behind { position: absolute; inset: 0; display: flex; flex-direction: column; filter: blur(1.5px); opacity: .9; }
+.scrim { position: absolute; inset: 0; background: var(--scrim); z-index: 3; }
+.dialog { position: absolute; left: 12px; right: 12px; top: 50%; transform: translateY(-50%); z-index: 4; background: var(--paper-cream); border-radius: 26px; padding: 22px 18px 14px; display: grid; gap: 12px; box-shadow: 0 20px 40px -16px rgba(0,0,0,.45); }
+.dialog .head { display: grid; justify-items: center; gap: 6px; text-align: center; }
+.incense { width: 2px; height: 26px; background: linear-gradient(var(--ink-faint), transparent); border-radius: 1px; position: relative; }
+.incense::after { content: ""; position: absolute; bottom: -3px; left: -2px; width: 6px; height: 6px; border-radius: 50%; background: var(--cinnabar-soft); box-shadow: 0 0 8px var(--cinnabar-soft); }
+.dialog h4 { margin: 0; font: 400 25px/1.4 var(--f-display); }
+.dialog .how { font: 400 11.5px var(--f-ui); color: var(--ink-soft); }
+.prayer { background: var(--scroll); border: 1px solid #EDE3CB; border-radius: 14px; padding: 14px 16px; font: 400 13.5px/1.95 var(--f-body); color: var(--ink); }
+.prayer .fill { color: var(--cinnabar); }
+.prayer .q { font-weight: 600; }
+.listen { display: inline-flex; align-items: center; gap: 6px; justify-self: center; font: 500 12px var(--f-ui); color: var(--ink); border: 1px solid var(--outline); border-radius: 16px; padding: 5px 12px; }
+.listen svg { width: 14px; height: 14px; }
+
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; background: var(--paper-cream); border-radius: 26px 26px 0 0; padding: 10px 18px 20px; display: grid; gap: 12px; }
+.sheet .grab { width: 36px; height: 4px; border-radius: 2px; background: var(--outline); justify-self: center; }
+.sheet h4 { margin: 0; font: 600 17px/1.5 var(--f-body); text-align: center; }
+.sheet p { font: 400 12.5px/1.6 var(--f-body); color: var(--ink-soft); text-align: center; }
+
+/* siam si props */
+.cyl svg { display: block; }
+.tilt { transform: rotate(-16deg); }
+.stick-card { display: grid; justify-items: center; gap: 4px; }
+.stick { width: 26px; height: 150px; border-radius: 4px; background: linear-gradient(90deg, #D9B47F, #EBD2A8 45%, #C79A63); display: grid; place-items: start center; padding-top: 10px; box-shadow: 0 4px 10px -4px rgba(0,0,0,.3); }
+.stick span { writing-mode: vertical-rl; font: 700 15px var(--f-body); color: var(--cinnabar); }
+.num-big { font: 700 44px/1.2 var(--f-body); }
+.label-s { font: 500 11.5px var(--f-ui); color: var(--ink-soft); }
+.puas { display: flex; gap: 18px; align-items: center; }
+.pua { width: 54px; height: 30px; background: radial-gradient(circle at 50% 0%, #D4683F, var(--pua) 60%, var(--pua-deep)); border-radius: 0 0 54px 54px / 0 0 34px 34px; }
+.pua.up { border-radius: 54px 54px 0 0 / 34px 34px 0 0; background: radial-gradient(circle at 50% 100%, #E07A52, #C25A33 70%, var(--pua-deep)); }
+.verdict { display: grid; gap: 2px; justify-items: center; }
+.verdict b { font: 700 19px/1.5 var(--f-body); color: var(--cinnabar); }
+.verdict span { font: 400 12px/1.6 var(--f-body); color: var(--ink-soft); white-space: pre-line; }
+
+.ad { flex: 1; background: #22262E; color: #E8E4DA; display: flex; flex-direction: column; font-family: var(--f-ui); }
+.ad .bar { display: flex; justify-content: space-between; align-items: center; padding: 30px 14px 10px; font-size: 11px; color: #A9AFBA; }
+.ad .bar b { color: #E8E4DA; font-weight: 500; border: 1px solid #4A505C; border-radius: 12px; padding: 2px 10px; }
+.ad .body { flex: 1; display: grid; place-items: center; text-align: center; padding: 20px; color: #7C8391; font-size: 13px; }
+.ad .body div { border: 1px dashed #4A505C; border-radius: 16px; padding: 40px 20px; }
+.ad .foot { padding: 12px 14px 18px; font-size: 11.5px; color: #A9AFBA; text-align: center; }
+
+.slip { flex: 1; overflow: hidden; display: flex; flex-direction: column; gap: 12px; }
+.paper { background: var(--scroll); border-radius: 6px; border-top: 6px solid var(--scroll-wood); border-bottom: 6px solid var(--scroll-wood); padding: 16px 16px 14px; display: grid; gap: 10px; text-align: center; }
+.paper .no { font: 500 11.5px var(--f-ui); color: var(--ink-soft); }
+.paper .grade { font: 700 22px/1.4 var(--f-body); color: var(--cinnabar); }
+.sk { display: grid; gap: 7px; justify-items: center; }
+.sk i { display: block; height: 7px; border-radius: 4px; background: #E6DCC4; }
+.sec-t { font: 600 13px var(--f-body); }
+.sk.left { justify-items: start; }
+.sk.left i { background: var(--paper-deep); }
+.sage { background: var(--card); border: 1px solid var(--outline-v); border-radius: 16px; padding: 12px 14px; display: grid; gap: 8px; }
+.sage .who { font: 500 11.5px var(--f-ui); color: var(--bamboo-deep); }
+.sage p { font: 400 12.5px/1.75 var(--f-body); }
+
+.lines { display: grid; gap: 5px; width: 120px; }
+.lines i { height: 9px; border-radius: 2px; background: var(--ink); display: block; }
+.lines i.b { background: linear-gradient(90deg, var(--ink) 0 42%, transparent 42% 58%, var(--ink) 58%); }
+.lines i.empty { background: transparent; border: 1px dashed var(--outline); height: 9px; }
+.progress { font: 500 11.5px var(--f-ui); color: var(--ink-soft); }
+.hexname { display: grid; gap: 2px; justify-items: center; text-align: center; }
+.hexname .k { font: 500 11.5px var(--f-ui); color: var(--cinnabar); }
+.hexname .n { font: 400 30px/1.4 var(--f-display); }
+
+/* ---------- notes ---------- */
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+.note { background: var(--board-panel); border: 1px solid var(--board-line); border-radius: 14px; padding: 18px 20px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.note h3 { margin: 0; font: 600 16px var(--f-ui); }
+.note p, .note li { color: var(--board-soft); font-size: 14px; }
+.note ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+.note strong { color: var(--board-ink); font-weight: 600; }
+.note.warn { border-color: color-mix(in srgb, var(--note-accent) 45%, var(--board-line)); }
+.note.warn h3 { color: var(--note-accent); }
+.note .when { font-size: 12px; font-weight: 600; color: var(--note-accent); letter-spacing: .03em; }
+
+/* set picker */
+.pick-head { display: grid; gap: 0; margin-top: 8px; }
+.sets { display: grid; gap: 10px; }
+.setcard { display: flex; align-items: center; gap: 12px; background: var(--card); border: 1px solid var(--outline-v); border-radius: 18px; padding: 12px 12px 12px 14px; min-height: 84px; }
+.setcard .st { flex: 1; min-width: 0; }
+.setcard .sn { font: 600 14.5px/1.5 var(--f-body); }
+.setcard .sc { font: 400 11.5px var(--f-body); color: var(--ink-soft); }
+.radio { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--outline); flex: none; display: grid; place-items: center; }
+.setcard.sel { border: 1.5px solid var(--ink); box-shadow: 0 6px 16px -10px rgba(45,55,72,.35); }
+.setcard.sel .radio { border-color: var(--cinnabar); }
+.setcard.sel .radio::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--cinnabar); }
+.foot-note { font: 400 11px var(--f-ui); color: var(--ink-faint); text-align: center; }
+.cta.off { background: var(--paper-deep); color: var(--ink-faint); }
+.set-chip { font: 500 11px var(--f-ui); color: var(--ink-soft); border: 1px solid var(--outline-v); border-radius: 12px; padding: 2px 10px; white-space: nowrap; }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-spa" viewBox="0 0 24 24"><path d="M12 4c2 2.4 3 5 3 7.5S13.6 17 12 18c-1.6-1-3-4-3-6.5S10 6.4 12 4zM4 10c3 .2 5.5 2.4 6.5 6M20 10c-3 .2-5.5 2.4-6.5 6M4 18.5h16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5c2.6-.8 5.3-.6 8 1 2.7-1.6 5.4-1.8 8-1v13c-2.6-.8-5.3-.6-8 1-2.7-1.6-5.4-1.8-8-1z M12 6.5v13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+    <symbol id="i-scroll" viewBox="0 0 24 24"><path d="M7 4h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7M7 4a2 2 0 0 0-2 2v1h4V6a2 2 0 0 0-2-2zM9 7v13M12 9h4M12 12.5h4M12 16h3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4zM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 4v11M8 8l4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="cyl" viewBox="0 0 120 180">
+      <rect x="40" y="6" width="7" height="70" rx="2" fill="#E7C99C" transform="rotate(-9 43 76)"/>
+      <rect x="51" y="0" width="7" height="76" rx="2" fill="#D9B47F"/>
+      <rect x="62" y="4" width="7" height="72" rx="2" fill="#E7C99C" transform="rotate(5 65 76)"/>
+      <rect x="72" y="10" width="7" height="66" rx="2" fill="#C79A63" transform="rotate(11 75 76)"/>
+      <rect x="45" y="14" width="6" height="62" rx="2" fill="#C79A63"/>
+      <path d="M22 64h76l-6 104a8 8 0 0 1-8 7H36a8 8 0 0 1-8-7z" fill="#B88A57"/>
+      <path d="M22 64h76l-1 14H23z" fill="#8A6238"/>
+      <path d="M30 70c2 30 3 70 6 100" stroke="#D2A874" stroke-width="5" stroke-linecap="round" fill="none" opacity=".55"/>
+      <ellipse cx="60" cy="64" rx="38" ry="7" fill="#D2A874"/>
+      <ellipse cx="60" cy="64" rx="32" ry="4.6" fill="#6B4A28"/>
+      <rect x="44" y="104" width="32" height="34" rx="3" fill="#9C4221"/>
+      <text x="60" y="127" text-anchor="middle" font-family="serif" font-size="17" fill="#FFF8EC">籤</text>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="wrap">
+
+  <header class="intro">
+    <span class="eyebrow">อี้จิง AI · ร่างออกแบบ flow ใหม่ · ฉบับที่ ๔</span>
+    <h1>เลือกวิธี อธิษฐาน แล้วจึงเสี่ยงทาย</h1>
+    <p class="lede">เข้าแอปมาเลือกก่อนว่าจะเสี่ยงทายแบบไหน แต่ละแบบมีหน้าของตัวเอง เซียมซีต้องเลือกตำราเองทุกครั้ง ก่อนเริ่มเสี่ยงทุกครั้งจะมีป๊อปอัปคำอธิษฐานให้กล่าวก่อน แอปไม่แสดงจำนวนครั้งที่เหลือ และเซียมซีย้ายโฆษณาไปไว้หลังเสี่ยงเสร็จ ก่อนเปิดใบคำทำนาย</p>
+    <p class="legend">ภาพหน้าจอใช้สี ฟอนต์ และข้อความของแอปจริง (ธีมเริ่มต้น) คำอธิษฐาน ชื่อกวา เลขไม้ และกลอนในภาพเป็นตัวอย่าง ต้องตรวจถ้อยคำก่อนใช้จริง</p>
+  </header>
+
+  <!-- ============ OVERVIEW ============ -->
+  <section>
+    <div class="sec-head"><h2>ภาพรวมทั้ง flow</h2></div>
+    <div class="overview">
+      <div class="ov-row">
+        <b>เซียมซี</b>
+        <div class="chips">
+          <span class="chip">หน้าแรก</span><span class="sep">→</span>
+          <span class="chip new">เลือกตำรา (ทุกครั้ง)</span><span class="sep">→</span>
+          <span class="chip new">คำอธิษฐาน</span><span class="sep">→</span>
+          <span class="chip">เขย่า</span><span class="sep">→</span>
+          <span class="chip">ได้ไม้ + โยนไม้ปัว</span><span class="sep">→</span>
+          <span class="chip new">ดูโฆษณา</span><span class="sep">→</span>
+          <span class="chip">เปิดใบเซียมซี + คำแปล</span>
+        </div>
+      </div>
+      <div class="ov-row">
+        <b>อี้จิง</b>
+        <div class="chips">
+          <span class="chip">หน้าแรก</span><span class="sep">→</span>
+          <span class="chip">หน้าอี้จิง + คำถาม</span><span class="sep">→</span>
+          <span class="chip cond">ชีตรับคำชี้แนะ (ถ้าต้องดูโฆษณา)</span><span class="sep">→</span>
+          <span class="chip new">คำอธิษฐาน</span><span class="sep">→</span>
+          <span class="chip">โยนเหรียญ ๖ ครั้ง</span><span class="sep">→</span>
+          <span class="chip">คำทำนาย</span>
+        </div>
+      </div>
+      <div class="ov-key">
+        <span><span class="chip new">ตัวอย่าง</span>ขั้นใหม่หรือย้ายตำแหน่ง</span>
+        <span><span class="chip cond">ตัวอย่าง</span>ขึ้นเฉพาะบางกรณี</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SIAM SI LANE ============ -->
+  <section>
+    <div class="sec-head">
+      <h2>เซียมซี</h2>
+      <p>ไม่มีช่องคำถาม ไม่มีโฆษณาก่อนเขย่า ผู้ใช้เลือกตำราเองทุกครั้ง อธิษฐาน เขย่า และให้ไม้ปัวยืนยันจนได้ใบของตัวเอง จากนั้นดูโฆษณาสั้น ๆ หนึ่งครั้งเพื่อเปิดใบ เลื่อนดูทีละขั้นไปทางขวา</p>
+    </div>
+    <div class="lane">
+
+      <!-- S1 hub -->
+      <div class="step">
+        <span class="step-tag"><i>1</i>หน้าแรก</span>
+        <div class="phone"><div class="screen mtn">
+          <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+          <div class="content">
+            <div class="topbar"><div class="seal">易</div><div class="app-name">อี้จิง</div><div class="icon-btn"><svg><use href="#i-gear"/></svg></div></div>
+            <div class="hub-q">วันนี้จะเสี่ยงทาย<br>ด้วยวิธีใด</div>
+            <div class="rituals">
+              <div class="ritual">
+                <div><h3>อี้จิง</h3><div class="zh">易 經</div></div>
+                <div class="desc">ถามคำถาม โยนเหรียญ ๖ ครั้ง อ่านคัมภีร์และคำชี้แนะจากนักพรต</div>
+                <div class="art" style="padding-top:16px"><div class="coins"><span class="coin"></span><span class="coin"></span><span class="coin"></span></div></div>
+                <div class="meta"><span class="go">›</span></div>
+              </div>
+              <div class="ritual recent">
+                <span class="recent-tag">ใช้ล่าสุด</span>
+                <div><h3>เซียมซี</h3><div class="zh">求 籤</div></div>
+                <div class="desc">อธิษฐาน เขย่ากระบอก รับใบเซียมซีพร้อมคำแปล</div>
+                <div class="art cyl" style="padding-top:12px"><svg width="66" height="99"><use href="#cyl"/></svg></div>
+                <div class="meta"><span class="go">›</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="tabbar">
+            <div class="tab on"><svg><use href="#i-spa"/></svg>หน้าแรก<span class="ind"></span></div>
+            <div class="tab"><svg><use href="#i-book"/></svg>คัมภีร์<span class="ind"></span></div>
+            <div class="tab"><svg><use href="#i-scroll"/></svg>บันทึกชะตา<span class="ind"></span></div>
+          </div>
+        </div></div>
+        <p class="cap"><b>แตะการ์ดเซียมซี</b> การ์ดไม่มีตัวเลขโควตา ป้าย “ใช้ล่าสุด” ช่วยให้คนที่กลับมาเจอวิธีเดิมได้เร็ว</p>
+      </div>
+
+      <!-- S2 pick set -->
+      <div class="step">
+        <span class="step-tag new"><i>2</i>หน้าเซียมซี: เลือกตำรา <em>ใหม่</em></span>
+        <div class="phone"><div class="screen mtn">
+          <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+          <div class="content">
+            <div class="topbar"><div class="icon-btn back"><svg><use href="#i-back"/></svg></div><div class="bar-title">เซียมซี</div></div>
+            <div class="pick-head">
+              <div class="prompt" style="text-align:left">เลือกตำราเซียมซี</div>
+              <div class="caption" style="max-width:none;margin-top:-6px">ตั้งจิตถึงเรื่องที่อยากรู้ แล้วเลือกตำราที่จะเสี่ยง</div>
+            </div>
+            <div class="sets">
+              <div class="setcard">
+                <span class="radio"></span>
+                <div class="st"><div class="sn">เซียมซีเจ้าแม่กวนอิม</div><div class="sc">觀音靈籤 · ๑๐๐ ใบ</div></div>
+                <div class="cyl"><svg width="40" height="60"><use href="#cyl"/></svg></div>
+              </div>
+              <div class="setcard">
+                <span class="radio"></span>
+                <div class="st"><div class="sn">เซียมซีหกสิบกะจื๊อ</div><div class="sc">六十甲子籤 · ๖๐ ใบ</div></div>
+                <div class="cyl"><svg width="40" height="60"><use href="#cyl"/></svg></div>
+              </div>
+            </div>
+            <div class="foot-note">กลอนจากตำราดั้งเดิม · คำแปลโดยทีมอี้จิง AI</div>
+            <div style="flex:1"></div>
+            <div class="cta off">เลือกตำราก่อนเริ่มเสี่ยง</div>
+          </div>
+          <div class="gesture"><i></i></div>
+        </div></div>
+        <p class="cap"><b>ต้องเลือกตำราทุกครั้ง ไม่มีค่าเริ่มต้น</b> เข้าหน้านี้มาจะยังไม่มีตำราไหนถูกเลือก ปุ่มด้านล่างกดไม่ได้และบอกว่าต้องทำอะไร ไม่มีช่องคำถาม ไม่มีปุ่มดูโฆษณา</p>
+      </div>
+
+      <!-- S2b set chosen -->
+      <div class="step">
+        <span class="step-tag"><i>2b</i>เลือกแล้ว</span>
+        <div class="phone"><div class="screen mtn">
+          <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+          <div class="content">
+            <div class="topbar"><div class="icon-btn back"><svg><use href="#i-back"/></svg></div><div class="bar-title">เซียมซี</div></div>
+            <div class="pick-head">
+              <div class="prompt" style="text-align:left">เลือกตำราเซียมซี</div>
+              <div class="caption" style="max-width:none;margin-top:-6px">ตั้งจิตถึงเรื่องที่อยากรู้ แล้วเลือกตำราที่จะเสี่ยง</div>
+            </div>
+            <div class="sets">
+              <div class="setcard sel">
+                <span class="radio"></span>
+                <div class="st"><div class="sn">เซียมซีเจ้าแม่กวนอิม</div><div class="sc">觀音靈籤 · ๑๐๐ ใบ</div></div>
+                <div class="cyl"><svg width="40" height="60"><use href="#cyl"/></svg></div>
+              </div>
+              <div class="setcard">
+                <span class="radio"></span>
+                <div class="st"><div class="sn">เซียมซีหกสิบกะจื๊อ</div><div class="sc">六十甲子籤 · ๖๐ ใบ</div></div>
+                <div class="cyl"><svg width="40" height="60"><use href="#cyl"/></svg></div>
+              </div>
+            </div>
+            <div class="foot-note">กลอนจากตำราดั้งเดิม · คำแปลโดยทีมอี้จิง AI</div>
+            <div style="flex:1"></div>
+            <div class="cta">เริ่มเสี่ยงเซียมซี</div>
+          </div>
+          <div class="gesture"><i></i></div>
+        </div></div>
+        <p class="cap"><b>แตะการ์ดตำราหนึ่งใบ</b> การ์ดขึ้นขอบหมึกและจุดสีชาด ปุ่มเปลี่ยนเป็น “เริ่มเสี่ยงเซียมซี” ปุ่มเดียวกันทั้งผู้ใช้ฟรีและ Premium ออกจากหน้านี้แล้วกลับมา ต้องเลือกใหม่</p>
+      </div>
+
+      <!-- S3 prayer -->
+      <div class="step">
+        <span class="step-tag new"><i>3</i>คำอธิษฐาน <em>ใหม่</em></span>
+        <div class="phone"><div class="screen">
+          <div class="behind">
+            <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+            <div class="content">
+              <div class="topbar"><div class="icon-btn back"><svg><use href="#i-back"/></svg></div><div class="bar-title">เซียมซี</div><span class="set-chip">เจ้าแม่กวนอิม</span></div>
+              <div class="stage"><div class="cyl"><svg width="170" height="255"><use href="#cyl"/></svg></div></div>
+            </div>
+          </div>
+          <div class="scrim"></div>
+          <div class="dialog">
+            <div class="head">
+              <div class="incense"></div>
+              <h4>ตั้งจิตอธิษฐาน</h4>
+              <div class="how">กล่าวในใจหรือออกเสียงก็ได้</div>
+            </div>
+            <div class="prayer">
+              ข้าพเจ้า <span class="fill">(ชื่อ นามสกุล)</span><br>
+              ขอน้อมจิตอธิษฐานต่อสิ่งศักดิ์สิทธิ์ทั้งหลาย<br>
+              ข้าพเจ้ามีเรื่องค้างคาใจ คือเรื่อง <span class="fill">(นึกถึงเรื่องนั้น)</span><br>
+              ขอเซียมซีเจ้าแม่กวนอิมที่จะเสี่ยงต่อไปนี้ ชี้ทางที่ถูกที่ควรแก่ข้าพเจ้าด้วยเถิด
+            </div>
+            <span class="listen"><svg><use href="#i-speaker"/></svg>ฟังคำอธิษฐาน</span>
+            <div class="cta">อธิษฐานแล้ว เริ่มเขย่า</div>
+            <div class="textbtn">ยังไม่พร้อม</div>
+          </div>
+        </div></div>
+        <p class="cap"><b>ป๊อปอัปกลางจอ ทับหน้าเซียมซี</b> คำอธิษฐานใส่ชื่อตำราที่เลือกให้ ส่วนในวงเล็บสีแดงคือที่ผู้ใช้เติมเอง แอปไม่ถามชื่อ ปุ่ม “ฟังคำอธิษฐาน” ใช้ระบบอ่านออกเสียงที่แอปมีอยู่แล้ว “ยังไม่พร้อม” ปิดป๊อปอัปโดยไม่เสียสิทธิ์</p>
+      </div>
+
+      <!-- S4 shake -->
+      <div class="step">
+        <span class="step-tag"><i>4</i>เขย่า</span>
+        <div class="phone"><div class="screen mtn">
+          <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+          <div class="content">
+            <div class="topbar"><div class="icon-btn back"><svg><use href="#i-back"/></svg></div><div class="bar-title">เซียมซี</div><span class="set-chip">เจ้าแม่กวนอิม</span></div>
+            <div class="stage">
+              <div class="cyl tilt"><svg width="180" height="270"><use href="#cyl"/></svg></div>
+              <div class="caption">เขย่าโทรศัพท์ หรือ กดค้างที่กระบอก</div>
+            </div>
+          </div>
+          <div class="gesture"><i></i></div>
+        </div></div>
+        <p class="cap"><b>เหมือนหน้าเขย่าเดิม</b> ถ้ารวมหน้าเซียมซีกับหน้าเขย่าเป็นหน้าเดียว กระบอกจะไม่ต้องขึ้นสองครั้ง (ข้อเสนอเดิม ยังใช้ได้)</p>
+      </div>
+
+      <!-- S5 stick + pua -->
+      <div class="step">
+        <span class="step-tag"><i>5</i>ได้ไม้ + โยนไม้ปัว</span>
+        <div class="phone"><div class="screen mtn">
+          <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+          <div class="content">
+            <div class="topbar"><div class="icon-btn back"><svg><use href="#i-back"/></svg></div><div class="bar-title">เสี่ยงไม้ปัว</div></div>
+            <div class="stage" style="gap:16px">
+              <div class="stick-card">
+                <div class="label-s">ไม้ที่ได้</div>
+                <div class="num-big">๒๓</div>
+              </div>
+              <div class="puas"><span class="pua"></span><span class="pua up"></span></div>
+              <div class="verdict">
+                <b>ศักดิ์ · ใช่ใบนี้</b>
+                <span>ไม้ปัวคว่ำหนึ่ง หงายหนึ่ง
+ฟ้ารับคำอธิษฐานของคุณแล้ว</span>
+              </div>
+            </div>
+            <div class="cta">▶ ชมโฆษณาสั้น แล้วเปิดใบเซียมซี</div>
+          </div>
+          <div class="gesture"><i></i></div>
+        </div></div>
+        <p class="cap"><b>โฆษณาอยู่ตรงนี้</b> หลังไม้ปัวยืนยันแล้วเท่านั้น ปุ่มบอกชัดว่าจะมีโฆษณา ผู้ใช้ Premium เห็นปุ่ม “เปิดใบเซียมซี” เฉย ๆ ถ้าไม้ปัวไม่ยืนยัน ก็เขย่าใหม่ได้ก่อนเหมือนเดิม โดยยังไม่มีโฆษณา</p>
+      </div>
+
+      <!-- S6 ad -->
+      <div class="step">
+        <span class="step-tag new"><i>6</i>ดูโฆษณา <em>ย้ายมา</em></span>
+        <div class="phone"><div class="screen">
+          <div class="ad">
+            <div class="bar"><span>โฆษณา</span><b>ปิดได้ใน ๕</b></div>
+            <div class="body"><div>โฆษณาวิดีโอแบบมีรางวัล<br>(rewarded ad จาก AdMob)</div></div>
+            <div class="foot">ใบเซียมซีของคุณจะเปิดเมื่อโฆษณาจบ</div>
+          </div>
+        </div></div>
+        <p class="cap"><b>เปิดเต็มจอ</b> ข้อความด้านล่างย้ำว่าดูจบแล้วได้อะไร ถ้าโหลดโฆษณาไม่ได้ ให้เปิดใบได้เลย (กรณีพิเศษอยู่ด้านล่าง)</p>
+      </div>
+
+      <!-- S7 slip -->
+      <div class="step">
+        <span class="step-tag"><i>7</i>ใบเซียมซี + คำแปล</span>
+        <div class="phone"><div class="screen mtn">
+          <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+          <div class="content">
+            <div class="topbar"><div class="icon-btn back"><svg><use href="#i-back"/></svg></div><div class="bar-title">ใบเซียมซี</div><div class="icon-btn"><svg><use href="#i-share"/></svg></div></div>
+            <div class="slip">
+              <div class="paper">
+                <div class="no">ใบที่ ๒๓ · เซียมซีเจ้าแม่กวนอิม</div>
+                <div class="grade">ดีมาก</div>
+                <div class="sk"><i style="width:82%"></i><i style="width:74%"></i><i style="width:80%"></i><i style="width:68%"></i></div>
+              </div>
+              <div class="sec-t">คำทำนาย</div>
+              <div class="sk left"><i style="width:96%"></i><i style="width:88%"></i><i style="width:60%"></i></div>
+              <div class="sage">
+                <div class="who">คำแปลจากนักพรต</div>
+                <p>ใบนี้บอกว่าเรื่องที่ท่านตั้งจิตไว้กำลังไปได้ดี อย่ารีบร้อน ค่อย ๆ ทำต่อไป…</p>
+              </div>
+            </div>
+          </div>
+          <div class="gesture"><i></i></div>
+        </div></div>
+        <p class="cap"><b>เปิดใบและคำแปลพร้อมกัน</b> โฆษณาครั้งเดียวในขั้นที่ 6 ครอบคลุมทั้งใบเซียมซีและคำแปลจากนักพรต ไม่ต้องดูโฆษณาซ้ำเพื่อขอคำแปล ใบนี้บันทึกลงบันทึกชะตา โดยคำถามแสดงเป็น “อธิษฐานในใจ”</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ I CHING LANE ============ -->
+  <section>
+    <div class="sec-head">
+      <h2>อี้จิง</h2>
+      <p>เริ่มจากหน้าแรกเหมือนกัน (ขั้นที่ 1 ด้านบน) ผู้ใช้พิมพ์คำถามหรือเว้นว่างไว้ แล้วอธิษฐานก่อนโยนเหรียญ คำถามที่พิมพ์ไว้จะไปอยู่ในคำอธิษฐานด้วย</p>
+    </div>
+    <div class="lane">
+
+      <!-- I2 page -->
+      <div class="step">
+        <span class="step-tag"><i>2</i>หน้าอี้จิง</span>
+        <div class="phone"><div class="screen mtn">
+          <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+          <div class="content">
+            <div class="topbar"><div class="icon-btn back"><svg><use href="#i-back"/></svg></div><div class="bar-title">อี้จิง</div></div>
+            <div class="stage">
+              <div class="prompt">มีเรื่องใดค้างใจ</div>
+              <div class="coins big"><span class="coin"></span><span class="coin"></span><span class="coin"></span></div>
+              <div class="caption">ตั้งจิตถึงเรื่องนั้น แล้วแตะเหรียญเพื่อโยน ๖ ครั้ง</div>
+            </div>
+            <div class="field">ควรเปลี่ยนงานในปีนี้หรือไม่</div>
+            <div class="cta">เริ่มเสี่ยงทาย</div>
+          </div>
+          <div class="gesture"><i></i></div>
+        </div></div>
+        <p class="cap"><b>ไม่มีแผงจำนวนคำชี้แนะ</b> เหลือช่องคำถามกับปุ่มเริ่ม ชิปหมวดคำถามขึ้นตอนพิมพ์เหมือนเดิม</p>
+      </div>
+
+      <!-- I2b pre-cast sheet -->
+      <div class="step">
+        <span class="step-tag"><i>2b</i>ชีตรับคำชี้แนะ (บางกรณี)</span>
+        <div class="phone"><div class="screen">
+          <div class="behind">
+            <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+            <div class="content">
+              <div class="topbar"><div class="icon-btn back"><svg><use href="#i-back"/></svg></div><div class="bar-title">อี้จิง</div></div>
+              <div class="stage"><div class="prompt">มีเรื่องใดค้างใจ</div><div class="coins big"><span class="coin"></span><span class="coin"></span><span class="coin"></span></div></div>
+            </div>
+          </div>
+          <div class="scrim"></div>
+          <div class="sheet">
+            <div class="grab"></div>
+            <h4>รับคำชี้แนะจากนักพรต</h4>
+            <p>ชมโฆษณาสั้น ๆ เพื่อรับคำชี้แนะจากนักพรตสำหรับการเสี่ยงทายครั้งนี้</p>
+            <div class="cta">ชมโฆษณาสั้น แล้วเริ่มเสี่ยงทาย</div>
+            <div class="cta ghost">เสี่ยงทาย อ่านตัวบทคัมภีร์อย่างเดียว</div>
+          </div>
+        </div></div>
+        <p class="cap"><b>ชีตเดิม แต่ตัด “(เหลือ ๒)” ออก</b> ขึ้นเฉพาะผู้ใช้ฟรีที่ต้องดูโฆษณาเพื่อรับคำชี้แนะ คนที่ยังมีสิทธิ์ หรือเป็น Premium ข้ามไปขั้นที่ 3 เลย</p>
+      </div>
+
+      <!-- I3 prayer -->
+      <div class="step">
+        <span class="step-tag new"><i>3</i>คำอธิษฐาน <em>ใหม่</em></span>
+        <div class="phone"><div class="screen">
+          <div class="behind">
+            <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+            <div class="content">
+              <div class="topbar"><div class="icon-btn back"><svg><use href="#i-back"/></svg></div><div class="bar-title">อี้จิง</div></div>
+              <div class="stage"><div class="coins big"><span class="coin"></span><span class="coin"></span><span class="coin"></span></div></div>
+            </div>
+          </div>
+          <div class="scrim"></div>
+          <div class="dialog">
+            <div class="head">
+              <div class="incense"></div>
+              <h4>ตั้งจิตอธิษฐาน</h4>
+              <div class="how">กล่าวในใจหรือออกเสียงก็ได้</div>
+            </div>
+            <div class="prayer">
+              ข้าพเจ้า <span class="fill">(ชื่อ นามสกุล)</span><br>
+              ขอคารวะฟ้าและดิน ผู้รู้แจ้งในความเปลี่ยนแปลงทั้งปวง<br>
+              ข้าพเจ้าตั้งจิตถามเรื่อง <span class="q">“ควรเปลี่ยนงานในปีนี้หรือไม่”</span><br>
+              ขอเหรียญทั้งสามที่จะโยนหกครั้งนี้ ชี้ทางแก่ข้าพเจ้าด้วยเถิด
+            </div>
+            <span class="listen"><svg><use href="#i-speaker"/></svg>ฟังคำอธิษฐาน</span>
+            <div class="cta">อธิษฐานแล้ว เริ่มโยนเหรียญ</div>
+            <div class="textbtn">ยังไม่พร้อม</div>
+          </div>
+        </div></div>
+        <p class="cap"><b>คำถามที่พิมพ์ถูกใส่ลงในคำอธิษฐาน</b> ถ้าเว้นว่างไว้ บรรทัดนี้จะเป็น “เรื่องที่ข้าพเจ้าตั้งจิตไว้” ป๊อปอัปขึ้นหลังเรื่องโฆษณาจบแล้ว ช่วงที่ตั้งจิตจึงไม่ถูกโฆษณาขัดกลางทาง</p>
+      </div>
+
+      <!-- I4 toss -->
+      <div class="step">
+        <span class="step-tag"><i>4</i>โยนเหรียญ ๖ ครั้ง</span>
+        <div class="phone"><div class="screen mtn">
+          <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+          <div class="content">
+            <div class="topbar"><div class="icon-btn back"><svg><use href="#i-back"/></svg></div><div class="bar-title">เสี่ยงทาย</div></div>
+            <div class="stage" style="gap:18px">
+              <div class="coins big"><span class="coin"></span><span class="coin yin"></span><span class="coin"></span></div>
+              <div class="lines">
+                <i class="empty"></i><i class="empty"></i><i class="empty"></i><i></i><i class="b"></i><i></i>
+              </div>
+              <div class="progress">โยนแล้ว ๓ จาก ๖ ครั้ง</div>
+            </div>
+            <div class="cta">โยนครั้งต่อไป</div>
+            <div class="textbtn">โยนต่อเนื่องจนครบ</div>
+          </div>
+          <div class="gesture"><i></i></div>
+        </div></div>
+        <p class="cap"><b>เหมือนหน้าโยนเหรียญเดิม</b> เส้นต่อขึ้นจากล่างจนครบหกเส้น</p>
+      </div>
+
+      <!-- I5 reading -->
+      <div class="step">
+        <span class="step-tag"><i>5</i>คำทำนาย</span>
+        <div class="phone"><div class="screen mtn">
+          <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+          <div class="content">
+            <div class="topbar"><div class="icon-btn back"><svg><use href="#i-back"/></svg></div><div class="bar-title">คำทำนาย</div><div class="icon-btn"><svg><use href="#i-share"/></svg></div></div>
+            <div class="slip">
+              <div class="hexname">
+                <div class="lines" style="width:84px;gap:4px"><i></i><i></i><i></i><i class="b"></i><i class="b"></i><i class="b"></i></div>
+                <div class="k" style="margin-top:8px">กวาที่ ๑๑</div>
+                <div class="n">ไท่ · ความราบรื่น</div>
+              </div>
+              <div class="sec-t">ตัวบทคัมภีร์</div>
+              <div class="sk left"><i style="width:94%"></i><i style="width:86%"></i><i style="width:52%"></i></div>
+              <div class="sage">
+                <div class="who">คำชี้แนะจากนักพรต</div>
+                <p>เรื่องงานที่ท่านถาม ฟ้าและดินกำลังเปิดทางให้กัน จังหวะนี้เหมาะแก่การเริ่ม…</p>
+              </div>
+            </div>
+          </div>
+          <div class="gesture"><i></i></div>
+        </div></div>
+        <p class="cap"><b>เหมือนหน้าคำทำนายเดิม</b> ถ้าเลือก “อ่านตัวบทอย่างเดียว” ในขั้นที่ 2b จะไม่มีกล่องคำชี้แนะ</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ EDGE CASES ============ -->
+  <section>
+    <div class="sec-head">
+      <h2>กรณีพิเศษ</h2>
+      <p>เมื่อไม่มีตัวเลขบอกบนหน้าจอ ผู้ใช้จะรู้ว่าสิทธิ์หมดก็ตอนกดปุ่ม ข้อความในจังหวะนั้นจึงต้องชัด</p>
+    </div>
+    <div class="notes">
+      <div class="note">
+        <span class="when">เซียมซี · สิทธิ์วันนี้หมดแล้ว</span>
+        <h3>แตะ “เริ่มเสี่ยงเซียมซี” แล้วขึ้นชีตแทนคำอธิษฐาน</h3>
+        <p>หัวข้อ “วันนี้เสี่ยงครบแล้ว กลับมาใหม่พรุ่งนี้” ปุ่มรอง “สมัคร Premium” ไม่มีตัวเลข เช็กก่อนขึ้นคำอธิษฐาน ผู้ใช้จะได้ไม่อธิษฐานเสียเปล่า</p>
+      </div>
+      <div class="note">
+        <span class="when">เซียมซี · ไม่มีโฆษณาพร้อมแสดง</span>
+        <h3>เปิดใบให้เลย</h3>
+        <p>ปุ่มในขั้นที่ 5 เปลี่ยนเป็น “เปิดใบเซียมซี” พร้อมบรรทัดเล็ก “ยังไม่มีโฆษณาในตอนนี้” ผู้ใช้ไม่ควรติดอยู่หน้าไม้ปัวเพราะเครือข่ายโฆษณา</p>
+      </div>
+      <div class="note warn">
+        <span class="when">เซียมซี · ปิดโฆษณาก่อนจบ หรือออกจากแอป</span>
+        <h3>ใบยังปิดอยู่ แต่ไม่หาย</h3>
+        <p>ใบที่ไม้ปัวยืนยันแล้วบันทึกลงบันทึกชะตาเป็น “ยังไม่ได้เปิด” กลับมาเปิดได้ด้วยการดูโฆษณาอีกครั้ง โดยไม่เสียสิทธิ์ซ้ำ กันคนเขย่าใหม่เพื่อเลือกใบที่ชอบ</p>
+      </div>
+      <div class="note">
+        <span class="when">ทั้งสองแบบ · ปิดป๊อปอัปคำอธิษฐาน</span>
+        <h3>กลับหน้าเดิม ไม่มีอะไรถูกใช้ไป</h3>
+        <p>ทั้ง “ยังไม่พร้อม” Back ของระบบ และการแตะนอกป๊อปอัป ปิดได้หมด ฝั่งอี้จิง ถ้าดูโฆษณาไปแล้วในขั้นที่ 2b สิทธิ์คำชี้แนะยังค้างไว้ให้ครั้งถัดไป</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ DECISIONS ============ -->
+  <section>
+    <div class="sec-head"><h2>เรื่องที่ต้องตัดสินใจ</h2></div>
+    <div class="notes">
+      <div class="note">
+        <h3>คำอธิษฐานขึ้นทุกครั้งไหม</h3>
+        <ul>
+          <li><strong>ข้อเสนอ:</strong> ขึ้นทุกครั้ง เพราะเป็นพิธีของการเสี่ยงทาย แต่ใช้เวลาแค่แตะเดียว</li>
+          <li>เพิ่มสวิตช์ในการตั้งค่า “แสดงคำอธิษฐานก่อนเสี่ยงทาย” สำหรับคนที่ใช้ทุกวันและอยากข้าม</li>
+          <li>ทางเลือก: ให้กดค้างที่ปุ่มระหว่างอธิษฐาน ๓ วินาที รู้สึกเป็นพิธีมากกว่า แต่ช้ากว่า</li>
+        </ul>
+      </div>
+      <div class="note">
+        <h3>ถ้อยคำอธิษฐาน</h3>
+        <ul>
+          <li>ถ้อยคำในภาพเป็นร่าง ควรให้คนที่รู้ธรรมเนียมเซียมซีและสายเต๋าตรวจก่อน</li>
+          <li>ต้องมีฉบับภาษาอังกฤษด้วย เพราะแอปรองรับสองภาษา</li>
+          <li>ถ้าจะใช้ปุ่มฟังเสียง ต้องเช็กว่าเครื่องมีเสียงภาษาไทย (แอปมีข้อความกรณีไม่มีเสียงอยู่แล้ว)</li>
+        </ul>
+      </div>
+      <div class="note">
+        <h3>เลือกตำราทุกครั้ง</h3>
+        <ul>
+          <li>เลิกจำตำราที่เลือกไว้ (ค่า siamsiSetId ในการตั้งค่า) และเอาปุ่ม “ชุด: …” กับชีตเลือกชุดเดิมออก หน้าเลือกตำราแทนทั้งสองอย่าง</li>
+          <li>ถ้าเซิร์ฟเวอร์เปิดไว้แค่ตำราเดียว ก็ยังให้แตะเลือกเหมือนเดิม เพื่อให้เป็นพิธีเดียวกันทุกครั้ง</li>
+          <li>ตำราที่เพิ่มในอนาคตต่อท้ายเป็นการ์ดในรายการเดียวกัน ถ้าเกินสามตำรา รายการเลื่อนได้</li>
+        </ul>
+      </div>
+      <div class="note warn">
+        <h3>โฆษณาเซียมซีย้ายที่ ไม่ได้เพิ่ม</h3>
+        <ul>
+          <li>ตอนนี้ผู้ใช้ฟรีดูโฆษณาก่อนเขย่า และอาจต้องดูอีกครั้งเพื่อขอคำแปลจากนักพรต แบบใหม่ดูครั้งเดียว ตอนก่อนเปิดใบ</li>
+          <li>โควตาเซียมซีนับตอนไม้ปัวยืนยัน ไม่ใช่ตอนกดเริ่ม คนที่เขย่าแล้วไม่ได้ศักดิ์ก็ไม่เสียสิทธิ์ เหมือนเดิม</li>
+          <li>ฝั่ง backend: คำแปลเซียมซีต้องรับคำถามว่างได้ และตรวจสิทธิ์ตอนเปิดใบแทนตอนเริ่มเขย่า</li>
+        </ul>
+      </div>
+      <div class="note">
+        <h3>อี้จิงควรย้ายโฆษณาไปหลังโยนด้วยไหม</h3>
+        <ul>
+          <li>ภาพนี้คงขั้นโฆษณาของอี้จิงไว้ที่เดิม (ก่อนโยน) ตามที่ขอ</li>
+          <li>ถ้าย้ายตามเซียมซี จะได้ลำดับเดียวกันทั้งแอป: อธิษฐาน → เสี่ยง → ดูโฆษณา → เปิดคำทำนาย ตัวบทคัมภีร์ยังเปิดได้ฟรีเสมอ โฆษณาปลดล็อกเฉพาะคำชี้แนะ</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+</div>
