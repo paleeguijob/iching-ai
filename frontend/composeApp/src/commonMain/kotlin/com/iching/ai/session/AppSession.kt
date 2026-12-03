@@ -546,6 +546,29 @@ class AppSession(
         false
     }
 
+    /**
+     * Leaves the Apple/Google account and starts a fresh anonymous session. The journal on this device
+     * belongs to that account (the server keeps it), so it is cleared here and comes back on the next sign-in;
+     * settings such as theme and language stay.
+     */
+    suspend fun signOut(): Result<Unit> = try {
+        attempt("sign_out_purchases") { bridges.purchases.logOut() }
+        purchaserUid = null
+        unmergedToken = null
+        bridges.auth.signOut()
+        journal.clear()
+        _account.value = null
+        _status.value = AccountStatus.UNKNOWN_FREE
+        _online.value = false
+        log("signed_out")
+        attempt("restart_after_sign_out") { onSignedIn(apiSession.ensureSignedIn()) }
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
     /** Deletes server data and the auth user, wipes this device, then starts a fresh anonymous session. */
     suspend fun deleteAccount(): Result<Unit> = try {
         val pushWasOn = settings.settings.firstOrNull()?.let { it.dailyPushEnabled || !it.dailyPushSynced } == true

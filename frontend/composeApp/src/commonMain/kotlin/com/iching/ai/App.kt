@@ -76,6 +76,11 @@ import com.iching.ai.feature.daily.DailyScreen
 import com.iching.ai.feature.divination.DivinationScreen
 import com.iching.ai.feature.home.AskYearScreen
 import com.iching.ai.feature.home.HomeScreen
+import com.iching.ai.feature.home.IChingScreen
+import com.iching.ai.feature.siamsi.SiamSiHomeViewModel
+import com.iching.ai.feature.siamsi.SiamSiPickScreen
+import com.iching.ai.navigation.IChingRoute
+import com.iching.ai.navigation.SiamSiPickRoute
 import com.iching.ai.feature.journal.JournalEntryScreen
 import com.iching.ai.feature.journal.JournalScreen
 import com.iching.ai.feature.library.HexagramDetailScreen
@@ -149,6 +154,9 @@ fun App() {
         val ready = languageReady(current, englishEnabled, language)
         // Held back until the language reflects the settings: the first value is a Thai placeholder.
         LaunchedEffect(language, ready) { if (ready) session.setUserProperty("app_lang", language.wire) }
+        // Home tells the launch logo when it is whole; the first-launch pages need nothing more than the settings.
+        val firstLaunchPage = current != null && ready && (current.needsLanguagePick(englishEnabled) || !current.onboardingAccepted)
+        LaunchedEffect(firstLaunchPage) { if (firstLaunchPage) StartupGate.markReady() }
         when {
             current == null || !ready -> Box(Modifier.fillMaxSize().background(ZenColors.PaperCream))
             current.needsLanguagePick(englishEnabled) -> LanguagePickScreen(onPick = { lang ->
@@ -250,13 +258,33 @@ private fun MainNavigation() {
                 screen<HomeRoute> {
                     HomeScreen(
                         viewModel = koinViewModel(),
-                        onCast = { question, category -> nav.navigate(DivinationRoute(question, category?.wire)) },
-                        onOpenDaily = { nav.navigate(DailyRoute) },
-                        onOpenSettings = { nav.navigate(SettingsRoute) },
-                        onOpenPaywall = { nav.navigate(PaywallRoute) },
                         siamsi = koinViewModel(),
-                        onSiamSiDraw = { nav.navigate(it) },
+                        onOpenIChing = { nav.navigate(IChingRoute) { launchSingleTop = true } },
+                        onOpenSiamSi = { nav.navigate(SiamSiPickRoute) { launchSingleTop = true } },
+                        onOpenSettings = { nav.navigate(SettingsRoute) },
                         onOpenLink = ::openLink,
+                    )
+                }
+                // Both pages share Home's view models, which live as long as Home does: one poster popup, one
+                // pre-cast sheet that survives the paywall, and Siam Si's server state loaded once.
+                screen<IChingRoute> { entry ->
+                    val home = remember(entry) { nav.getBackStackEntry<HomeRoute>() }
+                    IChingScreen(
+                        viewModel = koinViewModel(viewModelStoreOwner = home),
+                        onBack = { nav.popFrom(entry) },
+                        onCast = { question, category -> nav.navigate(DivinationRoute(question, category?.wire)) },
+                        onOpenPaywall = { nav.navigate(PaywallRoute) },
+                    )
+                }
+                screen<SiamSiPickRoute> { entry ->
+                    val home = remember(entry) { nav.getBackStackEntry<HomeRoute>() }
+                    val siamsi: SiamSiHomeViewModel = koinViewModel(viewModelStoreOwner = home)
+                    LaunchedEffect(entry) { siamsi.onChosenFromHome() }
+                    SiamSiPickScreen(
+                        viewModel = siamsi,
+                        onBack = { nav.popFrom(entry) },
+                        onDraw = { nav.navigate(it) },
+                        onOpenPaywall = { nav.navigate(PaywallRoute) },
                     )
                 }
                 screen<SiamSiRoute> { entry ->

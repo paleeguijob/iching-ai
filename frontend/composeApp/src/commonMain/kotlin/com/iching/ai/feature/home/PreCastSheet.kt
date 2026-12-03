@@ -101,7 +101,7 @@ private fun AdChoice(ui: PreCastSheetUi, copy: PreCastCopy, onWatchAd: () -> Uni
     val common = LocalStrings.current.common
     Heading(strings.preCastAdTitle, strings.preCastAdBody)
     ZenPrimaryButton(
-        text = if (ui.busy) common.openingAd else "${copy.adButton} ${strings.adsLeftSuffix(ui.adsLeft)}",
+        text = if (ui.busy) common.openingAd else copy.adButton,
         onClick = onWatchAd,
         enabled = !ui.busy,
         color = ZenColors.BambooDeep,

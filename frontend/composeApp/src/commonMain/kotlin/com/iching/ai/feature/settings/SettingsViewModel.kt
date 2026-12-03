@@ -175,6 +175,10 @@ class SettingsViewModel(
         )
     }
 
+    fun signOut() = launchBusy {
+        _message.value = if (session.signOut().isSuccess) strings.signedOut else strings.signOutFailed
+    }
+
     fun restore() = launchBusy {
         _message.value = when (val r = session.restorePurchases()) {
             is PurchaseResult.Success -> r.restoreMessage(languageHolder.strings.paywall)

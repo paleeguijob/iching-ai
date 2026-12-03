@@ -350,9 +350,31 @@ class HomeViewModel(
         send(request)
     }
 
-    private suspend fun send(request: CastRequest) {
+    private val _prayer = MutableStateFlow<CastRequest?>(null)
+
+    /** The cast waiting on the prayer dialog, or null when it is closed. The prayer comes after any ad. */
+    val prayer: StateFlow<CastRequest?> = _prayer.asStateFlow()
+
+    private fun send(request: CastRequest) {
         castSent = true
-        casts.send(request)
+        _prayer.value = request
+        session.log("prayer_shown", mapOf("placement" to "iching"))
+    }
+
+    /** Prayed: the cast opens. */
+    fun onPrayed() {
+        val request = _prayer.value ?: return
+        _prayer.value = null
+        session.log("prayer_done", mapOf("placement" to "iching"))
+        viewModelScope.launch { casts.send(request) }
+    }
+
+    /** Not ready yet: nothing is spent, and Start works again. An ad already watched stays as a credit. */
+    fun onPrayerDismissed() {
+        if (_prayer.value == null) return
+        _prayer.value = null
+        castSent = false
+        session.log("prayer_dismissed", mapOf("placement" to "iching"))
     }
 
     /** Runs on every resume too: the app may have stayed open past midnight. */

@@ -302,7 +302,7 @@ private fun AskHermitRow(status: AccountStatus, onInterpret: () -> Unit) {
                     AiTag()
                 }
                 Text(
-                    if (status.readingsLeft > 0) strings.costLeft(status.readingsLeft) else strings.costOne,
+                    strings.costOne,
                     style = MaterialTheme.typography.labelSmall,
                     color = ZenColors.InkFaint,
                 )

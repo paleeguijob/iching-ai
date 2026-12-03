@@ -72,8 +72,18 @@ sealed interface SiamSiStage {
     /** The last toss did not confirm its stick: shake again. */
     data class Pua(val progress: PuaProgress) : SiamSiStage
 
-    /** The stick stands (already spent and saved); the slip opens when the seeker taps "เปิดใบเซียมซี". */
-    data class Confirmed(val stick: SiamSiStick, val autoConfirmed: Boolean, val progress: PuaProgress) : SiamSiStage
+    /**
+     * The stick stands; the slip opens when the seeker taps the button, after a rewarded ad for free users. The draw
+     * is spent and the slip saved only once it opens. [opening] is true while the ad plays; [notice] says why it
+     * did not open.
+     */
+    data class Confirmed(
+        val stick: SiamSiStick,
+        val autoConfirmed: Boolean,
+        val progress: PuaProgress,
+        val opening: Boolean = false,
+        val notice: String? = null,
+    ) : SiamSiStage
     data class Slip(val stick: SiamSiStick, val autoConfirmed: Boolean) : SiamSiStage
 
     /** The question signals a crisis: the hotlines instead of a draw, with no ad and no quota. */
@@ -110,7 +120,8 @@ enum class SiamSiLeaveWarning {
 }
 
 fun siamsiLeaveWarning(stage: SiamSiStage, interpret: InterpretUi): SiamSiLeaveWarning? = when {
-    stage is SiamSiStage.Fallen || stage is SiamSiStage.Tossing || stage is SiamSiStage.Pua -> SiamSiLeaveWarning.DRAW
+    stage is SiamSiStage.Fallen || stage is SiamSiStage.Tossing || stage is SiamSiStage.Pua || stage is SiamSiStage.Confirmed ->
+        SiamSiLeaveWarning.DRAW
     stage is SiamSiStage.Slip && interpret.streaming ->
         if (interpret.onServer) SiamSiLeaveWarning.INTERPRETING_RESUMABLE else SiamSiLeaveWarning.INTERPRETING
     else -> null
@@ -124,6 +135,7 @@ class SiamSiViewModel(
     private val session: AppSession,
     private val journal: JournalRepository,
     private val settings: SettingsRepository,
+    private val gate: SiamSiDrawGate,
     private val random: Random,
     private val today: () -> Long,
     private val languageHolder: AppLanguageHolder,
@@ -235,9 +247,24 @@ class SiamSiViewModel(
             _stage.value = SiamSiStage.Pua(progress)
             return
         }
-        val stick = s.stick(confirmed)
+        _stage.value = SiamSiStage.Confirmed(s.stick(confirmed), progress.autoConfirmed, progress)
+    }
+
+    /** True when the open button shows that an ad comes first. */
+    val slipNeedsAd: Boolean get() = gate.slipNeedsAd()
+
+    /** Plays the ad (free users), then spends the draw, saves the slip and opens it. */
+    fun onOpenSlip() {
+        val c = _stage.value as? SiamSiStage.Confirmed ?: return
+        if (c.opening) return
+        val s = set ?: return
+        _stage.value = c.copy(opening = true, notice = null)
         viewModelScope.launch {
-            // Check and spend the paid draw in one step: a second screen on the same draw gets no slip.
+            if (gate.watchSlipAd() == SlipAdOutcome.DISMISSED) {
+                _stage.update { (it as? SiamSiStage.Confirmed)?.copy(opening = false, notice = strings.slipAdMustFinish) ?: it }
+                return@launch
+            }
+            // Check and spend the draw in one step: a second screen on the same draw gets no slip.
             var paid = false
             settings.update {
                 val usage = it.siamsiUsage.on(today())
@@ -248,18 +275,13 @@ class SiamSiViewModel(
                 _stage.value = SiamSiStage.Unpaid
                 return@launch
             }
-            _stage.value = SiamSiStage.Confirmed(stick, progress.autoConfirmed, progress)
+            _stage.value = SiamSiStage.Slip(c.stick, c.autoConfirmed)
             session.log(
                 "siamsi_slip_view",
-                mapOf("set" to s.id, "number" to confirmed.toString(), "level" to stick.level.wire, "auto_confirmed" to progress.autoConfirmed.toString()),
+                mapOf("set" to s.id, "number" to c.stick.number.toString(), "level" to c.stick.level.wire, "auto_confirmed" to c.autoConfirmed.toString()),
             )
             persist()
         }
-    }
-
-    fun onOpenSlip() {
-        val c = _stage.value as? SiamSiStage.Confirmed ?: return
-        _stage.value = SiamSiStage.Slip(c.stick, c.autoConfirmed)
     }
 
     /** A failed pua: shake again, with no new ad and no new draw. */

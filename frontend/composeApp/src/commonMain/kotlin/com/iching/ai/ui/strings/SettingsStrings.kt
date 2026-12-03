@@ -77,6 +77,13 @@ interface SettingsStrings {
     val linkedCarriedOver: String
     val linkedPartial: String
     val linkFailed: String
+    /** The account block at the top of Settings. */
+    val signInTitle: String
+    val signOut: String
+    val signOutTitle: String
+    val signOutBody: String
+    val signedOut: String
+    val signOutFailed: String
     val restoreFailed: String
     val deleteFailed: String
     fun syncAdded(count: Int): String
@@ -95,7 +102,7 @@ object ThSettingsStrings : SettingsStrings {
     private val lang = AppLanguage.TH
 
     override val pageMain = "ตั้งค่า"
-    override val pageAccount = "บัญชีและการซื้อ"
+    override val pageAccount = "การซื้อและข้อมูลบัญชี"
     override val pageFeedback = "ความเห็นและแชร์แอป"
     override val pageAbout = "เกี่ยวกับแอป"
 
@@ -167,6 +174,14 @@ object ThSettingsStrings : SettingsStrings {
     override val linkedCarriedOver = "เชื่อมบัญชีแล้ว การซื้อและบันทึกชะตาจะติดตามท่านไปยังเครื่องใหม่"
     override val linkedPartial = "เชื่อมบัญชีแล้ว แต่ยังย้ายการซื้อหรือเหรียญจากเครื่องนี้ไม่ครบ โปรดตรวจสอบอินเทอร์เน็ตแล้วกดกู้คืนการซื้อ"
     override val linkFailed = "เชื่อมบัญชีไม่สำเร็จ โปรดลองใหม่อีกครั้ง"
+    override val signInTitle = "ลงชื่อเข้าใช้"
+    override val signOut = "ออกจากระบบ"
+    override val signOutTitle = "ออกจากระบบ?"
+    override val signOutBody =
+        "บันทึกชะตาบนเครื่องนี้จะถูกล้าง และจะกลับมาเมื่อท่านลงชื่อเข้าใช้บัญชีนี้อีกครั้ง " +
+            "การสมัครสมาชิกและเหรียญยังอยู่กับบัญชีเดิม"
+    override val signedOut = "ออกจากระบบแล้ว"
+    override val signOutFailed = "ออกจากระบบไม่สำเร็จ โปรดลองใหม่อีกครั้ง"
     override val restoreFailed = "กู้คืนไม่สำเร็จ โปรดลองใหม่อีกครั้ง"
     override val deleteFailed = "ลบบัญชีไม่สำเร็จ โปรดตรวจสอบอินเทอร์เน็ตแล้วลองใหม่"
     override fun syncAdded(count: Int) = "ดึงบันทึกชะตาจากระบบมา $count รายการ"
@@ -185,7 +200,7 @@ object EnSettingsStrings : SettingsStrings {
     private val lang = AppLanguage.EN
 
     override val pageMain = "Settings"
-    override val pageAccount = "Account and purchases"
+    override val pageAccount = "Purchases and account data"
     override val pageFeedback = "Feedback and sharing"
     override val pageAbout = "About the app"
 
@@ -259,6 +274,14 @@ object EnSettingsStrings : SettingsStrings {
     override val linkedCarriedOver = "Account linked. Your purchases and journal will follow you to a new device."
     override val linkedPartial = "Account linked, but some purchases or coins from this device were not moved. Please check your connection and tap Restore purchases."
     override val linkFailed = "Could not link the account. Please try again."
+    override val signInTitle = "Sign in"
+    override val signOut = "Sign out"
+    override val signOutTitle = "Sign out?"
+    override val signOutBody =
+        "Your journal will be cleared from this device and will come back when you sign in to this account again. " +
+            "Your subscription and coins stay with the account."
+    override val signedOut = "Signed out"
+    override val signOutFailed = "Could not sign out. Please try again."
     override val restoreFailed = "Could not restore. Please try again."
     override val deleteFailed = "Could not delete the account. Please check your connection and try again."
     override fun syncAdded(count: Int) = "Fetched $count ${if (count == 1) "journal entry" else "journal entries"} from the server"
