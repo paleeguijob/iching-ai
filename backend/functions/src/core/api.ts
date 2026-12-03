@@ -9,6 +9,7 @@
 import { createHash } from "node:crypto";
 import { campaignActive, DEFAULT_CAMPAIGN } from "./campaign";
 import { Cast, castHexagram, Coin, LineValue, resolveLines } from "./cast";
+import { cleanStream } from "./clean";
 import { estimateCostThb, GeminiError, Usage } from "./gemini";
 import { Scripture } from "./hexagrams";
 import { Lang, requestLang } from "./lang";
@@ -309,7 +310,7 @@ export function createApi(deps: Deps) {
       sse.send("delta", { text: visible });
     };
     try {
-      const stream = deps.streamModel(prompt, decision.model, abort.signal);
+      const stream = cleanStream(deps.streamModel(prompt, decision.model, abort.signal));
       const splitter = new SummarySplitter(lang);
       let step = await stream.next();
       while (!step.done) {
@@ -538,7 +539,7 @@ export function createApi(deps: Deps) {
     const watcher = setInterval(() => sse.isClosed && abort.abort(), 500);
     let text = "";
     try {
-      const stream = deps.streamModel(prompt, model, abort.signal);
+      const stream = cleanStream(deps.streamModel(prompt, model, abort.signal));
       let step = await stream.next();
       while (!step.done) {
         text += step.value;
