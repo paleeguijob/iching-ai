@@ -144,6 +144,8 @@ data class AppSettings(
     val completedReadings: Int = 0,
     /** The Bangkok epoch day the store rating sheet was last asked for; null until it first is. */
     val lastReviewRequestEpochDay: Long? = null,
+    /** Debug builds only: the daily limits are lifted while this is on. Release builds ignore it. */
+    val debugUnlimitedQuota: Boolean = true,
 )
 
 const val MAX_REMEMBERED_POSTERS = 20

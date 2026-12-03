@@ -118,6 +118,11 @@ class SettingsViewModel(
         viewModelScope.launch { updateSettings { it.copy(soundEnabled = enabled) } }
     }
 
+    /** Debug builds only: the switch that lifts the daily limits for testing. */
+    fun setDebugUnlimitedQuota(enabled: Boolean) {
+        viewModelScope.launch { updateSettings { it.copy(debugUnlimitedQuota = enabled) } }
+    }
+
     val appVersion: String get() = session.appVersion
     val dailyPushSupported: Boolean get() = session.dailyPushSupported
 
