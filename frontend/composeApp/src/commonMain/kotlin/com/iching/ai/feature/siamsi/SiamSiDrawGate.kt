@@ -7,6 +7,7 @@ import com.iching.ai.domain.siamsi.grant
 import com.iching.ai.platform.NativeAds
 import com.iching.ai.platform.NativeException
 import com.iching.ai.platform.awaitNative
+import com.iching.ai.platform.quotaUnlimited
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
@@ -45,10 +46,11 @@ class SiamSiDrawGate(
     /** Counts a draw for today, or says today's are used up. A draw already pending is handed back as is. */
     suspend fun requestDraw(): DrawOutcome = mutex.withLock {
         val day = today()
-        val usage = settings.settings.first().siamsiUsage.on(day)
+        val current = settings.settings.first()
+        val usage = current.siamsiUsage.on(day)
         if (usage.pendingDraw) return DrawOutcome.Ready
         val st = status.value
-        if (drawsLeft(usage, day, st.siamsi.drawsPerDay) <= 0) {
+        if (!current.quotaUnlimited && drawsLeft(usage, day, st.siamsi.drawsPerDay) <= 0) {
             log("siamsi_limit_reached", mapOf("tier" to if (st.premium) "premium" else "free"))
             return DrawOutcome.LimitReached
         }

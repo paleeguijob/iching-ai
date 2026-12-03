@@ -78,6 +78,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.iching.ai.data.BuildConfig
+import com.iching.ai.platform.BuildFlags
 import com.iching.ai.domain.model.AppTheme
 import com.iching.ai.domain.model.SignInProvider
 import com.iching.ai.domain.model.currentOn
@@ -240,6 +241,18 @@ fun SettingsScreen(
                                 if (englishEnabled) {
                                     Divider()
                                     LinkRow(st.language, onClick = onOpenLanguage)
+                                }
+                            }
+
+                            // Testing only: never shown in a release build, so it needs no translation.
+                            if (BuildFlags.isDebug) {
+                                Card {
+                                    SwitchRow(
+                                        "Debug · ไม่จำกัดโควตา",
+                                        subtitle = "เปิด: เสี่ยงเซียมซีได้ไม่จำกัด · ปิด: ติดโควตาเหมือนผู้ใช้จริง",
+                                        checked = current.debugUnlimitedQuota,
+                                        onCheckedChange = viewModel::setDebugUnlimitedQuota,
+                                    )
                                 }
                             }
 

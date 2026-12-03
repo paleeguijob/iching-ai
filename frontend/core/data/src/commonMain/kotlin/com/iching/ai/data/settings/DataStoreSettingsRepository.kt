@@ -46,6 +46,7 @@ class DataStoreSettingsRepository(
             prefs[SIAMSI_LAST_ENABLED] = next.siamsiLastEnabled
             next.language?.let { prefs[LANGUAGE] = it.wire } ?: prefs.remove(LANGUAGE)
             prefs[LAST_ENGLISH_ENABLED] = next.lastEnglishEnabled
+            prefs[DEBUG_UNLIMITED_QUOTA] = next.debugUnlimitedQuota
             // One string, newline-joined: a string-set key would lose the order that decides which ids drop first.
             prefs[SEEN_POSTERS] = next.seenPosterIds.joinToString("\n")
             prefs[DISMISSED_POSTER_CARDS] = next.dismissedPosterCardIds.joinToString("\n")
@@ -100,6 +101,7 @@ class DataStoreSettingsRepository(
         siamsiLastEnabled = this[SIAMSI_LAST_ENABLED] ?: false,
         language = this[LANGUAGE]?.takeIf { it.isNotEmpty() }?.let(AppLanguage::fromWire),
         lastEnglishEnabled = this[LAST_ENGLISH_ENABLED] ?: true,
+        debugUnlimitedQuota = this[DEBUG_UNLIMITED_QUOTA] ?: true,
         seenPosterIds = this[SEEN_POSTERS].lines(),
         dismissedPosterCardIds = this[DISMISSED_POSTER_CARDS].lines(),
         firstOpenEpochDay = this[FIRST_OPEN_DAY],
@@ -141,6 +143,7 @@ class DataStoreSettingsRepository(
         val SIAMSI_LAST_ENABLED = booleanPreferencesKey("siamsi_last_enabled")
         val LANGUAGE = stringPreferencesKey("language")
         val LAST_ENGLISH_ENABLED = booleanPreferencesKey("last_english_enabled")
+        val DEBUG_UNLIMITED_QUOTA = booleanPreferencesKey("debug_unlimited_quota")
 
         // Left over from builds that called Gemini directly; dropped on the next settings write.
         val LEGACY_API_KEY = stringPreferencesKey("gemini_api_key")
