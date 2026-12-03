@@ -28,6 +28,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.FilterQuality
@@ -53,6 +55,9 @@ private val Bronze get() = ZenColors.current.bronze
 private val BronzeDark get() = ZenColors.current.bronzeDark
 private val BronzeLight get() = ZenColors.current.bronzeLight
 private val TAILS_MARKS = listOf(Offset(0f, -1f), Offset(1f, 0f), Offset(0f, 1f), Offset(-1f, 0f))
+
+/** Half the square hole's width as a share of the radius (the renders' hole, and close to the drawn one). */
+private const val HOLE_HALF = 0.19f
 
 /** Coin thickness as a share of its radius. */
 private const val THICKNESS = 0.17f
@@ -163,7 +168,12 @@ fun AncientCoin(
                     path.addOval(Rect(c.x - r, top - ry, c.x + r, top + ry))
                     path.addRect(Rect(c.x - r, top, c.x + r, bottom))
                     path.addOval(Rect(c.x - r, bottom - ry, c.x + r, bottom + ry))
-                    drawPath(path, rimBrush)
+                    // The square hole goes right through: keep the rim out of the tunnel between the two faces.
+                    val hole = r * HOLE_HALF
+                    val holeH = hole * abs(cos(a))
+                    clipRect(c.x - hole, top - holeH, c.x + hole, bottom + holeH, clipOp = ClipOp.Difference) {
+                        drawPath(path, rimBrush)
+                    }
                     // Milled grooves along the edge.
                     val grooves = 22
                     for (i in 1 until grooves) {
