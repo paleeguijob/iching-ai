@@ -30,6 +30,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
@@ -155,6 +156,16 @@ fun SiamSiCylinder(shaking: Boolean, onHoldChange: (Boolean) -> Unit, modifier: 
                     // A rendered stick keeps its own proportions (it is drawn upright from its lying-down render).
                     val stickW = stickArt?.let { 96.dp.toPx() * it.height / it.width.toFloat() } ?: 8.dp.toPx()
                     val render = cylinderArt?.let { fitBottom(it, TUBE_W.toPx() * 1.1f, Rect(0f, 0f, size.width, size.height)) }
+                    // The opening as measured on siamsi_cylinder.png, as shares of the render.
+                    val mouth = render?.let {
+                        Rect(it.left + it.width * 0.2f, it.top + it.height * 0.054f, it.left + it.width * 0.76f, it.top + it.height * 0.138f)
+                    }
+                    val mouthClip = mouth?.let { m ->
+                        Path().apply {
+                            addRect(Rect(-10_000f, -10_000f, 10_000f, m.center.y))
+                            addOval(m)
+                        }
+                    }
                     val stickBrushes = STICKS.map { s ->
                         val h = s.height.dp.toPx() + 40.dp.toPx()
                         Brush.horizontalGradient(
@@ -164,12 +175,12 @@ fun SiamSiCylinder(shaking: Boolean, onHoldChange: (Boolean) -> Unit, modifier: 
                         ).let { it to h }
                     }
                     onDrawBehind {
-                        if (cylinderArt != null && render != null) {
-                            // The render's mouth is near its top: the sticks stand behind it, so its rim hides their feet.
-                            val e = render.width * ELLIPSE * 0.8f
-                            val mouth = Rect(render.left + render.width * 0.14f, render.top, render.right - render.width * 0.14f, render.top + e * 2)
-                            drawSticks(palette, mouth, render.top + e, e, tilt.value, stickW, stickBrushes, stickArt)
+                        if (cylinderArt != null && render != null && mouth != null && mouthClip != null) {
+                            // Sticks stand in the render's mouth: in front of its far lip, behind its near one.
                             drawArt(cylinderArt, render)
+                            clipPath(mouthClip) {
+                                drawSticks(palette, mouth, mouth.center.y, mouth.height / 2, tilt.value, stickW, stickBrushes, stickArt)
+                            }
                         } else {
                             tube.drawBody(this)
                             tube.drawMouth(this)
@@ -221,7 +232,10 @@ fun FallenStage(number: Int, modifier: Modifier = Modifier) {
                 Spacer(
                     Modifier.matchParentSize().drawWithCache {
                         val tube = TubeGeometry(0f, 0f, size.width, size.height, this, palette)
-                        val render = cylinderArt?.let { fitBottom(it, size.width * 1.1f, Rect(Offset.Zero, size)) }
+                        // No taller than the tube's box, so the tipped render stays clear of the title above.
+                        val render = cylinderArt?.let {
+                            fitBottom(it, minOf(size.width * 1.1f, size.height * it.width / it.height.toFloat()), Rect(Offset.Zero, size))
+                        }
                         onDrawBehind {
                             if (cylinderArt != null && render != null) {
                                 drawArt(cylinderArt, render)
@@ -411,8 +425,9 @@ private fun DrawScope.drawSticks(
                 // The render lies with its red tip to the right: turned a quarter left, the tip points up.
                 translate(left = left, top = top + height) {
                     rotate(-90f, pivot = Offset.Zero) {
-                        drawImage(art, dstSize = IntSize(height.roundToInt(), w.roundToInt()), filterQuality = FilterQuality.High)
-                        if (s.depth < 0f) drawRect(Color.Black.copy(alpha = -s.depth * 0.22f), size = Size(height, w), blendMode = BlendMode.SrcAtop)
+                        // Back sticks sit in the tube's shadow; the tint touches only the stick's own pixels.
+                        val shade = if (s.depth < 0f) ColorFilter.tint(Color.Black.copy(alpha = -s.depth * 0.25f), BlendMode.SrcAtop) else null
+                        drawImage(art, dstSize = IntSize(height.roundToInt(), w.roundToInt()), filterQuality = FilterQuality.High, colorFilter = shade)
                     }
                 }
                 return@rotate
