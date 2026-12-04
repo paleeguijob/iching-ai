@@ -80,6 +80,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -224,8 +225,15 @@ private fun TimelineItem(entry: JournalEntry, first: Boolean, last: Boolean, onC
                     color = ZenColors.InkFaint,
                 )
                 Spacer(Modifier.height(4.dp))
+                val drawn = entry.siamsi?.label ?: buildString {
+                    entry.primary?.let { append(it.displayName(lang)) }
+                    entry.relating?.let { append(" → ${it.displayName(lang)}") }
+                }
+                // A silent prayer has no words of its own, so what was drawn names the row; otherwise every
+                // such row would read "อธิษฐานในใจ" and none could be told apart.
+                val silent = reading.question.isBlank()
                 Text(
-                    reading.question.ifBlank { strings.prayedInHeart },
+                    if (silent) drawn else reading.question,
                     style = MaterialTheme.typography.titleSmall,
                     color = ZenColors.InkBlack,
                     maxLines = 2,
@@ -233,12 +241,13 @@ private fun TimelineItem(entry: JournalEntry, first: Boolean, last: Boolean, onC
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    entry.siamsi?.label ?: buildString {
-                        entry.primary?.let { append(it.displayName(lang)) }
-                        entry.relating?.let { append(" → ${it.displayName(lang)}") }
+                    if (silent) {
+                        listOfNotNull(strings.prayedInHeart, reading.category?.let { LocalStrings.current.common.category(it) }).joinToString(" · ")
+                    } else {
+                        drawn
                     },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = ZenColors.BambooDeep,
+                    style = if (silent) MaterialTheme.typography.bodySmall.copy(fontStyle = FontStyle.Italic) else MaterialTheme.typography.bodySmall,
+                    color = if (silent) ZenColors.InkSoft else ZenColors.BambooDeep,
                 )
                 if (reading.yearOf != null) {
                     Text(strings.yearReading, style = MaterialTheme.typography.labelSmall, color = ZenColors.CinnabarRed)

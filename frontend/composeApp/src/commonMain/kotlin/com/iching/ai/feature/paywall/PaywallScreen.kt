@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.iching.ai.data.BuildConfig
 import com.iching.ai.domain.model.ProductKind
+import com.iching.ai.domain.model.yearlySavingPercent
 import com.iching.ai.domain.model.StoreProduct
 import com.iching.ai.ui.components.CinnabarSeal
 import com.iching.ai.ui.components.PaperBackground
@@ -111,8 +112,12 @@ fun PaywallScreen(viewModel: PaywallViewModel, onClose: () -> Unit) {
                     state.products.isEmpty() -> ZenSecondaryButton(paywall.reload, onClick = viewModel::load)
                     else -> {
                         if (!state.status.premium) {
+                            val saving = yearlySavingPercent(
+                                state.subscriptions.firstOrNull { it.kind == ProductKind.MONTHLY },
+                                state.subscriptions.firstOrNull { it.kind == ProductKind.YEARLY },
+                            )
                             state.subscriptions.forEach { product ->
-                                PlanCard(product, selected = product == state.selected, onClick = { viewModel.select(product) })
+                                PlanCard(product, selected = product == state.selected, saving = saving, onClick = { viewModel.select(product) })
                                 Spacer(Modifier.height(10.dp))
                             }
                             val selected = state.selected
@@ -191,7 +196,7 @@ fun PaywallScreen(viewModel: PaywallViewModel, onClose: () -> Unit) {
 }
 
 @Composable
-private fun PlanCard(product: StoreProduct, selected: Boolean, onClick: () -> Unit) {
+private fun PlanCard(product: StoreProduct, selected: Boolean, saving: Int?, onClick: () -> Unit) {
     val paywall = LocalStrings.current.paywall
     val border = if (selected) ZenColors.InkBlack else ZenColors.current.outlineVariant
     Row(
@@ -210,7 +215,8 @@ private fun PlanCard(product: StoreProduct, selected: Boolean, onClick: () -> Un
                 if (product.kind == ProductKind.YEARLY) {
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        paywall.bestValue,
+                        // How much it saves, when the store gave both prices; else the plain claim.
+                        saving?.let(paywall::savePercent) ?: paywall.bestValue,
                         style = MaterialTheme.typography.labelSmall,
                         color = ZenColors.PaperCream,
                         modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(ZenColors.CinnabarRed).padding(horizontal = 8.dp, vertical = 2.dp),
