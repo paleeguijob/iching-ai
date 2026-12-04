@@ -92,11 +92,14 @@ fun IChingScreen(
     onBack: () -> Unit,
     onCast: (String, QuestionCategory?) -> Unit,
     onOpenPaywall: () -> Unit,
+    initialQuestion: String = "",
+    initialCategory: String? = null,
 ) {
     val strings = LocalStrings.current.home
     val common = LocalStrings.current.common
-    var question by rememberSaveable { mutableStateOf("") }
-    var category by rememberSaveable { mutableStateOf<String?>(null) }
+    // The journal's "ask again" opens the page with the question it asked before.
+    var question by rememberSaveable { mutableStateOf(initialQuestion) }
+    var category by rememberSaveable { mutableStateOf(initialCategory) }
     val sheet by viewModel.sheet.collectAsStateWithLifecycle()
     val deciding by viewModel.deciding.collectAsStateWithLifecycle()
     val prayer by viewModel.prayer.collectAsStateWithLifecycle()

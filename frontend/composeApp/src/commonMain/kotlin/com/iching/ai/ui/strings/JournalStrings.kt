@@ -36,6 +36,30 @@ interface JournalStrings {
     val askHermitBody: String
     val askHermitAction: String
 
+    val searchDescription: String
+    val searchPlaceholder: String
+    val closeSearch: String
+    val categoryAll: String
+
+    /** The title of a Siam Si row, e.g. "Guanyin · Slip 43". */
+    fun slipTitle(setName: String, number: Int): String
+    val statusGuided: String
+    val statusHermitWaiting: String
+    val statusScripture: String
+
+    /** The status line of a slip: its level (null when the slip is gone) and whether the hermit has read it. */
+    fun statusSlip(levelLabel: String?, interpreted: Boolean): String
+    val actionAskAgain: String
+    val actionHearHermit: String
+    val actionDrawAgain: String
+    val actionInterpret: String
+
+    /** [scope] is the open tab's name (null for All), [topic] the chip's (null for every topic). */
+    fun emptyFilteredTitle(scope: String?, topic: String?): String
+    fun emptyFilteredBody(siamsi: Boolean): String
+    fun emptyFilteredAction(siamsi: Boolean): String
+    fun searchEmpty(query: String): String
+
     /** The row of a Siam Si reading, e.g. "Guanyin slip 17 · Good · Interpreted"; [levelLabel] is null when the slip is gone. */
     fun siamsiRow(setName: String, number: Int, labelOrig: String?, levelLabel: String?, hasInterpretation: Boolean): String
 }
@@ -74,6 +98,27 @@ object ThJournalStrings : JournalStrings {
     override val save = "บันทึก"
     override val askHermitBody = "กวานี้ยังไม่ได้รับคำชี้แนะจากนักพรต หากคำทำนายถูกตัดกลางทาง ท่านรับต่อได้โดยไม่เสียสิทธิ์ซ้ำ"
     override val askHermitAction = "รับคำชี้แนะจากนักพรต"
+    override val searchDescription = "ค้นหาบันทึก"
+    override val searchPlaceholder = "ค้นหาคำถาม ชื่อกวา หรือใบเซียมซี"
+    override val closeSearch = "ปิดการค้นหา"
+    override val categoryAll = "ทุกเรื่อง"
+    override fun slipTitle(setName: String, number: Int) =
+        "${setName.removePrefix("เซียมซี").removePrefix("เจ้าแม่").trim()} ใบที่ ${formatNumber(number, lang)}"
+    override val statusGuided = "นักพรตชี้แนะแล้ว"
+    override val statusHermitWaiting = "ยังไม่ได้ฟังคำชี้แนะ"
+    override val statusScripture = "อ่านตัวบทคัมภีร์"
+    override fun statusSlip(levelLabel: String?, interpreted: Boolean) =
+        listOfNotNull(levelLabel, if (interpreted) "มีคำแปล" else "ยังไม่ได้แปล").joinToString(" · ")
+    override val actionAskAgain = "ถามอีกครั้ง"
+    override val actionHearHermit = "ฟังนักพรต"
+    override val actionDrawAgain = "เสี่ยงอีกครั้ง"
+    override val actionInterpret = "ให้นักพรตแปล"
+    override fun emptyFilteredTitle(scope: String?, topic: String?) =
+        "ยังไม่มีบันทึก" + (scope ?: "") + (topic?.let { "เรื่อง$it" } ?: "")
+    override fun emptyFilteredBody(siamsi: Boolean) =
+        if (siamsi) "เขย่ากระบอกแล้วใบที่ได้จะเก็บไว้ที่นี่" else "โยนเหรียญแล้วคำตอบจะเก็บไว้ที่นี่"
+    override fun emptyFilteredAction(siamsi: Boolean) = if (siamsi) "ไปเสี่ยงเซียมซี" else "ไปเสี่ยงอี้จิง"
+    override fun searchEmpty(query: String) = "ไม่พบบันทึกที่ตรงกับ “$query”"
 
     override fun siamsiRow(setName: String, number: Int, labelOrig: String?, levelLabel: String?, hasInterpretation: Boolean) =
         buildString {
@@ -116,6 +161,30 @@ object EnJournalStrings : JournalStrings {
     override val save = "Save"
     override val askHermitBody = "The hermit has not yet answered this hexagram. If the reading was cut short, you can pick it up again without using another reading."
     override val askHermitAction = "Get the hermit's guidance"
+    override val searchDescription = "Search the journal"
+    override val searchPlaceholder = "Search questions, hexagrams or slips"
+    override val closeSearch = "Close search"
+    override val categoryAll = "All topics"
+    override fun slipTitle(setName: String, number: Int) = "$setName · Slip $number"
+    override val statusGuided = "Guided by the hermit"
+    override val statusHermitWaiting = "Guidance not heard yet"
+    override val statusScripture = "Read from the scripture"
+    override fun statusSlip(levelLabel: String?, interpreted: Boolean) =
+        listOfNotNull(levelLabel, if (interpreted) "Interpreted" else "Not interpreted yet").joinToString(" · ")
+    override val actionAskAgain = "Ask again"
+    override val actionHearHermit = "Hear the hermit"
+    override val actionDrawAgain = "Draw again"
+    override val actionInterpret = "Interpret"
+    override fun emptyFilteredTitle(scope: String?, topic: String?) = when {
+        scope != null && topic != null -> "No $scope readings about ${topic.lowercase()} yet"
+        scope != null -> "No $scope readings yet"
+        topic != null -> "No readings about ${topic.lowercase()} yet"
+        else -> "No readings yet"
+    }
+    override fun emptyFilteredBody(siamsi: Boolean) =
+        if (siamsi) "Shake the cylinder and the slip you draw is kept here." else "Toss the coins and your answer is kept here."
+    override fun emptyFilteredAction(siamsi: Boolean) = if (siamsi) "Draw a Siam Si slip" else "Cast the I Ching"
+    override fun searchEmpty(query: String) = "No entries match “$query”"
 
     override fun siamsiRow(setName: String, number: Int, labelOrig: String?, levelLabel: String?, hasInterpretation: Boolean) =
         buildString {

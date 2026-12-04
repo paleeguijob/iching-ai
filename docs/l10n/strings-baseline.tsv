@@ -206,8 +206,19 @@ home.streakNextTheme(text, 3, text)	‹x› · อีก ๓ วันปลด�
 home.streakRun(1)	ต่อเนื่อง ๑ วัน	1-day streak
 home.streakRun(3)	ต่อเนื่อง ๓ วัน	3-day streak
 home.yearBubbleDescription(text)	กวาประจำปีของท่าน ‹x› แตะเพื่ออ่านคำทำนายประจำปี	Your year's hexagram, ‹x›. Tap to read it
+journal.emptyFilteredAction(false)	ไปเสี่ยงอี้จิง	Cast the I Ching
+journal.emptyFilteredAction(true)	ไปเสี่ยงเซียมซี	Draw a Siam Si slip
+journal.emptyFilteredBody(false)	โยนเหรียญแล้วคำตอบจะเก็บไว้ที่นี่	Toss the coins and your answer is kept here.
+journal.emptyFilteredBody(true)	เขย่ากระบอกแล้วใบที่ได้จะเก็บไว้ที่นี่	Shake the cylinder and the slip you draw is kept here.
+journal.emptyFilteredTitle(text, text)	ยังไม่มีบันทึก‹x›เรื่อง‹x›	No ‹x› readings about ‹x› yet
+journal.actionAskAgain	ถามอีกครั้ง	Ask again
+journal.actionDrawAgain	เสี่ยงอีกครั้ง	Draw again
+journal.actionHearHermit	ฟังนักพรต	Hear the hermit
+journal.actionInterpret	ให้นักพรตแปล	Interpret
 journal.askHermitAction	รับคำชี้แนะจากนักพรต	Get the hermit's guidance
 journal.askHermitBody	กวานี้ยังไม่ได้รับคำชี้แนะจากนักพรต หากคำทำนายถูกตัดกลางทาง ท่านรับต่อได้โดยไม่เสียสิทธิ์ซ้ำ	The hermit has not yet answered this hexagram. If the reading was cut short, you can pick it up again without using another reading.
+journal.categoryAll	ทุกเรื่อง	All topics
+journal.closeSearch	ปิดการค้นหา	Close search
 journal.delete	ลบ	Delete
 journal.deleteBody	บันทึกที่ลบแล้วจะไม่สามารถนำกลับคืนมาได้	A deleted entry cannot be brought back.
 journal.deleteDescription	ลบบันทึก	Delete entry
@@ -227,18 +238,28 @@ journal.outcomeYes	เกิดขึ้นจริง	It happened
 journal.prayedInHeart	อธิษฐานในใจ	Silent prayer
 journal.save	บันทึก	Save
 journal.scriptureTag	ตัวบทคัมภีร์	Original text
+journal.searchDescription	ค้นหาบันทึก	Search the journal
+journal.searchPlaceholder	ค้นหาคำถาม ชื่อกวา หรือใบเซียมซี	Search questions, hexagrams or slips
 journal.seePlans	ดูแพ็กเกจ	See plans
 journal.setMissing	ตำราชุดนี้ไม่มีในเครื่องแล้ว	This set is no longer on your device.
 journal.shareSlip	แชร์ใบเซียมซี	Share slip
 journal.siamsiTag	เซียมซี	Siam Si
+journal.statusGuided	นักพรตชี้แนะแล้ว	Guided by the hermit
+journal.statusHermitWaiting	ยังไม่ได้ฟังคำชี้แนะ	Guidance not heard yet
+journal.statusScripture	อ่านตัวบทคัมภีร์	Read from the scripture
 journal.title	บันทึกชะตา	Journal
 journal.yearReading	กวาประจำปี	Year hexagram
 journal.hiddenTitle(1)	บันทึกเก่าอีก ๑ รายการ	1 older entry
 journal.hiddenTitle(3)	บันทึกเก่าอีก ๓ รายการ	3 older entries
+journal.searchEmpty(text)	ไม่พบบันทึกที่ตรงกับ “‹x›”	No entries match “‹x›”
 journal.siamsiRow(text, 1, text, text, false)	‹x› ใบที่ ๑ ‹x› · ‹x›	‹x› · Slip 1 ‹x› · ‹x›
 journal.siamsiRow(text, 1, text, text, true)	‹x› ใบที่ ๑ ‹x› · ‹x› · มีคำแปล	‹x› · Slip 1 ‹x› · ‹x› · Interpreted
 journal.siamsiRow(text, 3, text, text, false)	‹x› ใบที่ ๓ ‹x› · ‹x›	‹x› · Slip 3 ‹x› · ‹x›
 journal.siamsiRow(text, 3, text, text, true)	‹x› ใบที่ ๓ ‹x› · ‹x› · มีคำแปล	‹x› · Slip 3 ‹x› · ‹x› · Interpreted
+journal.slipTitle(text, 1)	‹x› ใบที่ ๑	‹x› · Slip 1
+journal.slipTitle(text, 3)	‹x› ใบที่ ๓	‹x› · Slip 3
+journal.statusSlip(text, false)	‹x› · ยังไม่ได้แปล	‹x› · Not interpreted yet
+journal.statusSlip(text, true)	‹x› · มีคำแปล	‹x› · Interpreted
 journal.subtitle(1, 1)	๑ วันล่าสุด · ๑ ครั้งแห่งการถามไถ่	Last 1 day · 1 question asked
 journal.subtitle(1, 3)	๑ วันล่าสุด · ๓ ครั้งแห่งการถามไถ่	Last 1 day · 3 questions asked
 journal.subtitle(3, 1)	๓ วันล่าสุด · ๑ ครั้งแห่งการถามไถ่	Last 3 days · 1 question asked
