@@ -1,5 +1,7 @@
 package com.iching.ai.feature.siamsi
 
+import com.iching.ai.ui.components.WarmTopBar
+import com.iching.ai.ui.components.warmColors
 import com.iching.ai.ui.strings.LocalStrings
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
@@ -136,7 +138,9 @@ fun SiamSiScreen(viewModel: SiamSiViewModel, onBack: () -> Unit, onOpenPaywall: 
         SiamSiShareSheet(siamsiShareContent(set, slip.stick, LocalStrings.current.share, LocalStrings.current.common), log = viewModel::logEvent, onDismiss = { sharing = false })
     }
 
-    PaperBackground(showMountains = stage !is SiamSiStage.Slip) {
+    val warm = warmColors()
+    // The draw stands on the warm field like the I Ching toss; the slip reads on the sheet.
+    Box(Modifier.fillMaxSize().background(if (slip != null) warm.sheet else warm.field)) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             val puaNumber = when (val s = stage) {
                 is SiamSiStage.Tossing -> s.number
@@ -160,7 +164,6 @@ fun SiamSiScreen(viewModel: SiamSiViewModel, onBack: () -> Unit, onOpenPaywall: 
                             strings.stickLabel(puaNumber),
                             style = MaterialTheme.typography.bodySmall,
                             color = ZenColors.InkSoft,
-                            modifier = Modifier.padding(end = ZenSpacing.screen),
                         )
                     }
                 },
@@ -250,14 +253,7 @@ private fun LeaveDrawDialog(warning: SiamSiLeaveWarning, onStay: () -> Unit, onL
 
 @Composable
 private fun TopBar(title: String, onBack: () -> Unit, trailing: @Composable () -> Unit) {
-    val back = LocalStrings.current.common.back
-    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = back, tint = ZenColors.InkBlack)
-        }
-        Text(title, style = MaterialTheme.typography.titleMedium, color = ZenColors.InkBlack, modifier = Modifier.weight(1f))
-        trailing()
-    }
+    WarmTopBar(title, onBack = onBack, modifier = Modifier.padding(horizontal = ZenSpacing.screen).padding(bottom = 8.dp)) { trailing() }
 }
 
 /** The thin ink line under the bar: how far through the ritual the seeker is. */
@@ -438,7 +434,7 @@ private fun PuaStep(
         Text(
             strings.puaRules,
             style = MaterialTheme.typography.labelSmall,
-            color = ZenColors.InkFaint,
+            color = ZenColors.InkSoft,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.weight(1f))

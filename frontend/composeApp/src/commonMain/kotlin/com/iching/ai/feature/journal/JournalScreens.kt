@@ -1,5 +1,6 @@
 package com.iching.ai.feature.journal
 
+import com.iching.ai.ui.components.WarmTopBar
 import com.iching.ai.navigation.SiamSiRoute
 import com.iching.ai.ui.components.ZenCardRow
 import com.iching.ai.ui.theme.tabContentBottomPadding
@@ -305,11 +306,7 @@ fun JournalEntryScreen(
     var confirmDelete by remember { mutableStateOf(false) }
     PaperBackground(showMountains = false) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = strings.common.back, tint = ZenColors.InkBlack)
-                }
-                Text(journal.title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+            WarmTopBar(journal.title, onBack = onBack, modifier = Modifier.padding(horizontal = ZenSpacing.screen).padding(bottom = 8.dp)) {
                 IconButton(onClick = { confirmDelete = true }) {
                     Icon(Icons.Outlined.DeleteOutline, contentDescription = journal.deleteDescription, tint = ZenColors.InkSoft)
                 }

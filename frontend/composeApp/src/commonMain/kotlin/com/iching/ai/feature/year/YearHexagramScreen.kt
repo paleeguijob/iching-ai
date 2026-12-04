@@ -1,5 +1,7 @@
 package com.iching.ai.feature.year
 
+import com.iching.ai.ui.components.warmColors
+import com.iching.ai.ui.components.WarmTopBar
 import com.iching.ai.ui.theme.ZenSpacing
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -94,16 +96,15 @@ fun YearHexagramScreen(
         }
     }
 
-    PaperBackground(showMountains = ui !is YearUi.Result) {
+    val warm = warmColors()
+    // The ritual stands on the warm field like the reading's toss; the result reads on the sheet.
+    Box(Modifier.fillMaxSize().background(if (ui is YearUi.Result) warm.sheet else warm.field)) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = LocalStrings.current.common.back, tint = ZenColors.InkBlack)
-                }
-                if (ui is YearUi.Ritual) {
-                    Text(strings.ritualTitle, style = MaterialTheme.typography.headlineSmall, color = ZenColors.InkBlack)
-                }
-            }
+            WarmTopBar(
+                if (ui is YearUi.Ritual) strings.ritualTitle else "",
+                onBack = onBack,
+                modifier = Modifier.padding(horizontal = ZenSpacing.screen).padding(bottom = 8.dp),
+            )
             when (ui) {
                 YearUi.Loading -> Message(strings.loading)
                 is YearUi.Ritual -> RitualStage(ui, soundEnabled, sound::play, viewModel::onToss)

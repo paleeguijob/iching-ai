@@ -137,7 +137,7 @@ object ThSiamSiStrings : SiamSiStrings {
     }
     override fun puaHeadline(result: PuaResult, autoConfirmed: Boolean): Pair<String, String> = when {
         autoConfirmed -> "ครบสามรอบ · รับใบนี้" to "ไม้ปัวยังไม่ได้ศักดิ์ แต่ครบสามรอบแล้ว\nฟ้าให้ใบสุดท้ายนี้แก่คุณ"
-        result == PuaResult.SAK -> "ศักดิ์ · ใช่ใบนี้" to "ไม้ปัวคว่ำหนึ่ง หงายหนึ่ง\nฟ้ารับคำอธิษฐานของคุณแล้ว"
+        result == PuaResult.SAK -> "ศักดิ์ · ใช่ใบนี้" to "ไม้ปัวคว่ำหนึ่ง หงายหนึ่ง\nฟ้ารับคำอธิษฐานของท่านแล้ว"
         result == PuaResult.LAUGH -> "หัวเราะ · ยังไม่ใช่" to "ไม้ปัวหงายทั้งคู่\nเขย่าใหม่อีกครั้ง ไม่เสียสิทธิ์"
         else -> "ไม่ · ไม่ใช่ใบนี้" to "ไม้ปัวคว่ำทั้งคู่\nเขย่าใหม่อีกครั้ง ไม่เสียสิทธิ์"
     }
@@ -154,7 +154,7 @@ object ThSiamSiStrings : SiamSiStrings {
     override val storyTitle = "เรื่องในตำนานของใบนี้"
     override val storyHide = "ซ่อนเรื่องในตำนาน"
     override val storyShow = "อ่านเรื่องในตำนาน"
-    override val askHermit = "ให้นักพรตแปลความหมายตามคำถามของคุณ"
+    override val askHermit = "ให้นักพรตแปลความหมายตามคำถามของท่าน"
     override val costOne = "ใช้ ๑ สิทธิ์"
     override val interpret = "แปลความหมาย"
     override val hermitInterpretation = "คำแปลจากนักพรต"
