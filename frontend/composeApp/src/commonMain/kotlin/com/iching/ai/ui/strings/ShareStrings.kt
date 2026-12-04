@@ -16,6 +16,13 @@ interface ShareStrings {
     val failed: String
     val close: String
     val share: String
+
+    /** The two grounds a card can stand on, picked under the preview. */
+    val backgroundDawn: String
+    val backgroundNight: String
+
+    /** The hexagram's two trigrams by nature, upper first: "ดินเหนือไฟ", "Earth over Fire". */
+    fun trigramPair(upper: String, lower: String): String
 }
 
 object ThShareStrings : ShareStrings {
@@ -30,6 +37,9 @@ object ThShareStrings : ShareStrings {
     override val failed = "แชร์ไม่สำเร็จ โปรดลองใหม่"
     override val close = "ปิด"
     override val share = "แชร์"
+    override val backgroundDawn = "รุ่งอรุณ"
+    override val backgroundNight = "ราตรี"
+    override fun trigramPair(upper: String, lower: String) = "${upper}เหนือ$lower"
 }
 
 object EnShareStrings : ShareStrings {
@@ -44,4 +54,7 @@ object EnShareStrings : ShareStrings {
     override val failed = "Sharing did not work. Please try again."
     override val close = "Close"
     override val share = "Share"
+    override val backgroundDawn = "Dawn"
+    override val backgroundNight = "Night"
+    override fun trigramPair(upper: String, lower: String) = "$upper over $lower"
 }

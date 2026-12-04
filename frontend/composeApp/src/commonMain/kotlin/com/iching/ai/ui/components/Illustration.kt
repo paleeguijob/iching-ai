@@ -113,7 +113,8 @@ suspend fun preloadIllustrations(vararg paths: String) = coroutineScope {
 @Composable
 fun rememberArt(path: String): ImageBitmap? {
     val art by produceState(cachedIllustration(path), path) {
-        if (value == null && !isIllustrationCached(path)) value = loadIllustration(path)
+        // The state outlives a change of [path], so it takes the new file's bitmap rather than keeping the old one.
+        value = if (isIllustrationCached(path)) cachedIllustration(path) else loadIllustration(path)
     }
     return art
 }
