@@ -64,7 +64,7 @@ object ScriptureReadingComposer {
 
     private fun composeTh(cast: CastResult): String = buildString {
         val primary = cast.primary
-        appendLine("คัมภีร์อี้จิงเปิดเผยกวาที่ ${primary.id} \"${primary.shortNameTh}\" (${primary.nameCn}) อันหมายถึง${primary.meaningTh}")
+        appendLine("คัมภีร์อี้จิงเปิดเผยกวาที่ ${thaiDigits(primary.id)} \"${primary.shortNameTh}\" (${primary.nameCn}) อันหมายถึง${primary.meaningTh}")
         appendLine()
         appendLine(primary.judgment)
         appendLine()
@@ -82,8 +82,11 @@ object ScriptureReadingComposer {
         }
         cast.relating?.let { relating ->
             appendLine()
-            appendLine("สถานการณ์กำลังเคลื่อนสู่กวาที่ ${relating.id} \"${relating.shortNameTh}\" (${relating.nameCn}) — ${relating.meaningTh}")
+            appendLine("สถานการณ์กำลังเคลื่อนสู่กวาที่ ${thaiDigits(relating.id)} \"${relating.shortNameTh}\" (${relating.nameCn}) — ${relating.meaningTh}")
             appendLine(relating.judgment)
         }
     }.trim()
 }
+
+/** Thai numerals for the Thai text (61 → "๖๑"), as the app writes every number in Thai. */
+private fun thaiDigits(n: Int): String = n.toString().map { if (it in '0'..'9') "๐๑๒๓๔๕๖๗๘๙"[it - '0'] else it }.joinToString("")
