@@ -19,7 +19,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -65,7 +64,7 @@ fun PreCastSheet(
         ) {
             Text(
                 ui.question.ifBlank { strings.preCastBlankQuestion }.let { if (ui.question.isBlank()) it else "“$it”" },
-                style = MaterialTheme.typography.bodyMedium.copy(fontStyle = FontStyle.Italic),
+                style = MaterialTheme.typography.bodyMedium,
                 color = ZenColors.InkSoft,
                 textAlign = TextAlign.Center,
                 maxLines = 2,

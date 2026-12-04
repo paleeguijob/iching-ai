@@ -46,7 +46,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.iching.ai.domain.model.Hexagram
@@ -93,7 +92,7 @@ fun CastSummary(
         }
         Text(
             if (question.isBlank()) strings.unspokenQuestion else "“$question”",
-            style = MaterialTheme.typography.titleMedium.copy(fontStyle = FontStyle.Italic),
+            style = MaterialTheme.typography.titleMedium,
             color = ZenColors.InkSoft,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(horizontal = 12.dp),
@@ -210,7 +209,7 @@ fun OracleSheet(
         if (text.isEmpty()) {
             Text(
                 strings.hermitStudying,
-                style = MaterialTheme.typography.bodyLarge.copy(fontStyle = FontStyle.Italic),
+                style = MaterialTheme.typography.bodyLarge,
                 color = ZenColors.InkFaint,
             )
         } else {

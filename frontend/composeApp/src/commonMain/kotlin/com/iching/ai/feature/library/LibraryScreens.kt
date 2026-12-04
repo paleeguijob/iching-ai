@@ -108,7 +108,7 @@ fun LibraryScreen(viewModel: LibraryViewModel, onOpenHexagram: (Int) -> Unit) {
                                 }
                             }
                         },
-                        placeholder = { Text(library.searchPlaceholder, color = ZenColors.InkFaint) },
+                        placeholder = { Text(library.searchPlaceholder, color = ZenColors.InkFaint, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         shape = RoundedCornerShape(12.dp),
                         colors = TextFieldDefaults.colors(
                             focusedContainerColor = ZenColors.Card,

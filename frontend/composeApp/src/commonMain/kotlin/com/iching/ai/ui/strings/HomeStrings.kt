@@ -83,7 +83,7 @@ object ThHomeStrings : HomeStrings {
     override val ichingCardBody = "ถามคำถาม โยนเหรียญ ๖ ครั้ง อ่านคัมภีร์และคำชี้แนะจากนักพรต"
     override val siamsiCardBody = "เลือกตำรา อธิษฐาน เขย่ากระบอก รับใบเซียมซีพร้อมคำแปล"
     override val ichingCardTagline = "โยนเหรียญ ๖ ครั้ง\nฟังคำชี้แนะจากนักพรต"
-    override val siamsiCardTagline = "เขย่ากระบอก\nรับใบเซียมซีพร้อมคำแปล"
+    override val siamsiCardTagline = "เขย่ากระบอกเซียมซี\nรับใบพร้อมคำแปล"
     override val settings = "ตั้งค่า"
     override val askPlaceholder = "พิมพ์คำถาม หรือเว้นว่างไว้อธิษฐานในใจ"
     override val yearPlaceholder = "พิมพ์สิ่งที่ค้างคาใจ หรือเว้นว่างไว้เพื่ออธิษฐานในใจ..."

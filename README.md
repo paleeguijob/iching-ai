@@ -56,4 +56,4 @@ cd frontend && ./gradlew :core:domain:jvmTest :core:data:testAndroid :composeApp
 ```
 
 ## ฟอนต์
-Noto Serif Thai และ Charm — SIL Open Font License
+Charm และ IBM Plex Sans Thai Looped — SIL Open Font License
