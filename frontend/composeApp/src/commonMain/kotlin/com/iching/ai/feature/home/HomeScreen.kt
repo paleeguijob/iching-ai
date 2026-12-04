@@ -98,6 +98,7 @@ fun HomeScreen(
     onOpenSiamSi: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenDaily: () -> Unit,
+    onOpenYear: () -> Unit,
     onOpenLink: (PosterLink) -> Unit,
 ) {
     val strings = LocalStrings.current.home
@@ -130,6 +131,7 @@ fun HomeScreen(
 
     val (heroField, sheet) = warmColors()
     val daily by viewModel.dailyHexagram.collectAsStateWithLifecycle()
+    val year by viewModel.yearHexagram.collectAsStateWithLifecycle()
 
     Box(Modifier.fillMaxSize().background(sheet)) {
         Column(
@@ -160,8 +162,10 @@ fun HomeScreen(
                     )
                     // The sage speaks today's hexagram: a cloud of speech above his head, its two puffs trailing down to him.
                     Column(Modifier.width(172.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        daily?.let { hexagram ->
-                            DailyBubble(hexagram, onClick = onOpenDaily)
+                        // The year hexagram, once cast, speaks in place of today's.
+                        val spoken = year?.let { it to true } ?: daily?.let { it to false }
+                        spoken?.let { (hexagram, isYear) ->
+                            DailyBubble(hexagram, isYear = isYear, onClick = if (isYear) onOpenYear else onOpenDaily)
                             SpeechPuffs()
                         }
                         FloatingArt(Modifier.size(172.dp), amplitude = 5.dp, periodMillis = 4200) {
@@ -224,7 +228,7 @@ fun HomeScreen(
  * The whole cloud is one button that opens the daily page.
  */
 @Composable
-private fun DailyBubble(hexagram: Hexagram, onClick: () -> Unit) {
+private fun DailyBubble(hexagram: Hexagram, isYear: Boolean, onClick: () -> Unit) {
     val strings = LocalStrings.current.home
     val lang = LocalAppLanguage.current
     val palette = ZenColors.current
@@ -238,7 +242,7 @@ private fun DailyBubble(hexagram: Hexagram, onClick: () -> Unit) {
             .background(palette.card)
             .clickable(role = Role.Button, onClick = onClick)
             .clearAndSetSemantics {
-                contentDescription = strings.dailyBubbleDescription(name)
+                contentDescription = if (isYear) strings.yearBubbleDescription(name) else strings.dailyBubbleDescription(name)
                 role = Role.Button
             }
             .heightIn(min = 48.dp)
@@ -248,7 +252,7 @@ private fun DailyBubble(hexagram: Hexagram, onClick: () -> Unit) {
         HexagramFigure(hexagram.pattern, lineWidth = 24.dp, lineHeight = 4.dp, gap = 3.dp, color = null)
         Spacer(Modifier.width(8.dp))
         Column(Modifier.weight(1f)) {
-            Text(strings.dailyBubbleLabel, style = MaterialTheme.typography.labelSmall, color = ZenColors.CinnabarRed, maxLines = 1)
+            Text(if (isYear) strings.yearBubbleLabel else strings.dailyBubbleLabel, style = MaterialTheme.typography.labelSmall, color = ZenColors.CinnabarRed, maxLines = 1)
             Text(
                 name,
                 style = MaterialTheme.typography.titleSmall,

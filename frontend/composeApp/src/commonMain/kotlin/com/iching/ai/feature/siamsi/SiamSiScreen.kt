@@ -71,6 +71,7 @@ import com.iching.ai.platform.rememberShakeDetector
 import com.iching.ai.platform.rememberSoundPlayer
 import com.iching.ai.ui.components.PaperBackground
 import com.iching.ai.ui.components.ZenPrimaryButton
+import com.iching.ai.ui.components.ZenSecondaryButton
 import com.iching.ai.ui.theme.ZenColors
 import com.iching.ai.ui.theme.ZenSpacing
 import kotlinx.coroutines.delay
@@ -81,7 +82,7 @@ private const val SHAKE_VISIBLE_MILLIS = 300L
 
 /** One Siam Si draw: shake the cylinder, see the stick, toss the pua, open the slip. */
 @Composable
-fun SiamSiScreen(viewModel: SiamSiViewModel, onBack: () -> Unit, onOpenPaywall: () -> Unit) {
+fun SiamSiScreen(viewModel: SiamSiViewModel, onBack: () -> Unit, onOpenPaywall: () -> Unit, onHome: () -> Unit = onBack) {
     val stage by viewModel.stage.collectAsStateWithLifecycle()
     val interpret by viewModel.interpret.collectAsStateWithLifecycle()
     val status by viewModel.status.collectAsStateWithLifecycle()
@@ -227,6 +228,14 @@ fun SiamSiScreen(viewModel: SiamSiViewModel, onBack: () -> Unit, onOpenPaywall: 
                             onReport = viewModel::onReport,
                             onShare = { sharing = true },
                         )
+                        // The end of the ritual, as on the I Ching reading.
+                        Spacer(Modifier.height(ZenSpacing.lg))
+                        ZenSecondaryButton(
+                            LocalStrings.current.divination.backToCalm,
+                            onClick = onHome,
+                            modifier = Modifier.align(Alignment.CenterHorizontally),
+                        )
+                        Spacer(Modifier.height(ZenSpacing.md))
                     }
                 }
             }

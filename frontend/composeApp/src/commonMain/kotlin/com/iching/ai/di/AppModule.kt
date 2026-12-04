@@ -136,7 +136,11 @@ fun platformModule(bridges: NativeBridges): Module = module {
 
 val presentationModule = module {
     // Not viewModelOf: it would try to inject the clock parameter instead of using its default.
-    viewModel { HomeViewModel(get(), get(), get(), get(), get(), get()) }
+    viewModel {
+        val api = get<OracleApi>()
+        val getHexagram = get<GetHexagramUseCase>()
+        HomeViewModel(get(), get(), get(), get(), get(), get(), loadYearHexagram = { api.yearHexagram()?.let { getHexagram(it.primaryId) } })
+    }
     viewModel {
         val session = get<AppSession>()
         SiamSiHomeViewModel(get(), get(), get(), get(), session.status, session.online, session::log, get())

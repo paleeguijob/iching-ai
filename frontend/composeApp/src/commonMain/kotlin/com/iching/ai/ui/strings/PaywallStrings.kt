@@ -55,7 +55,7 @@ object ThPaywallStrings : PaywallStrings {
     override val coinsReceived = "ได้รับเหรียญแล้ว เก็บไว้ใช้วันไหนก็ได้ ไม่มีวันหมดอายุ"
     override val welcomePremium = "ยินดีต้อนรับสู่ Premium"
     override val restoredPremium = "กู้คืนสมาชิก Premium แล้ว"
-    override fun restoredCoins(coins: Int) = "ได้รับ $coins เหรียญแล้ว"
+    override fun restoredCoins(coins: Int) = "ได้รับ ${formatNumber(coins, lang)} เหรียญแล้ว"
     override val restoreNothing = "ไม่พบการสมัครสมาชิกที่ยังใช้งานอยู่"
     override val restoreFailed = "กู้คืนไม่สำเร็จ โปรดลองใหม่อีกครั้ง"
     override val productsFailed = "ยังโหลดแพ็กเกจจากร้านค้าไม่ได้ โปรดตรวจสอบอินเทอร์เน็ตแล้วลองใหม่"
@@ -72,7 +72,7 @@ object ThPaywallStrings : PaywallStrings {
         "ท่านเป็นสมาชิก Premium" + (untilMillis?.let { " ถึง ${formatDate(it, lang)}" } ?: "")
     override val reload = "ลองโหลดใหม่"
     override val coinsHeading = "ไม่ชอบสมัครสมาชิก?"
-    override fun coinsNote(coins: Int) = "๑ เหรียญ = ๑ คำทำนายจากนักพรต ไม่มีวันหมดอายุ · ใช้เมื่อสิทธิ์ของวันหมด · มีอยู่ $coins เหรียญ"
+    override fun coinsNote(coins: Int) = "๑ เหรียญ = ๑ คำทำนายจากนักพรต ไม่มีวันหมดอายุ · ใช้เมื่อสิทธิ์ของวันหมด · มีอยู่ ${formatNumber(coins, lang)} เหรียญ"
     override val restore = "กู้คืนการซื้อ"
     override val manage = "จัดการการสมัคร"
     override val terms = "ข้อกำหนดการใช้งาน"
