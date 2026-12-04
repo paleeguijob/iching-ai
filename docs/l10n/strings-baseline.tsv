@@ -239,13 +239,13 @@ journal.prayedInHeart	อธิษฐานในใจ	Silent prayer
 journal.save	บันทึก	Save
 journal.scriptureTag	ตัวบทคัมภีร์	Original text
 journal.searchDescription	ค้นหาบันทึก	Search the journal
-journal.searchPlaceholder	ค้นหาคำถาม ชื่อกวา หรือใบเซียมซี	Search questions, hexagrams or slips
+journal.searchPlaceholder	ค้นหาคำถาม ชื่อกวา หรือใบเซียมซี	Search your readings
 journal.seePlans	ดูแพ็กเกจ	See plans
 journal.setMissing	ตำราชุดนี้ไม่มีในเครื่องแล้ว	This set is no longer on your device.
 journal.shareSlip	แชร์ใบเซียมซี	Share slip
 journal.siamsiTag	เซียมซี	Siam Si
 journal.statusGuided	นักพรตชี้แนะแล้ว	Guided by the hermit
-journal.statusHermitWaiting	ยังไม่ได้ฟังคำชี้แนะ	Guidance not heard yet
+journal.statusHermitWaiting	ยังไม่ได้ฟังคำชี้แนะ	Not heard yet
 journal.statusScripture	อ่านตัวบทคัมภีร์	Read from the scripture
 journal.title	บันทึกชะตา	Journal
 journal.yearReading	กวาประจำปี	Year hexagram
