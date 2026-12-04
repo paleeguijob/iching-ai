@@ -438,6 +438,7 @@ settings.pageFeedback	ความเห็นและแชร์แอป	Fee
 settings.pageMain	อื่นๆ	More
 settings.planFree	ผู้ใช้ทั่วไป	Free plan
 settings.planPremium	Premium	Premium
+settings.premiumPitch	คำทำนายจากนักพรตวันละ ๕ ครั้ง\nถามต่อได้ ไม่มีโฆษณา	Five readings a day from the hermit,\nwith follow-up questions and no ads
 settings.privacy	นโยบายความเป็นส่วนตัว	Privacy policy
 settings.privacyPath	/privacy	/en/privacy
 settings.pushBlockedBody	โปรดเปิดการแจ้งเตือนของแอปนี้ในการตั้งค่าของเครื่อง	Please turn on notifications for this app in your device settings.
@@ -459,6 +460,9 @@ settings.signOutFailed	ออกจากระบบไม่สำเร็จ
 settings.signOutTitle	ออกจากระบบ?	Sign out?
 settings.signedOut	ออกจากระบบแล้ว	Signed out
 settings.sound	เสียงเหรียญและกระดิ่งลม	Coin and wind chime sounds
+settings.statCoins	เหรียญ	Coins
+settings.statReadingsLeft	เหลือวันนี้	Left today
+settings.statStreak	ต่อเนื่อง	In a row
 settings.syncFailed	ดึงบันทึกชะตาไม่สำเร็จ โปรดตรวจสอบอินเทอร์เน็ตแล้วลองใหม่	Could not fetch the journal. Please check your connection and try again.
 settings.syncJournal	ดึงบันทึกชะตาจากระบบ	Fetch journal from the server
 settings.syncPremiumOnly	การดึงบันทึกชะตาจากระบบเป็นสิทธิ์ของสมาชิก Premium	Fetching the journal from the server is for Premium members.
@@ -469,9 +473,12 @@ settings.theme	ธีม	Theme
 settings.upgrade	อัปเกรด	Upgrade
 settings.lockedStreak(1)	ปลดล็อกเมื่อเปิดดูกวาครบ ๑ วันต่อเนื่อง	Unlocks after opening the daily hexagram 1 day in a row
 settings.lockedStreak(3)	ปลดล็อกเมื่อเปิดดูกวาครบ ๓ วันต่อเนื่อง	Unlocks after opening the daily hexagram 3 days in a row
+settings.memberUntil(1795158300000)	สมาชิกถึง ๒๐ พฤศจิกายน ๒๕๖๙	Member until 20 Nov 2026
 settings.readingsLeftToday(1)	วันนี้เหลือ ๑ คำทำนาย	1 reading left today
 settings.readingsLeftToday(3)	วันนี้เหลือ ๓ คำทำนาย	3 readings left today
 settings.shareAppText(text)	ลองเสี่ยงทายกับอี้จิง AI ดูสิ ทั้งอี้จิงและเซียมซี ได้คำทำนายเข้าใจง่ายจากตำราดั้งเดิม\n‹x›	Try I Ching AI: I Ching and Siam Si readings that are easy to follow, drawn from the traditional texts.\n‹x›
+settings.statDays(1)	๑ วัน	1 day
+settings.statDays(3)	๓ วัน	3 days
 settings.streak(1, 1)	ต่อเนื่อง ๑ วัน · ดีที่สุด ๑ วัน	Streak: 1 day · Best: 1 day
 settings.streak(1, 3)	ต่อเนื่อง ๑ วัน · ดีที่สุด ๓ วัน	Streak: 1 day · Best: 3 days
 settings.streak(3, 1)	ต่อเนื่อง ๓ วัน · ดีที่สุด ๑ วัน	Streak: 3 days · Best: 1 day

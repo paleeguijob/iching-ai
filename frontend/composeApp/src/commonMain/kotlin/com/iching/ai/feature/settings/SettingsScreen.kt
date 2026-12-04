@@ -1,5 +1,22 @@
 package com.iching.ai.feature.settings
 
+import com.iching.ai.ui.strings.LocalAppLanguage
+import com.iching.ai.ui.strings.formatNumber
+import com.iching.ai.ui.components.ArtPaths
+import com.iching.ai.ui.components.Illustration
+import com.iching.ai.ui.components.SageAvatar
+import com.iching.ai.ui.components.warmColors
+import com.iching.ai.ui.components.bleedHorizontally
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.Canvas
 import com.iching.ai.ui.theme.LocalTabBarHeight
 import com.iching.ai.ui.theme.tabContentBottomPadding
 import com.iching.ai.ui.components.WarmTopBar
@@ -152,16 +169,9 @@ fun SettingsScreen(
         onBackCompleted = { page = SettingsPage.MAIN },
     )
     PaperBackground(showMountains = false) {
-        Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            // The main page is a tab, so it has a title and no way back; its sub-pages step back to it.
-            if (page == SettingsPage.MAIN) {
-                Text(
-                    page.title(st),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = ZenColors.InkBlack,
-                    modifier = Modifier.padding(horizontal = ZenSpacing.screen).padding(top = 14.dp, bottom = 12.dp),
-                )
-            } else {
+        // The main page is a tab: its warm head runs up under the status bar and holds the title. Sub-pages step back to it.
+        Column(Modifier.fillMaxSize().then(if (page == SettingsPage.MAIN) Modifier else Modifier.statusBarsPadding())) {
+            if (page != SettingsPage.MAIN) {
                 WarmTopBar(
                     page.title(st),
                     onBack = { page = SettingsPage.MAIN },
@@ -174,6 +184,7 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = ZenColors.PaperCream,
                     modifier = Modifier
+                        .then(if (page == SettingsPage.MAIN) Modifier.statusBarsPadding() else Modifier)
                         .padding(horizontal = ZenSpacing.screen)
                         .padding(bottom = ZenSpacing.sm)
                         .fillMaxWidth()
@@ -196,43 +207,37 @@ fun SettingsScreen(
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = ZenSpacing.screen)
-                        .padding(top = ZenSpacing.xs, bottom = tabContentBottomPadding(LocalTabBarHeight.current)),
+                        .padding(top = if (shown == SettingsPage.MAIN) 0.dp else ZenSpacing.xs, bottom = tabContentBottomPadding(LocalTabBarHeight.current)),
                     verticalArrangement = Arrangement.spacedBy(ZenSpacing.md),
                 ) {
                     when (shown) {
                         SettingsPage.MAIN -> {
-                            AccountCard(
-                                account = account,
-                                supportsApple = viewModel.supportsApple,
-                                supportsGoogle = viewModel.supportsGoogle,
-                                busy = busy,
+                            val guest = (account?.provider ?: SignInProvider.ANONYMOUS) == SignInProvider.ANONYMOUS
+                            ProfileHero(account = account, title = page.title(st), strings = st, busy = busy, onSignOut = { confirmSignOut = true })
+                            PremiumCard(
+                                premium = status.premium,
+                                untilMillis = status.premiumUntilMillis,
                                 strings = st,
-                                onLink = viewModel::link,
-                                onSignOut = { confirmSignOut = true },
+                                onClick = onOpenPaywall,
+                                // Rides up over the bottom of the warm head, and takes the column's gap with it.
+                                modifier = Modifier.pullUp(PremiumOverlap + ZenSpacing.md),
                             )
-
-                            Card {
-                                Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    CinnabarSeal(text = "易", size = 36.dp, tilt = 0f)
-                                    Spacer(Modifier.width(ZenSpacing.md))
-                                    Column(Modifier.weight(1f)) {
-                                        Text(if (status.premium) st.planPremium else st.planFree, style = MaterialTheme.typography.titleSmall)
-                                        Text(
-                                            buildString {
-                                                append(st.readingsLeftToday(status.readingsLeftToday))
-                                                if (!status.premium || status.coins > 0) append(" · ${st.coinsNote(status.coins)}")
-                                                if (status.premium) status.premiumUntilMillis?.let { append(" · ${st.until(it)}") }
-                                            },
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = ZenColors.InkFaint,
-                                        )
-                                    }
-                                    if (status.premium) {
-                                        ZenTextButton(st.details, onClick = onOpenPaywall)
-                                    } else {
-                                        ZenPrimaryButton(st.upgrade, onClick = onOpenPaywall, showSeal = false, compact = true)
-                                    }
-                                }
+                            StatTiles(
+                                readingsLeft = status.readingsLeftToday,
+                                coins = status.coins,
+                                streak = current.streak.currentOn(bangkokEpochDay(Clock.System.now().toEpochMilliseconds())),
+                                strings = st,
+                            )
+                            if (guest) {
+                                AccountCard(
+                                    account = account,
+                                    supportsApple = viewModel.supportsApple,
+                                    supportsGoogle = viewModel.supportsGoogle,
+                                    busy = busy,
+                                    strings = st,
+                                    onLink = viewModel::link,
+                                    onSignOut = { confirmSignOut = true },
+                                )
                             }
 
                             Card {
@@ -633,5 +638,171 @@ private fun LinkRow(
             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.labelSmall, color = ZenColors.InkFaint)
         }
         Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = ZenColors.InkFaint)
+    }
+}
+
+/** How far the Premium card rides up over the warm head of the More tab. */
+private val PremiumOverlap = 44.dp
+
+/** Lays the content out [by] higher and gives that height back, so what follows closes up under it. */
+private fun Modifier.pullUp(by: Dp): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    val px = by.roundToPx()
+    layout(placeable.width, (placeable.height - px).coerceAtLeast(0)) { placeable.place(0, -px) }
+}
+
+/** The head of the More tab on the warm field: its title, then who is signed in. */
+@Composable
+private fun ProfileHero(account: Account?, title: String, strings: SettingsStrings, busy: Boolean, onSignOut: () -> Unit) {
+    val provider = account?.provider ?: SignInProvider.ANONYMOUS
+    val email = account?.email?.takeIf { it.isNotBlank() }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .bleedHorizontally(ZenSpacing.screen)
+            .background(warmColors().field)
+            .statusBarsPadding()
+            .padding(horizontal = ZenSpacing.screen)
+            .padding(top = 14.dp, bottom = PremiumOverlap + 18.dp),
+    ) {
+        Text(title, style = MaterialTheme.typography.titleLarge, color = ZenColors.InkBlack)
+        Spacer(Modifier.height(16.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (provider == SignInProvider.ANONYMOUS) {
+                SageAvatar(size = 60.dp)
+            } else {
+                Box(
+                    Modifier
+                        .size(60.dp)
+                        .clip(CircleShape)
+                        .background(Brush.linearGradient(listOf(Color(0xFFC6603F), Color(0xFF8E2F1C)))),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        (email?.firstOrNull() ?: if (provider == SignInProvider.APPLE) 'A' else 'G').uppercase(),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = Color.White,
+                    )
+                }
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                val label = when (provider) {
+                    SignInProvider.ANONYMOUS -> strings.notLinked
+                    SignInProvider.APPLE -> strings.linkedApple
+                    else -> strings.linkedGoogle
+                }
+                Text(
+                    email ?: label,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = ZenColors.InkBlack,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (email != null) Text(label, style = MaterialTheme.typography.bodySmall, color = ZenColors.InkSoft)
+            }
+            if (provider != SignInProvider.ANONYMOUS) ZenTextButton(strings.signOut, onClick = onSignOut, enabled = !busy)
+        }
+    }
+}
+
+/**
+ * Premium, as a card washed from gold through cinnabar to rose, with the badge to its right. A member's card
+ * turns to jade and says until when.
+ */
+@Composable
+private fun PremiumCard(premium: Boolean, untilMillis: Long?, strings: SettingsStrings, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(22.dp)
+    val colors = if (premium) {
+        listOf(Color(0xFF2F4A3C), Color(0xFF3F6A52), Color(0xFF5C8A5E))
+    } else {
+        listOf(Color(0xFFE0A64A), Color(0xFFCF6A3E), Color(0xFFB23A4C))
+    }
+    val accent = colors.first()
+    Box(
+        modifier
+            .fillMaxWidth()
+            .shadow(14.dp, shape, ambientColor = colors[1], spotColor = colors[1])
+            .clip(shape)
+            .background(Brush.linearGradient(colors))
+            .drawBehind {
+                // A soft light in the top right corner, as on lacquer.
+                drawCircle(
+                    Brush.radialGradient(listOf(Color.White.copy(alpha = 0.28f), Color.Transparent), center = Offset(size.width * 0.92f, 0f), radius = size.width * 0.45f),
+                    radius = size.width * 0.45f,
+                    center = Offset(size.width * 0.92f, 0f),
+                )
+            }
+            .clickable(onClick = onClick)
+            .padding(18.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(LocalStrings.current.paywall.title, style = MaterialTheme.typography.headlineMedium, color = Color.White)
+                Text(
+                    if (premium) untilMillis?.let(strings::memberUntil) ?: strings.planPremium else strings.premiumPitch,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.94f),
+                )
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    if (premium) strings.details else strings.upgrade,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (premium) accent else Color(0xFFB3452B),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(percent = 50))
+                        .background(Color.White)
+                        .padding(horizontal = 18.dp, vertical = 9.dp),
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            Illustration(ArtPaths.PREMIUM_BADGE, contentDescription = null, modifier = Modifier.size(88.dp)) { GemMark() }
+        }
+    }
+}
+
+/** Stands in for the Premium badge art until it ships: a rounded gem in the card's gradient, lit from the top left. */
+@Composable
+private fun GemMark() {
+    Canvas(Modifier.size(64.dp)) {
+        val side = size.minDimension * 0.66f
+        rotate(45f) {
+            drawRoundRect(
+                Brush.linearGradient(
+                    listOf(Color(0xFFFFF3C4), Color(0xFFF3C260), Color(0xFFE07A4A), Color(0xFFB8364A)),
+                    start = Offset(center.x - side / 2, center.y - side / 2),
+                    end = Offset(center.x + side / 2, center.y + side / 2),
+                ),
+                topLeft = Offset(center.x - side / 2, center.y - side / 2),
+                size = Size(side, side),
+                cornerRadius = CornerRadius(side * 0.22f),
+            )
+        }
+        drawCircle(Color.White.copy(alpha = 0.8f), radius = side * 0.09f, center = Offset(center.x - side * 0.22f, center.y - side * 0.3f))
+    }
+}
+
+/** Readings left today, coins, and days in a row, each as a small tile. */
+@Composable
+private fun StatTiles(readingsLeft: Int, coins: Int, streak: Int, strings: SettingsStrings) {
+    val lang = LocalAppLanguage.current
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        listOf(
+            formatNumber(readingsLeft, lang) to strings.statReadingsLeft,
+            formatNumber(coins, lang) to strings.statCoins,
+            strings.statDays(streak) to strings.statStreak,
+        ).forEach { (value, label) ->
+            Column(
+                Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(ZenColors.current.card)
+                    .border(1.dp, ZenColors.current.outlineVariant, RoundedCornerShape(14.dp))
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+            ) {
+                Text(value, style = MaterialTheme.typography.titleLarge, color = ZenColors.InkBlack, maxLines = 1)
+                Text(label, style = MaterialTheme.typography.bodySmall, color = ZenColors.InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
     }
 }

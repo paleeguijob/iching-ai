@@ -68,6 +68,8 @@ object ArtPaths {
     /** The sage's head in a cream disc, beside his guidance. */
     const val SAGE_AVATAR = "files/art/sage_avatar.png"
     const val PAYWALL_HERO = "files/art/paywall_hero.png"
+    /** The Premium badge on the More tab's card; until it ships, the card draws a gem of its own. */
+    const val PREMIUM_BADGE = "files/art/premium_badge.png"
     const val DAILY_HERO = "files/art/daily_hero.png"
     const val ONB_WELCOME = "files/art/onb_welcome.png"
     /** One icon per question topic, for the I Ching page's topic cards. */
