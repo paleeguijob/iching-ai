@@ -496,9 +496,14 @@ share.brand	อี้จิง	I Ching
 share.brandSiamsi	อี้จิง AI · เซียมซี	I Ching AI · Siam Si
 share.close	ปิด	Close
 share.failed	แชร์ไม่สำเร็จ โปรดลองใหม่	Sharing did not work. Please try again.
+share.save	บันทึกรูป	Save image
+share.saveFailed	บันทึกรูปไม่สำเร็จ โปรดลองใหม่	Could not save the image. Please try again.
+share.saved	บันทึกรูปลงคลังภาพแล้ว	Saved to your photos
+share.seeMore	ดูเพิ่มเติม	Read in full
 share.share	แชร์	Share
 share.shareText	เสี่ยงทายกับคัมภีร์อี้จิงได้ที่ https://play.google.com/store/apps/details?id=com.iching.ai	Consult the I Ching at https://play.google.com/store/apps/details?id=com.iching.ai
 share.slipLabel	ใบที่	Slip
+share.waiting	นักพรตกำลังพิจารณากวาของท่าน…	The hermit is reading your hexagram…
 share.number(1)	๑	1
 share.number(3)	๓	3
 share.sourceLine(text)	ตำรา ‹x›	Source: ‹x›

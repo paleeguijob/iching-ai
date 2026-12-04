@@ -1,5 +1,13 @@
 package com.iching.ai.feature.share
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.getValue
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -151,13 +159,31 @@ fun ShareCard(content: ShareCardContent, background: ShareBackground, modifier: 
             Spacer(Modifier.height(10.dp))
             TrigramPair(hexagram.upperTrigram, hexagram.lowerTrigram, bg)
             Spacer(Modifier.height(14.dp))
-            Text(
-                content.body,
-                style = MaterialTheme.typography.bodyLarge,
-                color = bg.ink,
-                maxLines = if (content.judgment != null) 4 else 5,
-                overflow = TextOverflow.Ellipsis,
-            )
+            // The short reading settles in when the hermit has finished; until then a line says he is writing.
+            Crossfade(content.waiting, animationSpec = tween(600), label = "card body") { waiting ->
+                if (waiting) {
+                    val pulse by rememberInfiniteTransition(label = "waiting").animateFloat(
+                        initialValue = 0.45f,
+                        targetValue = 1f,
+                        animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
+                        label = "pulse",
+                    )
+                    Text(
+                        strings.share.waiting,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = bg.inkSoft,
+                        modifier = Modifier.graphicsLayer { alpha = pulse },
+                    )
+                } else {
+                    Text(
+                        content.body,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = bg.ink,
+                        maxLines = if (content.judgment != null) 4 else 5,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
             content.judgment?.let {
                 Spacer(Modifier.height(6.dp))
                 Text(

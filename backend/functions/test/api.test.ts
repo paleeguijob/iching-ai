@@ -1601,11 +1601,11 @@ describe("api", () => {
       modelMode = "fail";
       const failed = await divine({ "x-app-lang": "en" });
       const id = failed.events[0].data.readingId as string;
-      // The English scripture is gone by the retry: the prompt is Thai, so the Thai cap of 100 applies.
+      // The English scripture is gone by the retry: the prompt is Thai, so the Thai cap of 160 applies.
       deps.scripture = new Scripture(Array.from({ length: 64 }, (_, i) => scripture.get(i + 1)), null);
       handle = createApi(deps);
       modelMode = "ok";
-      modelChunks = ["น้ำไหล\n", `[สรุป] ${"a".repeat(120)}`];
+      modelChunks = ["น้ำไหล\n", `[สรุป] ${"a".repeat(200)}`];
       const retry = await divine({ "x-app-lang": "en" }, { readingId: id });
       assert.match(modelPrompts.at(-1)!, /\[คำถามของผู้แสวงหา\]/);
       assert.equal(retry.events.at(-1)!.event, "done");

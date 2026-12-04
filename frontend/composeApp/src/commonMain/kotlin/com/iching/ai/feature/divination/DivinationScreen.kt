@@ -1,5 +1,10 @@
 package com.iching.ai.feature.divination
 
+import com.iching.ai.feature.share.waitingReadingContent
+import com.iching.ai.feature.share.ReadingCardPopup
+import com.iching.ai.ui.components.WarmCircleButton
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material.icons.outlined.IosShare
 import com.iching.ai.ui.components.sheetEdge
 import com.iching.ai.ui.components.sheetBackdrop
 import com.iching.ai.ui.components.SheetEdge
@@ -129,6 +134,38 @@ fun DivinationScreen(
     LaunchedEffect(state.phase) {
         if (state.phase == DivinationPhase.REVEAL && state.soundEnabled) sound.play(ZenSound.WIND_CHIME)
     }
+    // The reading card opens once, as soon as the hexagram is known; the short reading settles into it when
+    // the hermit has finished. Afterwards the share icon opens the same card for sharing.
+    var cardShown by rememberSaveable { mutableStateOf(false) }
+    var cardOpen by remember { mutableStateOf(false) }
+    var sharing by remember { mutableStateOf(false) }
+    LaunchedEffect(state.phase, state.cast != null) {
+        if (!cardShown && state.cast != null && (state.phase == DivinationPhase.INTERPRETING || state.phase == DivinationPhase.COMPLETE)) {
+            cardShown = true
+            cardOpen = true
+        }
+    }
+    val newYear = state.status.campaign?.active == true
+    state.cast?.let { cast ->
+        if (cardOpen) {
+            ReadingCardPopup(
+                content = if (state.phase == DivinationPhase.INTERPRETING) {
+                    waitingReadingContent(cast.primary, newYear)
+                } else {
+                    readingShareContent(cast.primary, state.shareSummary.takeIf { state.isAiReading }, newYear)
+                },
+                log = viewModel::logEvent,
+                onSeeMore = { cardOpen = false },
+            )
+        }
+        if (sharing) {
+            ShareCardSheet(
+                content = readingShareContent(cast.primary, state.shareSummary.takeIf { state.isAiReading }, newYear),
+                log = viewModel::logEvent,
+                onDismiss = { sharing = false },
+            )
+        }
+    }
     LaunchedEffect(Unit) {
         // A chime to settle the mind before the first toss.
         if (state.soundEnabled) {
@@ -148,6 +185,11 @@ fun DivinationScreen(
                 },
                 onBack = requestBack,
                 modifier = Modifier.padding(horizontal = ZenSpacing.screen).padding(bottom = 8.dp),
+                trailing = {
+                    if (state.phase == DivinationPhase.COMPLETE && state.cast != null) {
+                        WarmCircleButton(Icons.Outlined.IosShare, LocalStrings.current.divination.shareCard, onClick = { sharing = true })
+                    }
+                },
             )
             AnimatedContent(
                 targetState = state.phase,
@@ -230,7 +272,6 @@ private fun ReadingStage(
         return
     }
     var showReport by remember { mutableStateOf(false) }
-    var sharing by remember { mutableStateOf(false) }
     val scroll = rememberScrollState()
     val sheetColor = warmColors().sheet
     val sheetEdge = remember { SheetEdge() }
@@ -303,27 +344,14 @@ private fun ReadingStage(
                     onReport = if (state.isAiReading) ({ showReport = true }) else null,
                     reported = state.reported,
                 )
-                Spacer(Modifier.height(12.dp))
-                ZenPrimaryButton(LocalStrings.current.divination.shareCard, onClick = { sharing = true }, modifier = Modifier.fillMaxWidth())
                 if (state.isAiReading) {
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(12.dp))
                     ListenButton(
                         text = readingForSpeech(state.interpretation, LocalStrings.current.reading::sectionTitle),
                         premium = state.status.premium,
                         onOpenPaywall = onOpenPaywall,
                         log = viewModel::logEvent,
                         modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-                if (sharing) {
-                    ShareCardSheet(
-                        content = readingShareContent(
-                            cast.primary,
-                            state.shareSummary.takeIf { state.isAiReading },
-                            newYear = state.status.campaign?.active == true,
-                        ),
-                        log = viewModel::logEvent,
-                        onDismiss = { sharing = false },
                     )
                 }
                 Spacer(Modifier.height(20.dp))

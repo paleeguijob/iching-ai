@@ -1,7 +1,7 @@
 import type { Lang } from "./lang";
 
 /**
- * The model ends a reading with a one-line summary for the share card, after this marker. It comes
+ * The model ends a reading with a short version of it for the reading card, after this marker. It comes
  * from the same model call, so it adds a few tokens rather than a second request.
  */
 export const SUMMARY_MARKER = "[สรุป]";
@@ -10,7 +10,7 @@ export const SUMMARY_MARKER = "[สรุป]";
  * Longer than this won't fit the card, and a summary cut off mid-sentence is what it exists to avoid.
  * English words take more letters than Thai for the same thought, so its card holds more.
  */
-export const MAX_SUMMARY_CHARS: Record<Lang, number> = { th: 100, en: 140 };
+export const MAX_SUMMARY_CHARS: Record<Lang, number> = { th: 160, en: 220 };
 
 function cleanSummary(raw: string, lang: Lang): string | null {
   const text = raw.replace(/[*#_`]/g, "").replace(/\s+/g, " ").trim();
