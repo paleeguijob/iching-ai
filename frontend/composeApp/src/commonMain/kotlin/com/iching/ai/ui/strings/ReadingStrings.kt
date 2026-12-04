@@ -30,8 +30,8 @@ object ThReadingStrings : ReadingStrings {
     override val sheetHermit = "คำชี้แนะจากนักพรต"
     override val hermitStudying = "นักพรตกำลังพินิจคัมภีร์..."
     override val unspokenQuestion = "ตั้งจิตอธิษฐาน มิได้เอ่ยคำถาม"
-    override val primaryLabel = "กวาหลัก"
-    override val relatingLabel = "กวาแปร"
+    override val primaryLabel = "ตอนนี้ (กวาหลัก)"
+    override val relatingLabel = "แนวโน้ม (กวาแปร)"
     override val changesInto = "เปลี่ยนเป็น"
     override val aiDisclaimer = "เนื้อหาคำทำนายสร้างโดย AI อ้างอิงคัมภีร์อี้จิง · เพื่อความบันเทิงและการสะท้อนคิด ไม่ใช่คำแนะนำทางการแพทย์ กฎหมาย หรือการเงิน"
     override val scriptureDisclaimer = "ตัวบทจากคัมภีร์อี้จิง · เพื่อความบันเทิงและการสะท้อนคิด ไม่ใช่คำแนะนำทางการแพทย์ กฎหมาย หรือการเงิน"
@@ -41,7 +41,7 @@ object ThReadingStrings : ReadingStrings {
     override val judgment = "คำตัดสิน"
     override val image = "ภาพลักษณ์"
     override val allLinesChange = "เส้นทั้งหกแปร"
-    override fun relatingHeading(name: String) = "กวาแปร · $name"
+    override fun relatingHeading(name: String) = "แนวโน้ม (กวาแปร) · $name"
     override fun sectionTitle(section: ReadingSection) = section.label
 }
 

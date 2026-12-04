@@ -327,6 +327,12 @@ private fun QuestionLine(question: String) {
     )
 }
 
+/** A press shorter than this is a tap. */
+private const val TAP_MILLIS = 350L
+
+/** How long a tap shakes for: past the 1.5 s of shaking a draw needs. */
+private const val TAP_SHAKE_MILLIS = 1_800L
+
 @Composable
 private fun ShakeStage(viewModel: SiamSiViewModel, soundEnabled: Boolean) {
     val detector = rememberShakeDetector()
@@ -350,8 +356,16 @@ private fun ShakeStage(viewModel: SiamSiViewModel, soundEnabled: Boolean) {
         detector.start { g -> sample(g) }
         onDispose { detector.stop() }
     }
-    LaunchedEffect(held) {
-        while (held) {
+    // A quick tap shakes on its own long enough to draw; holding shakes for as long as it is held.
+    var pressedAt by remember { mutableLongStateOf(0L) }
+    var tapShakeUntil by remember { mutableLongStateOf(0L) }
+    val onHold: (Boolean) -> Unit = { down ->
+        val at = clock()
+        if (down) pressedAt = at else if (at - pressedAt < TAP_MILLIS) tapShakeUntil = at + TAP_SHAKE_MILLIS
+        held = down
+    }
+    LaunchedEffect(held, tapShakeUntil) {
+        while (held || clock() < tapShakeUntil) {
             sample(2f)
             delay(100)
         }
@@ -371,17 +385,17 @@ private fun ShakeStage(viewModel: SiamSiViewModel, soundEnabled: Boolean) {
             delay(RATTLE_EVERY_MILLIS)
         }
     }
-    DrawStep(progress = 0.5f, button = null, onButton = {}, bottom = { HoldButton(strings.holdToShake) { held = it } }) {
+    DrawStep(progress = 0.5f, button = null, onButton = {}, bottom = { HoldButton(strings.holdToShake, onHold) }) {
         QuestionLine(viewModel.question)
         Spacer(Modifier.weight(1f))
-        SiamSiCylinder(shaking = shaking, onHoldChange = { held = it })
+        SiamSiCylinder(shaking = shaking, onHoldChange = onHold)
         Spacer(Modifier.height(ZenSpacing.md))
         Text(strings.shakeHint, style = MaterialTheme.typography.bodySmall, color = ZenColors.InkSoft)
         Spacer(Modifier.weight(1f))
     }
 }
 
-/** The main button's look, but it shakes while held instead of acting on a tap. */
+/** The main button's look; it reports press and release, so a tap and a hold can both shake. */
 @Composable
 private fun HoldButton(text: String, onHoldChange: (Boolean) -> Unit) {
     Row(

@@ -1,5 +1,6 @@
 package com.iching.ai.feature.library
 
+import com.iching.ai.ui.components.TermLabel
 import com.iching.ai.ui.components.WarmTopBar
 import com.iching.ai.ui.components.WarmTabHeader
 import com.iching.ai.ui.components.warmColors
@@ -229,8 +230,8 @@ fun HexagramDetailScreen(viewModel: HexagramDetailViewModel, onBack: () -> Unit)
                 }
                 Spacer(Modifier.height(14.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    TrigramChip(library.upperTrigram, h.upperTrigram)
-                    TrigramChip(library.lowerTrigram, h.lowerTrigram)
+                    TrigramChip(library.upperTrigram, library.upperTrigramMeaning, h.upperTrigram)
+                    TrigramChip(library.lowerTrigram, library.lowerTrigramMeaning, h.lowerTrigram)
                 }
                 if (h.keywords.isNotEmpty()) {
                     Spacer(Modifier.height(14.dp))
@@ -261,7 +262,7 @@ fun HexagramDetailScreen(viewModel: HexagramDetailViewModel, onBack: () -> Unit)
 }
 
 @Composable
-private fun TrigramChip(label: String, trigram: Trigram) {
+private fun TrigramChip(label: String, explanation: String, trigram: Trigram) {
     Row(
         Modifier
             .clip(RoundedCornerShape(12.dp))
@@ -272,7 +273,7 @@ private fun TrigramChip(label: String, trigram: Trigram) {
         Text(trigram.symbol, style = MaterialTheme.typography.titleLarge, color = ZenColors.BambooDeep)
         Spacer(Modifier.width(6.dp))
         Column {
-            Text(label, style = MaterialTheme.typography.labelSmall, color = ZenColors.InkFaint)
+            TermLabel(label, explanation, style = MaterialTheme.typography.labelSmall, color = ZenColors.InkSoft)
             Text("${LocalStrings.current.common.trigramNature(trigram)} ${trigram.nameCn}", style = MaterialTheme.typography.labelLarge, color = ZenColors.InkBlack)
         }
     }

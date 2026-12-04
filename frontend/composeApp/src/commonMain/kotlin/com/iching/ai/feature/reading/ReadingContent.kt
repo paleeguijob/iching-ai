@@ -1,6 +1,7 @@
 package com.iching.ai.feature.reading
 
 import com.iching.ai.ui.theme.ZenSpacing
+import com.iching.ai.ui.components.TermLabel
 import com.iching.ai.ui.components.ZenCard
 import com.iching.ai.ui.components.ZenCardDivider
 import androidx.compose.foundation.border
@@ -99,7 +100,7 @@ fun CastSummary(
         Spacer(Modifier.height(ZenSpacing.lg))
         ZenCard(contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.Center) {
-                HexagramCard(primary, lines, label = strings.primaryLabel, onClick = onHexagramClick)
+                HexagramCard(primary, lines, label = strings.primaryLabel, explanation = LocalStrings.current.divination.termPrimaryMeaning, onClick = onHexagramClick)
                 if (relating != null) {
                     Icon(
                         Icons.AutoMirrored.Outlined.ArrowForward,
@@ -108,7 +109,7 @@ fun CastSummary(
                         // Level with the middle of the hexagram figures.
                         modifier = Modifier.padding(start = 2.dp, end = 2.dp, top = 64.dp).size(20.dp),
                     )
-                    HexagramCard(relating, null, label = strings.relatingLabel, onClick = onHexagramClick)
+                    HexagramCard(relating, null, label = strings.relatingLabel, explanation = LocalStrings.current.divination.termRelatingMeaning, onClick = onHexagramClick)
                 }
             }
         }
@@ -116,7 +117,7 @@ fun CastSummary(
 }
 
 @Composable
-private fun HexagramCard(hexagram: Hexagram, lines: List<LineType>?, label: String, onClick: ((Int) -> Unit)?) {
+private fun HexagramCard(hexagram: Hexagram, lines: List<LineType>?, label: String, explanation: String, onClick: ((Int) -> Unit)?) {
     val lang = LocalAppLanguage.current
     Column(
         Modifier
@@ -126,8 +127,8 @@ private fun HexagramCard(hexagram: Hexagram, lines: List<LineType>?, label: Stri
             .padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(label, style = MaterialTheme.typography.labelSmall, color = ZenColors.BambooDeep)
-        Spacer(Modifier.height(10.dp))
+        TermLabel(label, explanation, style = MaterialTheme.typography.labelSmall, color = ZenColors.BambooDeep)
+        Spacer(Modifier.height(6.dp))
         HexagramFigure(
             pattern = hexagram.pattern,
             lines = lines,

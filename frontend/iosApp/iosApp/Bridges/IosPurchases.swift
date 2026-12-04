@@ -54,6 +54,7 @@ final class IosPurchases: NSObject, NativePurchases {
                     "period": kind == "monthly" ? "เดือน" : (kind == "yearly" ? "ปี" : NSNull()),
                     "trial": trial,
                     "trialDays": trialDays,
+                    "priceMicros": product.priceDecimalNumber.multiplying(byPowerOf10: 6).int64Value,
                 ]
             }
             let data = (try? JSONSerialization.data(withJSONObject: items)) ?? Data("[]".utf8)

@@ -36,6 +36,8 @@ interface PaywallStrings {
     val planYearly: String
     val planMonthly: String
     val bestValue: String
+    /** The yearly plan's badge when its saving over monthly is known. */
+    fun savePercent(percent: Int): String
 
     /** The free-trial wording for [product], or null when it has none (English needs the day count the store reported). */
     fun trialLabel(product: StoreProduct): String?
@@ -82,6 +84,7 @@ object ThPaywallStrings : PaywallStrings {
     override val planYearly = "รายปี"
     override val planMonthly = "รายเดือน"
     override val bestValue = "คุ้มที่สุด"
+    override fun savePercent(percent: Int) = "ประหยัด ${formatNumber(percent, lang)}%"
 
     override fun trialLabel(product: StoreProduct) = product.trialTh
     override fun startTrial(trial: String) = "เริ่ม$trial"
@@ -137,6 +140,7 @@ object EnPaywallStrings : PaywallStrings {
     override val planYearly = "Yearly"
     override val planMonthly = "Monthly"
     override val bestValue = "Best value"
+    override fun savePercent(percent: Int) = "Save $percent%"
 
     override fun trialLabel(product: StoreProduct) = product.trialDays?.let { "$it-day free trial" }
     override fun startTrial(trial: String) = "Start $trial"
