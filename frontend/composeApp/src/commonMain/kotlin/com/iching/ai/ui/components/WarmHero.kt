@@ -115,7 +115,7 @@ fun WarmTabHeader(title: String, subtitle: String, modifier: Modifier = Modifier
 }
 
 /** Lays the content out [by] wider on each side than its slot, cancelling a parent's side padding. */
-private fun Modifier.bleedHorizontally(by: Dp): Modifier = layout { measurable, constraints ->
+internal fun Modifier.bleedHorizontally(by: Dp): Modifier = layout { measurable, constraints ->
     val extra = by.roundToPx() * 2
     if (!constraints.hasBoundedWidth || extra == 0) {
         val placeable = measurable.measure(constraints)

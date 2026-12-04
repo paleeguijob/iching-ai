@@ -85,3 +85,23 @@ The same chibi Taoist sage from the attached image, waving hello warmly with one
 
 ไอคอนเมนูตั้งค่า 12 ใบ และไอคอนทางลัด อยู่ใน `3d-icon-set.md` ชุดนั้นเก็บไว้ทำทีหลังได้
 หน้าตั้งค่ายังอ่านง่ายดีแม้ไม่มีไอคอน
+
+---
+
+## ไอคอน Premium (หน้าอื่นๆ และหน้า Premium)
+
+ไอคอนนี้ไม่มีตัวละคร เป็นวัตถุชิ้นเดียวมันวาว ไล่สีทอง → ส้มชาด → ชมพูกุหลาบ เข้ากับแถบ Premium ที่ไล่สีแบบเดียวกัน
+ไม่ต้องแนบภาพนักพรต ขนาด 512×512 px พื้นโปร่งใส วัตถุกินพื้นที่ราว 80% ของภาพ
+
+### `premium_badge.png` (แนะนำ): อัญมณีในกรอบเหรียญ
+```
+A glossy 3D premium badge icon: a plump rounded diamond-shaped gem standing upright, set into a thin ring shaped like an old square-holed Chinese coin, smooth bevelled edges, soft toy-like glossy finish with a bright specular highlight on the upper left and a gentle iridescent sheen. Gradient colours flowing across the gem from warm champagne gold (#F6D58A) at the top left through tangerine and cinnabar (#E07A4A, #C8452B) to rose pink (#C4456A) at the bottom right; the coin ring in antique gold (#D2A24C). A few tiny four-point sparkles around it. Soft studio lighting from the top left, 3/4 view, a very subtle soft shadow beneath. Centered, single object, no text, no letters, no characters.
+```
+
+### ทางเลือก `premium_badge.png`: ปุ่มหยกทรงหยดน้ำ
+```
+A glossy 3D premium badge icon: a smooth rounded teardrop-shaped jewel lying slightly tilted, with a small gold cap and a tiny gold tassel, soft toy-like glossy finish, bright specular highlight on the upper left. Gradient colours from warm champagne gold (#F6D58A) through coral and cinnabar (#E07A4A, #C8452B) to rose pink (#C4456A). A few tiny four-point sparkles. Soft studio lighting from the top left, 3/4 view, very subtle soft shadow beneath. Centered, single object, no text, no letters, no characters.
+```
+
+**ChatGPT:** ต่อท้าย prompt ว่า `transparent background, PNG`
+**Gemini:** ต่อท้ายว่า `on a pure white background` ส่วนพื้นหลังผมตัดให้เองตอนใส่เข้าแอป
