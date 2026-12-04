@@ -6,6 +6,9 @@ import com.iching.ai.ui.theme.LocalTabBarHeight
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.onSizeChanged
 import com.iching.ai.ui.theme.ZenSpacing
+import com.iching.ai.ui.components.InkTab
+import com.iching.ai.ui.components.InkTabBar
+import com.iching.ai.ui.components.TabGlyph
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.graphics.Color
@@ -30,9 +33,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.MenuBook
-import androidx.compose.material.icons.outlined.HistoryEdu
-import androidx.compose.material.icons.outlined.Spa
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -129,12 +129,12 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import kotlin.reflect.KClass
 
-private data class TopLevelTab(val route: Any, val routeClass: KClass<*>, val label: (HomeStrings) -> String, val icon: ImageVector)
+private data class TopLevelTab(val route: Any, val routeClass: KClass<*>, val label: (HomeStrings) -> String, val glyph: TabGlyph)
 
 private val TABS = listOf(
-    TopLevelTab(HomeRoute, HomeRoute::class, { it.tabAsk }, Icons.Outlined.Spa),
-    TopLevelTab(LibraryRoute, LibraryRoute::class, { it.tabLibrary }, Icons.AutoMirrored.Outlined.MenuBook),
-    TopLevelTab(JournalRoute, JournalRoute::class, { it.tabJournal }, Icons.Outlined.HistoryEdu),
+    TopLevelTab(HomeRoute, HomeRoute::class, { it.tabAsk }, TabGlyph.PAVILION),
+    TopLevelTab(LibraryRoute, LibraryRoute::class, { it.tabLibrary }, TabGlyph.SCROLL),
+    TopLevelTab(JournalRoute, JournalRoute::class, { it.tabJournal }, TabGlyph.BRUSH),
 )
 
 @Composable
@@ -448,41 +448,14 @@ private fun MainNavigation() {
     }
 }
 
-/** Flat full-width tab bar; the open tab is inked and marked with a small cinnabar dot. */
+/** The floating ink tab bar (see [InkTabBar]). */
 @Composable
 private fun ZenTabBar(selected: TopLevelTab?, onSelect: (TopLevelTab) -> Unit, modifier: Modifier = Modifier) {
-    val edge = ZenColors.current.outlineVariant
-    Row(
-        modifier
-            .fillMaxWidth()
-            .background(ZenColors.PaperMid.copy(alpha = 0.92f))
-            .drawBehind { drawLine(edge, Offset.Zero, Offset(size.width, 0f), strokeWidth = 1.dp.toPx()) }
-            .navigationBarsPadding()
-            .heightIn(min = ZenSpacing.tabBar)
-            .padding(vertical = 8.dp),
-        horizontalArrangement = Arrangement.SpaceAround,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        TABS.forEach { tab ->
-            val tabLabel = tab.label(LocalStrings.current.home)
-            val isSelected = tab == selected
-            val tint = if (isSelected) ZenColors.InkBlack else ZenColors.InkFaint
-            Column(
-                Modifier
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable { onSelect(tab) }
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Icon(tab.icon, contentDescription = tabLabel, tint = tint, modifier = Modifier.size(20.dp))
-                Text(tabLabel, style = MaterialTheme.typography.labelSmall, color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Box(
-                    Modifier
-                        .padding(top = 3.dp)
-                        .size(4.dp)
-                        .background(if (isSelected) ZenColors.CinnabarRed else Color.Transparent, RoundedCornerShape(1.dp)),
-                )
-            }
-        }
-    }
+    val home = LocalStrings.current.home
+    InkTabBar(
+        tabs = TABS.map { InkTab(it.glyph, it.label(home)) },
+        selectedIndex = TABS.indexOf(selected),
+        onSelect = { onSelect(TABS[it]) },
+        modifier = modifier,
+    )
 }
