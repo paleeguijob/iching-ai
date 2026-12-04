@@ -38,20 +38,20 @@ fun formatNumber(n: Int, lang: AppLanguage): String = when (lang) {
     AppLanguage.EN -> n.toString()
 }
 
-/** TH "30 ตุลาคม 2569" (Buddhist era), EN "30 Oct 2026". */
+/** TH "๓๐ ตุลาคม ๒๕๖๙" (Buddhist era), EN "30 Oct 2026". */
 fun formatDate(epochMillis: Long, lang: AppLanguage, tz: TimeZone = TimeZone.currentSystemDefault()): String {
     val dt = local(epochMillis, tz)
     return when (lang) {
-        AppLanguage.TH -> "${dt.day} ${THAI_MONTHS[dt.month.ordinal]} ${dt.year + 543}"
+        AppLanguage.TH -> "${formatNumber(dt.day, lang)} ${THAI_MONTHS[dt.month.ordinal]} ${formatNumber(dt.year + 543, lang)}"
         AppLanguage.EN -> "${dt.day} ${EN_MONTHS_SHORT[dt.month.ordinal]} ${dt.year}"
     }
 }
 
-/** The journal's month heading: TH "ตุลาคม 2569" (Buddhist era), EN "October 2026". */
+/** The journal's month heading: TH "ตุลาคม ๒๕๖๙" (Buddhist era), EN "October 2026". */
 fun formatMonth(epochMillis: Long, lang: AppLanguage, tz: TimeZone = TimeZone.currentSystemDefault()): String {
     val dt = local(epochMillis, tz)
     return when (lang) {
-        AppLanguage.TH -> "${THAI_MONTHS[dt.month.ordinal]} ${dt.year + 543}"
+        AppLanguage.TH -> "${THAI_MONTHS[dt.month.ordinal]} ${formatNumber(dt.year + 543, lang)}"
         AppLanguage.EN -> "${EN_MONTHS[dt.month.ordinal]} ${dt.year}"
     }
 }
@@ -65,11 +65,11 @@ fun formatShortDate(epochMillis: Long, lang: AppLanguage, tz: TimeZone = TimeZon
     }
 }
 
-/** TH "14:05 น.", EN "14:05". */
+/** TH "๑๔:๐๕ น.", EN "14:05". */
 fun formatTime(epochMillis: Long, lang: AppLanguage, tz: TimeZone = TimeZone.currentSystemDefault()): String {
     val dt = local(epochMillis, tz)
     val hm = "${dt.hour.toString().padStart(2, '0')}:${dt.minute.toString().padStart(2, '0')}"
-    return if (lang == AppLanguage.TH) "$hm น." else hm
+    return if (lang == AppLanguage.TH) "${hm.map { if (it in '0'..'9') THAI_DIGITS[it - '0'] else it }.joinToString("")} น." else hm
 }
 
 /** TH "มะแม ๒๕๗๐" (callers add the "กวาประจำปี" prefix), EN "Year of the Goat 2027". */
