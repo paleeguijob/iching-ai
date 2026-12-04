@@ -1,8 +1,5 @@
 package com.iching.ai.feature.journal
 
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.animateFloatAsState
 import com.iching.ai.ui.components.WarmTopBar
 import com.iching.ai.ui.components.WarmTabHeader
 import com.iching.ai.ui.components.warmColors
@@ -310,36 +307,24 @@ private fun TopicChips(categories: List<QuestionCategory>, selected: QuestionCat
         contentPadding = PaddingValues(horizontal = ZenSpacing.screen, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        item { TopicChip(strings.journal.categoryAll, art = null, selected = selected == null) { onSelect(null) } }
-        items(categories) { c -> TopicChip(strings.common.category(c), art = ArtPaths.category(c), selected = selected == c) { onSelect(c) } }
+        item { TopicChip(strings.journal.categoryAll, selected == null) { onSelect(null) } }
+        items(categories) { c -> TopicChip(strings.common.category(c), selected == c) { onSelect(c) } }
     }
 }
 
-/** A topic filter: its icon, if it has one, beside its name; washed in cinnabar when chosen. */
 @Composable
-private fun TopicChip(label: String, art: String?, selected: Boolean, onClick: () -> Unit) {
+private fun TopicChip(label: String, selected: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(percent = 50)
-    val lift by animateFloatAsState(if (selected) 1.12f else 1f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMediumLow), label = "chipLift")
-    Row(
-        Modifier
+    Text(
+        label,
+        style = MaterialTheme.typography.labelMedium,
+        color = if (selected) ZenColors.Card else ZenColors.InkBlack,
+        modifier = Modifier
             .clip(shape)
-            .background(if (selected) ZenColors.CinnabarRed.copy(alpha = 0.10f) else Color.Transparent)
-            .border(1.dp, if (selected) ZenColors.CinnabarRed else ZenColors.current.outline.copy(alpha = 0.6f), shape)
+            .then(if (selected) Modifier.background(ZenColors.CinnabarRed) else Modifier.border(1.dp, ZenColors.current.outline.copy(alpha = 0.6f), shape))
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
-            .heightIn(min = 34.dp)
-            .padding(start = if (art != null) 6.dp else 14.dp, end = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (art != null) {
-            Illustration(art, contentDescription = null, modifier = Modifier.size(24.dp).graphicsLayer { scaleX = lift; scaleY = lift }) {}
-            Spacer(Modifier.width(6.dp))
-        }
-        Text(
-            label,
-            style = MaterialTheme.typography.labelMedium,
-            color = if (selected) ZenColors.CinnabarRed else ZenColors.InkBlack,
-        )
-    }
+            .padding(horizontal = 14.dp, vertical = 6.dp),
+    )
 }
 
 @Composable
