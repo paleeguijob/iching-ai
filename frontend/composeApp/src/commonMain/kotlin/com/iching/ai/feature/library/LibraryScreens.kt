@@ -1,5 +1,6 @@
 package com.iching.ai.feature.library
 
+import com.iching.ai.ui.components.WarmTopBar
 import com.iching.ai.ui.components.ZenCardRow
 import com.iching.ai.ui.theme.tabContentBottomPadding
 import com.iching.ai.ui.theme.LocalTabBarHeight
@@ -195,10 +196,13 @@ fun HexagramDetailScreen(viewModel: HexagramDetailViewModel, onBack: () -> Unit)
     val library = strings.library
     PaperBackground(showMountains = false) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            IconButton(onClick = onBack, modifier = Modifier.padding(start = 4.dp)) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = strings.common.back, tint = ZenColors.InkBlack)
-            }
-            val h = hexagram ?: return@Column
+            val h = hexagram
+            WarmTopBar(
+                h?.let { "${it.nameCn} · ${it.shortName(lang)}" }.orEmpty(),
+                onBack = onBack,
+                modifier = Modifier.padding(horizontal = ZenSpacing.screen).padding(bottom = 8.dp),
+            )
+            if (h == null) return@Column
             Column(
                 Modifier
                     .fillMaxSize()

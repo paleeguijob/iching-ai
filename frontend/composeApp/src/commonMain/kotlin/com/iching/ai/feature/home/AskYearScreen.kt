@@ -1,5 +1,6 @@
 package com.iching.ai.feature.home
 
+import com.iching.ai.ui.components.WarmTopBar
 import com.iching.ai.feature.prayer.PrayerDialog
 
 import com.iching.ai.ui.theme.ZenSpacing
@@ -85,12 +86,7 @@ fun AskYearScreen(
 
     PaperBackground {
         Column(Modifier.fillMaxSize().statusBarsPadding().imePadding().verticalScroll(rememberScrollState())) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = LocalStrings.current.common.back, tint = ZenColors.InkBlack)
-                }
-                Text(LocalStrings.current.home.askYearTitle, style = MaterialTheme.typography.headlineSmall, color = ZenColors.InkBlack)
-            }
+            WarmTopBar(LocalStrings.current.home.askYearTitle, onBack = onBack, modifier = Modifier.padding(horizontal = ZenSpacing.screen).padding(bottom = 8.dp))
             Column(Modifier.padding(horizontal = ZenSpacing.screen)) {
                 Spacer(Modifier.height(24.dp))
                 QuestionField(question, onChange = { question = it })

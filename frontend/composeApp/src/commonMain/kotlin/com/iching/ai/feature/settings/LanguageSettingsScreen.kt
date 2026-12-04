@@ -1,5 +1,6 @@
 package com.iching.ai.feature.settings
 
+import com.iching.ai.ui.components.WarmTopBar
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -37,12 +38,7 @@ fun LanguageSettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val selected = LocalAppLanguage.current
     PaperBackground(showMountains = false) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = strings.common.back, tint = ZenColors.InkBlack)
-                }
-                Text(strings.settings.language, style = MaterialTheme.typography.headlineSmall)
-            }
+            WarmTopBar(strings.settings.language, onBack = onBack, modifier = Modifier.padding(horizontal = ZenSpacing.screen).padding(bottom = 8.dp))
             Column(Modifier.padding(horizontal = ZenSpacing.screen, vertical = ZenSpacing.xs)) {
                 ZenCard(contentPadding = PaddingValues(0.dp)) {
                     LanguageRow(strings.onboarding.languageThai, selected == AppLanguage.TH) { viewModel.setLanguage(AppLanguage.TH) }

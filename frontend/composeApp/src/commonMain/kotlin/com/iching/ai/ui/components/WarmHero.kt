@@ -1,5 +1,6 @@
 package com.iching.ai.ui.components
 
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -62,12 +63,18 @@ fun WarmCircleButton(icon: ImageVector, contentDescription: String, onClick: () 
     }
 }
 
-/** Back button and page name on the warm field. */
+/** Back button and page name: the one top bar every pushed page uses, on the warm field or the sheet. */
 @Composable
-fun WarmTopBar(title: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun WarmTopBar(
+    title: String,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    trailing: @Composable RowScope.() -> Unit = {},
+) {
     Row(modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         WarmCircleButton(Icons.AutoMirrored.Outlined.ArrowBack, LocalStrings.current.common.back, onBack)
         Spacer(Modifier.width(12.dp))
-        Text(title, style = MaterialTheme.typography.titleMedium, color = ZenColors.InkBlack, maxLines = 1)
+        Text(title, style = MaterialTheme.typography.titleMedium, color = ZenColors.InkBlack, maxLines = 1, modifier = Modifier.weight(1f))
+        trailing()
     }
 }

@@ -1,5 +1,6 @@
 package com.iching.ai.feature.settings
 
+import com.iching.ai.ui.components.WarmTopBar
 import com.iching.ai.platform.rememberTextSharer
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -149,12 +150,11 @@ fun SettingsScreen(
     )
     PaperBackground(showMountains = false) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { if (page == SettingsPage.MAIN) onBack() else page = SettingsPage.MAIN }) {
-                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = strings.common.back, tint = ZenColors.InkBlack)
-                }
-                Text(page.title(st), style = MaterialTheme.typography.headlineSmall)
-            }
+            WarmTopBar(
+                page.title(st),
+                onBack = { if (page == SettingsPage.MAIN) onBack() else page = SettingsPage.MAIN },
+                modifier = Modifier.padding(horizontal = ZenSpacing.screen).padding(bottom = 8.dp),
+            )
             message?.let {
                 Text(
                     it,
