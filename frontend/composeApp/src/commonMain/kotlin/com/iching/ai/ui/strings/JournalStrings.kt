@@ -162,12 +162,12 @@ object EnJournalStrings : JournalStrings {
     override val askHermitBody = "The hermit has not yet answered this hexagram. If the reading was cut short, you can pick it up again without using another reading."
     override val askHermitAction = "Get the hermit's guidance"
     override val searchDescription = "Search the journal"
-    override val searchPlaceholder = "Search questions, hexagrams or slips"
+    override val searchPlaceholder = "Search your readings"
     override val closeSearch = "Close search"
     override val categoryAll = "All topics"
     override fun slipTitle(setName: String, number: Int) = "$setName · Slip $number"
     override val statusGuided = "Guided by the hermit"
-    override val statusHermitWaiting = "Guidance not heard yet"
+    override val statusHermitWaiting = "Not heard yet"
     override val statusScripture = "Read from the scripture"
     override fun statusSlip(levelLabel: String?, interpreted: Boolean) =
         listOfNotNull(levelLabel, if (interpreted) "Interpreted" else "Not interpreted yet").joinToString(" · ")
