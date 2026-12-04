@@ -1,5 +1,9 @@
 package com.iching.ai.feature.share
 
+import com.iching.ai.ui.components.preloadIllustrations
+import com.iching.ai.ui.components.ArtPaths
+import com.iching.ai.ui.components.ZenChip
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,17 +52,56 @@ private const val CARD_HEIGHT_PX = 1920f
 
 /** Full-screen preview of the card, with the button that opens the system share sheet. */
 @Composable
-fun ShareCardSheet(content: ShareCardContent, log: (String, Map<String, String>) -> Unit, onDismiss: () -> Unit) =
-    ShareImageSheet(onShared = { log("share_card", mapOf("source" to content.source)) }, onDismiss = onDismiss) { ShareCard(content) }
+fun ShareCardSheet(content: ShareCardContent, log: (String, Map<String, String>) -> Unit, onDismiss: () -> Unit) {
+    val dark = ZenColors.current.isDark
+    // Starts on the ground that suits the reader's theme; the new-year card has only its own.
+    var background by remember { mutableStateOf(if (dark) ShareBackground.NIGHT else ShareBackground.DAWN) }
+    val choosable = content.style != CardStyle.NEW_YEAR
+    val strings = LocalStrings.current.share
+    ShareImageSheet(
+        art = cardArt(content),
+        onShared = { log("share_card", mapOf("source" to content.source, "background" to content.backgroundFor(background).name.lowercase())) },
+        onDismiss = onDismiss,
+        options = if (!choosable) null else ({
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ZenChip(strings.backgroundDawn, selected = background == ShareBackground.DAWN, onClick = { background = ShareBackground.DAWN })
+                ZenChip(strings.backgroundNight, selected = background == ShareBackground.NIGHT, onClick = { background = ShareBackground.NIGHT })
+            }
+        }),
+    ) { ShareCard(content, background) }
+}
+
+/** Everything a hexagram card draws from files: both grounds, its two trigrams and the hexagram pieces. */
+private fun cardArt(content: ShareCardContent): List<String> =
+    ShareBackground.entries.map { it.path } +
+        listOf(trigramArt(content.hexagram.upperTrigram), trigramArt(content.hexagram.lowerTrigram)) +
+        listOf(ArtPaths.HEX_YANG, ArtPaths.HEX_YIN, ArtPaths.HEX_YANG_MOVING, ArtPaths.HEX_YIN_MOVING)
 
 /** The Siam Si card in the same preview; counted as `siamsi_share`. */
 @Composable
 fun SiamSiShareSheet(content: SiamSiShareContent, log: (String, Map<String, String>) -> Unit, onDismiss: () -> Unit) =
-    ShareImageSheet(onShared = { log("siamsi_share", mapOf("set" to content.setId)) }, onDismiss = onDismiss) { SiamSiShareCard(content) }
+    ShareImageSheet(art = listOf(ShareBackground.SIAMSI), onShared = { log("siamsi_share", mapOf("set" to content.setId)) }, onDismiss = onDismiss) {
+        SiamSiShareCard(content)
+    }
 
-/** Previews [card] at 1080×1920 px and shares exactly those pixels; [onShared] runs once the system took them. */
+/**
+ * Previews [card] at 1080×1920 px and shares exactly those pixels; [onShared] runs once the system took them.
+ * The card shows, and can be shared, only once its [art] is decoded, so no picture is ever missing from it.
+ * [options] sit between the card and the buttons.
+ */
 @Composable
-private fun ShareImageSheet(onShared: () -> Unit, onDismiss: () -> Unit, card: @Composable () -> Unit) {
+private fun ShareImageSheet(
+    art: List<String>,
+    onShared: () -> Unit,
+    onDismiss: () -> Unit,
+    options: (@Composable () -> Unit)? = null,
+    card: @Composable () -> Unit,
+) {
+    var ready by remember { mutableStateOf(false) }
+    LaunchedEffect(art) {
+        preloadIllustrations(*art.toTypedArray())
+        ready = true
+    }
     val layer = rememberGraphicsLayer()
     val sharer = rememberImageSharer()
     val scope = rememberCoroutineScope()
@@ -93,7 +136,7 @@ private fun ShareImageSheet(onShared: () -> Unit, onDismiss: () -> Unit, card: @
                                 drawLayer(layer)
                             },
                     ) {
-                        card()
+                        if (ready) card()
                     }
                 }
             }
@@ -104,11 +147,14 @@ private fun ShareImageSheet(onShared: () -> Unit, onDismiss: () -> Unit, card: @
                     modifier = Modifier.padding(top = 8.dp).align(Alignment.CenterHorizontally),
                 )
             }
+            options?.let {
+                Box(Modifier.fillMaxWidth().padding(top = 12.dp), contentAlignment = Alignment.Center) { it() }
+            }
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 ZenSecondaryButton(strings.close, onClick = onDismiss, modifier = Modifier.weight(1f))
                 ZenPrimaryButton(
                     text = strings.share,
-                    enabled = !sharing,
+                    enabled = ready && !sharing,
                     modifier = Modifier.weight(1f),
                     onClick = {
                         sharing = true
