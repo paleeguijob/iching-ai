@@ -25,6 +25,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
@@ -83,7 +84,7 @@ class HomeViewModelPreCastTest {
     }
 
     /** [serverStatus] is what GET /status answers; null means the server cannot be reached. */
-    private fun viewModel(serverStatus: AccountStatus?, start: Boolean = true): HomeViewModel {
+    private fun viewModel(serverStatus: AccountStatus?, start: Boolean = true, pray: Boolean = true): HomeViewModel {
         api.statusNow = serverStatus
         val auth = FakeAuth()
         session = AppSession(
@@ -97,6 +98,8 @@ class HomeViewModelPreCastTest {
         if (start) session.start()
         val vm = HomeViewModel(GetDailyHexagramUseCase(OneHexagram), ObserveSettingsUseCase(NoSettings), session, UpdateSettingsUseCase(NoSettings), NoPosterImages, thaiLanguageHolder())
         scope.launch { vm.castRequests.collect { casts += it } }
+        // Every cast waits on the prayer dialog; these tests pray straight away unless they are about the prayer.
+        if (pray) scope.launch { vm.prayer.filterNotNull().collect { vm.onPrayed() } }
         scheduler.runCurrent()
         return vm
     }
@@ -287,6 +290,29 @@ class HomeViewModelPreCastTest {
     fun startButtonSaysItIsWaiting() {
         assertEquals("เริ่มเสี่ยงทาย", startButtonText(deciding = false, TH_STRINGS.home))
         assertEquals("กำลังตั้งจิต...", startButtonText(deciding = true, TH_STRINGS.home))
+    }
+
+    @Test
+    fun theCastWaitsForThePrayer() {
+        val vm = viewModel(status(readingsLeft = 1), pray = false).started(category = QuestionCategory.WORK)
+        assertEquals(CastRequest("ถาม", QuestionCategory.WORK), vm.prayer.value)
+        assertTrue(casts.isEmpty())
+        vm.onPrayed()
+        scheduler.runCurrent()
+        assertNull(vm.prayer.value)
+        assertEquals(listOf(CastRequest("ถาม", QuestionCategory.WORK)), casts)
+        assertEquals(listOf("prayer_shown", "prayer_done"), analytics.events.map { it.first }.filter { it.startsWith("prayer_") })
+    }
+
+    @Test
+    fun notReadyCastsNothingAndStartWorksAgain() {
+        val vm = viewModel(status(readingsLeft = 1), pray = false).started()
+        vm.onPrayerDismissed()
+        scheduler.runCurrent()
+        assertNull(vm.prayer.value)
+        assertTrue(casts.isEmpty())
+        vm.started("อีกครั้ง")
+        assertEquals(CastRequest("อีกครั้ง", null), vm.prayer.value)
     }
 
     @Test

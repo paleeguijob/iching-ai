@@ -32,12 +32,13 @@ class SiamSiLeaveWarningTest {
         assertEquals(SiamSiLeaveWarning.DRAW, siamsiLeaveWarning(SiamSiStage.Fallen(7), InterpretUi()))
         assertEquals(SiamSiLeaveWarning.DRAW, siamsiLeaveWarning(SiamSiStage.Tossing(7, emptyList()), InterpretUi()))
         assertEquals(SiamSiLeaveWarning.DRAW, siamsiLeaveWarning(SiamSiStage.Pua(failedToss), InterpretUi()))
+        // Confirmed but not opened: the slip is saved only once it opens, so leaving still loses the stick.
+        val confirmed = PuaProgress(listOf(PuaRound(7, PuaResult.SAK)))
+        assertEquals(SiamSiLeaveWarning.DRAW, siamsiLeaveWarning(SiamSiStage.Confirmed(stick, false, confirmed), InterpretUi()))
     }
 
     @Test
     fun aSavedSlipLeavesWithoutAsking() {
-        val confirmed = PuaProgress(listOf(PuaRound(7, PuaResult.SAK)))
-        assertNull(siamsiLeaveWarning(SiamSiStage.Confirmed(stick, false, confirmed), InterpretUi()))
         assertNull(siamsiLeaveWarning(slip, InterpretUi()))
         assertNull(siamsiLeaveWarning(slip, InterpretUi(text = "ใบนี้ดี")))
     }

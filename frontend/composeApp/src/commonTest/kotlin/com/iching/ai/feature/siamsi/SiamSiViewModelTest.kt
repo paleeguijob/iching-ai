@@ -155,7 +155,11 @@ class SiamSiViewModelTest {
         assertIs<SiamSiStage.Tossing>(stage.value)
         onTossPua()
         scheduler.advanceUntilIdle()
-        if (stage.value is SiamSiStage.Confirmed) onOpenSlip()
+        if (stage.value is SiamSiStage.Confirmed) {
+            // Opening plays the slip ad first, so the slip comes a moment later.
+            onOpenSlip()
+            scheduler.advanceUntilIdle()
+        }
     }
 
     private fun SiamSiViewModel.reachSlip(): SiamSiStage.Slip {
@@ -342,6 +346,9 @@ class SiamSiViewModelTest {
         second.onStartPua()
         second.onTossPua()
         scheduler.advanceUntilIdle()
+        // The draw is spent when a slip opens, so the second screen finds it gone.
+        second.onOpenSlip()
+        scheduler.advanceUntilIdle()
         assertEquals(SiamSiStage.Unpaid, second.stage.value)
         assertEquals(1, journal.saves)
     }
@@ -388,11 +395,14 @@ class SiamSiViewModelTest {
         val confirmed = assertIs<SiamSiStage.Confirmed>(vm.stage.value)
         assertEquals(stick(1), confirmed.stick)
         assertEquals(com.iching.ai.domain.siamsi.PuaResult.SAK, confirmed.progress.rounds.last().result)
-        // Already spent and saved: leaving now keeps the slip in the journal.
+        // Not spent or saved yet: the draw is paid for when the slip opens, after its ad.
+        assertEquals(true, settings.flow.value.siamsiUsage.pendingDraw)
+        assertEquals(0, journal.saves)
+        vm.onOpenSlip()
+        scheduler.advanceUntilIdle()
+        assertEquals(SiamSiStage.Slip(stick(1), autoConfirmed = false), vm.stage.value)
         assertEquals(false, settings.flow.value.siamsiUsage.pendingDraw)
         assertEquals(1, journal.saves)
-        vm.onOpenSlip()
-        assertEquals(SiamSiStage.Slip(stick(1), autoConfirmed = false), vm.stage.value)
     }
 
     @Test
