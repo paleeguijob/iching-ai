@@ -1,5 +1,10 @@
 package com.iching.ai.feature.home
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.selected
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
 import com.iching.ai.ui.components.warmColors
 import com.iching.ai.ui.components.WarmTopBar
 import com.iching.ai.ui.components.WarmSheetShape
@@ -174,11 +179,11 @@ fun IChingScreen(
                 .bottomPaddingInLayout { max(ime.getBottom(this).toDp(), navBars.getBottom(this).toDp()) + ZenSpacing.md },
         ) {
             if (showChips) {
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     val pickable = QuestionCategory.entries.filter { it.pickable }
                     pickable.forEach { c ->
                         val selected = category == c.wire
-                        ZenChip(common.category(c), selected, onClick = {
+                        TopicTile(c, common.category(c), selected, Modifier.weight(1f), onClick = {
                             category = if (selected) null else c.wire
                             if (!selected && (question.isBlank() || pickable.any { it.sampleTh == question || common.categorySample(it) == question })) {
                                 question = common.categorySample(c)
@@ -336,3 +341,33 @@ private fun quietFieldColors() = TextFieldDefaults.colors(
 /** The Start button waits, with a word, while the status is checked before casting. */
 fun startButtonText(deciding: Boolean, strings: HomeStrings): String =
     if (deciding) strings.startButtonDeciding else strings.startButton
+
+/** A question topic as a small card: its icon over its name, washed in cinnabar when chosen. */
+@Composable
+private fun TopicTile(topic: QuestionCategory, label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(14.dp)
+    val lift by animateFloatAsState(if (selected) 1.08f else 1f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMediumLow), label = "topicLift")
+    Column(
+        modifier
+            .clip(shape)
+            .background(if (selected) ZenColors.CinnabarRed.copy(alpha = 0.10f) else ZenColors.Card)
+            .border(1.dp, if (selected) ZenColors.CinnabarRed else ZenColors.current.outlineVariant, shape)
+            .semantics { this.selected = selected }
+            .clickable(role = Role.Tab, onClick = onClick)
+            .padding(top = 6.dp, bottom = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        val art = ArtPaths.category(topic)
+        if (art != null) {
+            Illustration(art, contentDescription = null, modifier = Modifier.size(34.dp).graphicsLayer { scaleX = lift; scaleY = lift }) {}
+            Spacer(Modifier.height(2.dp))
+        }
+        Text(
+            label,
+            style = MaterialTheme.typography.labelSmall,
+            color = if (selected) ZenColors.CinnabarRed else ZenColors.InkSoft,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}

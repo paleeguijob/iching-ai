@@ -1,5 +1,6 @@
 package com.iching.ai.ui.components
 
+import androidx.compose.foundation.layout.size
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.StartOffset
@@ -59,6 +60,19 @@ object ArtPaths {
     /** One pua block landed หงาย (curved back up) and one landed คว่ำ (flat face up). */
     const val PUA_UP = "files/art/pua_up.png"
     const val PUA_DOWN = "files/art/pua_down.png"
+    /** The sage in other poses, each telling what its page is about. */
+    const val SAGE_WRITING = "files/art/sage_writing.png"
+    const val SAGE_SEARCHING = "files/art/sage_searching.png"
+    const val SAGE_PUZZLED = "files/art/sage_puzzled.png"
+    const val SAGE_CHEER = "files/art/sage_cheer.png"
+    /** The sage's head in a cream disc, beside his guidance. */
+    const val SAGE_AVATAR = "files/art/sage_avatar.png"
+    const val PAYWALL_HERO = "files/art/paywall_hero.png"
+    const val DAILY_HERO = "files/art/daily_hero.png"
+    const val ONB_WELCOME = "files/art/onb_welcome.png"
+    /** One icon per question topic, for the I Ching page's topic cards. */
+    fun category(category: com.iching.ai.domain.model.QuestionCategory): String? =
+        if (category.pickable) "files/art/cat_${category.wire}.png" else null
 }
 
 /** Illustrations already read this run: a bitmap when the file ships, null when it does not. */
@@ -191,4 +205,10 @@ fun FloatingArt(
             content = content,
         )
     }
+}
+
+/** The sage's face in a cream disc, at the head of his guidance. Shows nothing until the art is read. */
+@Composable
+fun SageAvatar(modifier: Modifier = Modifier, size: Dp = 40.dp) {
+    Illustration(ArtPaths.SAGE_AVATAR, contentDescription = null, modifier = modifier.size(size)) {}
 }

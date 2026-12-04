@@ -1,5 +1,6 @@
 package com.iching.ai.feature.siamsi
 
+import com.iching.ai.ui.components.SageAvatar
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -337,6 +338,8 @@ private fun InterpretationCard(ui: InterpretUi, animate: Boolean, onReport: ((St
     }
     ZenCard(accentTop = true) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            SageAvatar()
+            Spacer(Modifier.width(10.dp))
             SectionLabel(strings.hermitInterpretation, color = ZenColors.CinnabarRed, modifier = Modifier.weight(1f))
             AiTag()
         }

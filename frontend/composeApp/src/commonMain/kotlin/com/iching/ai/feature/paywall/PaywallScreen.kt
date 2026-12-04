@@ -1,5 +1,19 @@
 package com.iching.ai.feature.paywall
 
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.AnimatedVisibility
+import com.iching.ai.ui.components.FloatingArt
+import com.iching.ai.ui.components.Illustration
+import com.iching.ai.ui.components.ArtPaths
 import com.iching.ai.ui.theme.ZenSpacing
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -77,8 +91,12 @@ fun PaywallScreen(viewModel: PaywallViewModel, onClose: () -> Unit) {
                     .padding(horizontal = ZenSpacing.screen),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                CinnabarSeal(text = "道", size = 56.dp)
-                Spacer(Modifier.height(14.dp))
+                FloatingArt(Modifier.size(156.dp), shadow = false) {
+                    Illustration(ArtPaths.PAYWALL_HERO, contentDescription = null, modifier = Modifier.fillMaxSize()) {
+                        CinnabarSeal(text = "道", size = 56.dp)
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
                 Text(paywall.title, style = MaterialTheme.typography.headlineMedium, color = ZenColors.InkBlack)
                 Text(
                     paywall.tagline,
@@ -190,6 +208,37 @@ fun PaywallScreen(viewModel: PaywallViewModel, onClose: () -> Unit) {
                     }
                 }
                 Spacer(Modifier.height(24.dp))
+            }
+        }
+        PurchaseDone(visible = state.purchased, message = state.message)
+    }
+}
+
+/** Shown over the plans for the moment between a purchase and the page closing: the sage cheers. */
+@Composable
+private fun PurchaseDone(visible: Boolean, message: String?) {
+    AnimatedVisibility(visible, enter = fadeIn(tween(220)), exit = fadeOut(tween(160))) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .background(ZenColors.Card.copy(alpha = 0.97f))
+                .pointerInput(Unit) { detectTapGestures { } }
+                .padding(32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            val scale = remember { Animatable(0.7f) }
+            LaunchedEffect(Unit) { scale.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessLow)) }
+            Illustration(
+                ArtPaths.SAGE_CHEER,
+                contentDescription = null,
+                modifier = Modifier.size(200.dp).graphicsLayer { scaleX = scale.value; scaleY = scale.value },
+            ) {
+                CinnabarSeal(text = "道", size = 64.dp)
+            }
+            if (message != null) {
+                Spacer(Modifier.height(16.dp))
+                Text(message, style = MaterialTheme.typography.titleMedium, color = ZenColors.InkBlack, textAlign = TextAlign.Center)
             }
         }
     }

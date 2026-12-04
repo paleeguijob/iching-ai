@@ -1,5 +1,6 @@
 package com.iching.ai.feature.reading
 
+import com.iching.ai.ui.components.SageAvatar
 import com.iching.ai.ui.theme.ZenSpacing
 import com.iching.ai.ui.components.TermLabel
 import com.iching.ai.ui.components.ZenCard
@@ -189,6 +190,10 @@ fun OracleSheet(
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 18.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            if (header.showAiBadge) {
+                SageAvatar()
+                Spacer(Modifier.width(10.dp))
+            }
             SectionLabel(header.label, color = ZenColors.CinnabarRed, modifier = Modifier.weight(1f))
             if (header.showAiBadge) {
                 Text(
