@@ -55,7 +55,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -320,7 +319,7 @@ private fun DrawStep(
 private fun QuestionLine(question: String) {
     Text(
         if (question.isBlank()) LocalStrings.current.siamsi.prayInHeart else "“$question”",
-        style = MaterialTheme.typography.bodyMedium.copy(fontStyle = FontStyle.Italic),
+        style = MaterialTheme.typography.bodyMedium,
         color = ZenColors.InkSoft,
         textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth().padding(top = ZenSpacing.lg, start = ZenSpacing.sm, end = ZenSpacing.sm),
@@ -440,7 +439,7 @@ private fun PuaStep(
     DrawStep(progress = 0.9f, button = button, onButton = onButton, notice = notice) {
         Text(
             strings.tossPrompt,
-            style = MaterialTheme.typography.bodyMedium.copy(fontStyle = FontStyle.Italic),
+            style = MaterialTheme.typography.bodyMedium,
             color = ZenColors.InkSoft,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = ZenSpacing.lg),

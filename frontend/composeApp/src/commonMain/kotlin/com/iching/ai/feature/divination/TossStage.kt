@@ -27,7 +27,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.iching.ai.domain.model.CoinToss
@@ -74,7 +73,7 @@ internal fun TossStage(
             Spacer(Modifier.height(ZenSpacing.md))
             Text(
                 prompt,
-                style = MaterialTheme.typography.titleMedium.copy(fontStyle = FontStyle.Italic),
+                style = MaterialTheme.typography.titleMedium,
                 color = ZenColors.CinnabarRed,
                 textAlign = TextAlign.Center,
                 maxLines = 3,
@@ -106,7 +105,7 @@ internal fun TossStage(
             Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
                 val last = tosses.lastOrNull()
                 if (awaitingCast) {
-                    Text(strings.settling, style = MaterialTheme.typography.bodyMedium.copy(fontStyle = FontStyle.Italic), color = ZenColors.InkSoft)
+                    Text(strings.settling, style = MaterialTheme.typography.bodyMedium, color = ZenColors.InkSoft)
                 } else if (!isTossing && last != null) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(

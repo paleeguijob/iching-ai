@@ -47,7 +47,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.iching.ai.domain.model.AccountStatus
@@ -198,7 +197,7 @@ private fun FollowUpThread(state: DivinationUiState, onSend: (String) -> Unit) {
         state.followUps.forEach { turn ->
             Text(
                 "“${turn.question}”",
-                style = MaterialTheme.typography.bodyMedium.copy(fontStyle = FontStyle.Italic),
+                style = MaterialTheme.typography.bodyMedium,
                 color = ZenColors.InkSoft,
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.End,

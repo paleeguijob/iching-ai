@@ -41,7 +41,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -148,7 +147,7 @@ private fun Message(text: String, retry: (() -> Unit)? = null) {
         }
         Text(
             text,
-            style = MaterialTheme.typography.bodyMedium.copy(fontStyle = if (retry == null) FontStyle.Italic else FontStyle.Normal),
+            style = MaterialTheme.typography.bodyMedium,
             color = ZenColors.InkSoft,
             textAlign = TextAlign.Center,
         )

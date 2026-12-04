@@ -1,5 +1,7 @@
 package com.iching.ai.feature.journal
 
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.shape.CircleShape
 import com.iching.ai.ui.components.WarmTopBar
 import com.iching.ai.ui.components.WarmTabHeader
 import com.iching.ai.ui.components.warmColors
@@ -81,7 +83,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -425,24 +426,23 @@ private fun JournalRow(entry: JournalEntry, onClick: () -> Unit, onAction: (Jour
         Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = ZenSpacing.screen, vertical = 12.dp),
+            .padding(horizontal = ZenSpacing.screen, vertical = 14.dp),
     ) {
         RowArt(entry)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                // The tab and the art tile already say I Ching or Siam Si, so the line holds only when.
                 Text(
-                    "${formatShortDate(reading.createdAtMillis, lang)} · ${formatTime(reading.createdAtMillis, lang).substringBefore(" ")} · " +
-                        (if (slip != null) strings.filterSiamsi else strings.filterIching),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = ZenColors.InkFaint,
+                    "${formatShortDate(reading.createdAtMillis, lang)} · ${formatTime(reading.createdAtMillis, lang).substringBefore(" ")}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ZenColors.InkSoft,
                     modifier = Modifier.weight(1f),
                 )
                 reading.category?.takeIf { it.pickable }?.let {
-                    Text(common.category(it), style = MaterialTheme.typography.labelSmall, color = ZenColors.InkSoft)
+                    Text(common.category(it), style = MaterialTheme.typography.bodySmall, color = ZenColors.InkSoft)
                 }
             }
-            Spacer(Modifier.height(2.dp))
             val drawn = if (slip != null) {
                 strings.slipTitle(slip.set?.name ?: slip.pick.setId, slip.pick.number)
             } else {
@@ -460,20 +460,19 @@ private fun JournalRow(entry: JournalEntry, onClick: () -> Unit, onAction: (Jour
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(
-                if (silent) strings.prayedInHeart else drawn,
-                style = if (silent) MaterialTheme.typography.bodySmall.copy(fontStyle = FontStyle.Italic) else MaterialTheme.typography.bodySmall,
-                color = ZenColors.InkSoft,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(Modifier.height(4.dp))
+            // A silent prayer's title is already what was drawn; saying "prayed in silence" on every such row is noise.
+            if (!silent) {
+                Text(drawn, style = MaterialTheme.typography.bodySmall, color = ZenColors.InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Spacer(Modifier.height(6.dp))
             // The status and the pill share the last line, as the price and "order again" do in a receipt list.
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val (status, color) = statusLine(entry, strings, common)
+                Box(Modifier.size(6.dp).clip(CircleShape).background(color))
+                Spacer(Modifier.width(7.dp))
                 Text(
                     status + (reading.outcome?.let { " · ✓ ${outcomeLabel(it, strings)}" } ?: ""),
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
                     color = color,
                     modifier = Modifier.weight(1f),
                 )
