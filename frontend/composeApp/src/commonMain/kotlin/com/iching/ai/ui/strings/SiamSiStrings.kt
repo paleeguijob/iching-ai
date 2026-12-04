@@ -184,7 +184,7 @@ object EnSiamSiStrings : SiamSiStrings {
 
     override val setSheetTitle = "Choose a slip book"
     override val setSheetSubtitle = "Verses from the original book · translated by the I Ching AI team"
-    override fun setSource(source: String, count: Int) = "$source · $count slips"
+    override fun setSource(source: String, count: Int) = "$source · $count ${if (count == 1) "slip" else "slips"}"
 
     override val titleSiamsi = "Siam Si"
     override val titleSlip = "Siam Si slip"
@@ -248,7 +248,7 @@ object EnSiamSiStrings : SiamSiStrings {
 
     override val offlineInterpret = "An internet connection is needed to interpret the slip."
     override fun limitRateLimited(retryAfterSeconds: Int?) =
-        "Please take a breath${retryAfterSeconds?.let { " ($it seconds)" } ?: ""} and then ask the hermit to interpret again."
+        "Please take a breath${retryAfterSeconds?.let { " ($it ${if (it == 1) "second" else "seconds"})" } ?: ""} and then ask the hermit to interpret again."
     override val limitAiDisabled = "The hermit is away for now. You can still read the slip above. Please come back later."
     override val limitDone = "Today's hermit interpretations are used up. You can always read the slip above."
     override val failNetwork = "The connection dropped. Tap Interpret to try again. It will not use another reading."

@@ -39,7 +39,7 @@ object ScriptureReadingComposer {
 
     private fun composeEn(cast: CastResult): String = buildString {
         val primary = cast.primary
-        appendLine("The Yijing opens hexagram ${primary.id}, \"${primary.nameEn}\" (${primary.nameCn})${primary.headerEn()}")
+        appendLine("The I Ching opens hexagram ${primary.id}, \"${primary.nameEn}\" (${primary.nameCn})${primary.headerEn()}")
         appendLine()
         appendLine(primary.judgment)
         appendLine()
