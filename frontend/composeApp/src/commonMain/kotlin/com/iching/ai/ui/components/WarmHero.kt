@@ -1,5 +1,14 @@
 package com.iching.ai.ui.components
 
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -55,7 +64,28 @@ fun warmColors(): WarmColors {
 }
 
 /** The rounded top edge of the sheet. */
-val WarmSheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+private val WarmSheetCorner = 28.dp
+val WarmSheetShape = RoundedCornerShape(topStart = WarmSheetCorner, topEnd = WarmSheetCorner)
+
+/** Where a scrolling sheet's top edge sits in its column's content; [sheetBackdrop] reads it. */
+class SheetEdge {
+    internal var topInContent by mutableFloatStateOf(Float.NaN)
+}
+
+/** Put on the sheet: records its top edge for [sheetBackdrop]. */
+fun Modifier.sheetEdge(edge: SheetEdge): Modifier = onGloballyPositioned { edge.topInContent = it.positionInParent().y }
+
+/**
+ * Paints [color] from just under the sheet's rounded top edge down to the bottom of the box, moving with
+ * [scroll], so a short page or an overscroll never shows the field below the sheet, and nothing above the
+ * sheet (a see-through card) ever sits half on the field and half on the sheet colour.
+ */
+fun Modifier.sheetBackdrop(edge: SheetEdge, scroll: ScrollState, color: Color): Modifier = drawBehind {
+    val top = edge.topInContent
+    if (top.isNaN()) return@drawBehind
+    val y = (top - scroll.value + WarmSheetCorner.toPx()).coerceAtLeast(0f)
+    if (y < size.height) drawRect(color, topLeft = Offset(0f, y), size = Size(size.width, size.height - y))
+}
 
 /** A 48dp round button sitting on the warm field: a frosted disc of card colour under the icon. */
 @Composable
