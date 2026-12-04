@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
@@ -68,6 +69,10 @@ import com.iching.ai.ui.components.AncientCoin
 import com.iching.ai.ui.components.HexagramFigure
 import com.iching.ai.ui.components.PaperBackground
 import com.iching.ai.ui.components.ZenPrimaryButton
+import com.iching.ai.ui.components.WarmSheetShape
+import com.iching.ai.ui.components.WarmTopBar
+import com.iching.ai.ui.components.warmColors
+import com.iching.ai.ui.theme.ZenSpacing
 import com.iching.ai.ui.components.ZenSecondaryButton
 import com.iching.ai.ui.theme.ZenColors
 import kotlinx.coroutines.delay
@@ -130,23 +135,18 @@ fun DivinationScreen(
         }
     }
 
-    PaperBackground(showMountains = state.phase == DivinationPhase.CASTING) {
+    Box(Modifier.fillMaxSize().background(warmColors().field)) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = requestBack) {
-                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = LocalStrings.current.common.back, tint = ZenColors.InkBlack)
-                }
-                Text(
-                    when (state.phase) {
-                        DivinationPhase.CASTING -> LocalStrings.current.divination.titleCasting
-                        DivinationPhase.REVEAL -> LocalStrings.current.divination.titleReveal
-                        DivinationPhase.SAFETY -> LocalStrings.current.divination.titleSafety
-                        else -> LocalStrings.current.divination.titleReading
-                    },
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = ZenColors.InkBlack,
-                )
-            }
+            WarmTopBar(
+                title = when (state.phase) {
+                    DivinationPhase.CASTING -> LocalStrings.current.divination.titleCasting
+                    DivinationPhase.REVEAL -> LocalStrings.current.divination.titleReveal
+                    DivinationPhase.SAFETY -> LocalStrings.current.divination.titleSafety
+                    else -> LocalStrings.current.divination.titleReading
+                },
+                onBack = requestBack,
+                modifier = Modifier.padding(horizontal = ZenSpacing.screen).padding(bottom = 8.dp),
+            )
             AnimatedContent(
                 targetState = state.phase,
                 contentKey = { phase -> if (phase == DivinationPhase.CASTING) 0 else if (phase == DivinationPhase.SAFETY) 1 else 2 },
@@ -230,15 +230,18 @@ private fun ReadingStage(
     var showReport by remember { mutableStateOf(false) }
     var sharing by remember { mutableStateOf(false) }
     val scroll = rememberScrollState()
+    val sheetColor = warmColors().sheet
+    Box(Modifier.fillMaxSize()) {
+    // Sheet colour under the lower half, so a short page or an overscroll never shows the field below the sheet.
+    Box(Modifier.fillMaxWidth().fillMaxHeight(0.5f).align(Alignment.BottomCenter).background(sheetColor))
     Column(
         Modifier
             .fillMaxSize()
             .imePadding()
-            .verticalScroll(scroll)
-            .navigationBarsPadding()
-            .padding(horizontal = 20.dp, vertical = 8.dp),
+            .verticalScroll(scroll),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        // On the warm field: the question, the hexagram and the book's own verdict on it.
         CastSummary(
             question = state.question,
             lines = cast.lines,
@@ -246,8 +249,22 @@ private fun ReadingStage(
             relating = cast.relating,
             createdAtMillis = null,
             onHexagramClick = onOpenHexagram,
+            modifier = Modifier.padding(horizontal = ZenSpacing.screen),
         )
+        Spacer(Modifier.height(12.dp))
+        JudgmentLine(cast.primary.judgment, Modifier.padding(horizontal = ZenSpacing.screen))
         Spacer(Modifier.height(24.dp))
+        // The sheet holds the hermit's words and everything after them; it reaches the bottom on a short page.
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(WarmSheetShape)
+                .background(sheetColor)
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp)
+                .padding(top = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
         if (state.phase != DivinationPhase.REVEAL && guides.reading) {
             LaunchedEffect(Unit) { guides.onReadingGuideShown() }
             HowToReadNote(hasRelating = cast.relating != null, onDismiss = guides::dismissReading)
@@ -285,7 +302,9 @@ private fun ReadingStage(
                     reported = state.reported,
                 )
                 Spacer(Modifier.height(12.dp))
+                ZenPrimaryButton(LocalStrings.current.divination.shareCard, onClick = { sharing = true }, modifier = Modifier.fillMaxWidth())
                 if (state.isAiReading) {
+                    Spacer(Modifier.height(8.dp))
                     ListenButton(
                         text = readingForSpeech(state.interpretation, LocalStrings.current.reading::sectionTitle),
                         premium = state.status.premium,
@@ -293,9 +312,7 @@ private fun ReadingStage(
                         log = viewModel::logEvent,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    Spacer(Modifier.height(8.dp))
                 }
-                ZenSecondaryButton(LocalStrings.current.divination.shareCard, onClick = { sharing = true }, modifier = Modifier.fillMaxWidth())
                 if (sharing) {
                     ShareCardSheet(
                         content = readingShareContent(
@@ -332,6 +349,8 @@ private fun ReadingStage(
                 color = ZenColors.InkSoft,
             )
         }
+        }
+    }
     }
     if (showReport) {
         ReportDialog(
@@ -355,6 +374,24 @@ private fun ReadingStage(
         if (state.phase == DivinationPhase.INTERPRETING && following && !scroll.isScrollInProgress && scroll.maxValue > 0) {
             scroll.animateScrollTo(scroll.maxValue)
         }
+    }
+}
+
+/** The book's verdict, lifted from the scripture to sit right under the hexagram it belongs to. */
+@Composable
+private fun JudgmentLine(judgment: String, modifier: Modifier = Modifier) {
+    if (judgment.isBlank()) return
+    Column(
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(ZenColors.current.card.copy(alpha = 0.6f))
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(LocalStrings.current.reading.judgment, style = MaterialTheme.typography.labelMedium, color = ZenColors.CinnabarRed)
+        Spacer(Modifier.height(2.dp))
+        Text(judgment, style = MaterialTheme.typography.bodyLarge, color = ZenColors.InkBlack, textAlign = TextAlign.Center)
     }
 }
 

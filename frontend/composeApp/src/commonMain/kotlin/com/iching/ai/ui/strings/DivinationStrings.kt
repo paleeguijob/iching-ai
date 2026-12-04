@@ -27,6 +27,8 @@ interface DivinationStrings {
     val tossNext: String
     val tossRest: String
     fun castProgress(cast: Int): String
+    /** Over the hexagram while it is cast. */
+    val castBuildsUp: String
     fun lineGloss(line: LineType): String
     fun lineLabel(line: LineType): String
 
@@ -104,7 +106,7 @@ object ThDivinationStrings : DivinationStrings {
     override val blankPrompt = "ตั้งจิตให้สงบ แล้วโยนเหรียญ"
     override val shareCard = "แชร์การ์ดคำทำนาย"
     override val savedNote = "บันทึกลงในบันทึกชะตาแล้ว"
-    override val backToCalm = "กลับสู่ความสงบ"
+    override val backToCalm = "กลับหน้าแรก"
     override val unrolling = "สูดลมหายใจลึก ๆ ... คัมภีร์กำลังเปิดออก"
     override val leaveTitle = "ยังทำนายไม่จบ ออกตอนนี้?"
     override val leaveSaved = "กวานี้บันทึกในบันทึกชะตาแล้ว ท่านกลับมารับคำชี้แนะจากนักพรตต่อได้ที่บันทึกชะตา โดยไม่เสียสิทธิ์ซ้ำ"
@@ -118,6 +120,7 @@ object ThDivinationStrings : DivinationStrings {
     override val tossNext = "โยนครั้งต่อไป"
     override val tossRest = "โยนต่อเนื่องจนครบ"
     override fun castProgress(cast: Int) = "${formatNumber(cast, lang)} / ๖"
+    override val castBuildsUp = "กวาของท่าน ต่อขึ้นจากล่างทีละเส้น"
     override fun lineGloss(line: LineType) = when (line) {
         LineType.YOUNG_YANG -> "เส้นเต็ม เป็นเส้นนิ่ง ไม่เปลี่ยน"
         LineType.YOUNG_YIN -> "เส้นขาด เป็นเส้นนิ่ง ไม่เปลี่ยน"
@@ -209,7 +212,7 @@ object EnDivinationStrings : DivinationStrings {
     override val blankPrompt = "Settle your mind, then toss the coins"
     override val shareCard = "Share reading card"
     override val savedNote = "Saved to your journal"
-    override val backToCalm = "Return to calm"
+    override val backToCalm = "Back to home"
     override val unrolling = "Take a deep breath... the book is opening"
     override val leaveTitle = "The reading is not finished. Leave now?"
     override val leaveSaved = "This hexagram is saved in your journal. You can return there for the hermit's guidance without using another reading."
@@ -223,6 +226,7 @@ object EnDivinationStrings : DivinationStrings {
     override val tossNext = "Next toss"
     override val tossRest = "Toss the rest"
     override fun castProgress(cast: Int) = "$cast / 6"
+    override val castBuildsUp = "Your hexagram, built from the bottom up"
     override fun lineGloss(line: LineType) = when (line) {
         LineType.YOUNG_YANG -> "A solid line. Steady, it does not change"
         LineType.YOUNG_YIN -> "A broken line. Steady, it does not change"

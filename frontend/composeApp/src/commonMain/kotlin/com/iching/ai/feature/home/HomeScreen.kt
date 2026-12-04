@@ -28,6 +28,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.ui.text.style.TextOverflow
+import com.iching.ai.domain.model.Hexagram
+import com.iching.ai.ui.components.HexagramFigure
+import com.iching.ai.domain.model.AppLanguage
+import com.iching.ai.ui.strings.LocalAppLanguage
+import com.iching.ai.ui.strings.formatNumber
+import com.iching.ai.ui.strings.meaning
+import com.iching.ai.ui.strings.shortName
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -88,6 +97,7 @@ fun HomeScreen(
     onOpenIChing: () -> Unit,
     onOpenSiamSi: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenDaily: () -> Unit,
     onOpenLink: (PosterLink) -> Unit,
 ) {
     val strings = LocalStrings.current.home
@@ -119,6 +129,7 @@ fun HomeScreen(
     }
 
     val (heroField, sheet) = warmColors()
+    val daily by viewModel.dailyHexagram.collectAsStateWithLifecycle()
 
     Box(Modifier.fillMaxSize().background(sheet)) {
         Column(
@@ -147,9 +158,16 @@ fun HomeScreen(
                         color = ZenColors.CinnabarRed,
                         modifier = Modifier.weight(1f).semantics { heading() },
                     )
-                    FloatingArt(Modifier.size(172.dp), amplitude = 5.dp, periodMillis = 4200) {
-                        Illustration(path = ArtPaths.HERO, contentDescription = null, modifier = Modifier.fillMaxSize()) {
-                            HeroFallback()
+                    // The sage speaks today's hexagram: a cloud of speech above his head, its two puffs trailing down to him.
+                    Column(Modifier.width(172.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        daily?.let { hexagram ->
+                            DailyBubble(hexagram, onClick = onOpenDaily)
+                            SpeechPuffs()
+                        }
+                        FloatingArt(Modifier.size(172.dp), amplitude = 5.dp, periodMillis = 4200) {
+                            Illustration(path = ArtPaths.HERO, contentDescription = null, modifier = Modifier.fillMaxSize()) {
+                                HeroFallback()
+                            }
                         }
                     }
                 }
@@ -198,6 +216,78 @@ fun HomeScreen(
                 }
             }
         }
+    }
+}
+
+/**
+ * Today's hexagram as the sage's speech: a small 3D figure, "today's hexagram", its name, and a tap-to-read cue.
+ * The whole cloud is one button that opens the daily page.
+ */
+@Composable
+private fun DailyBubble(hexagram: Hexagram, onClick: () -> Unit) {
+    val strings = LocalStrings.current.home
+    val lang = LocalAppLanguage.current
+    val palette = ZenColors.current
+    val name = dailyBubbleName(hexagram, lang)
+    val shape = RoundedCornerShape(22.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .shadow(8.dp, shape, ambientColor = palette.cardShadow, spotColor = palette.cardShadow)
+            .clip(shape)
+            .background(palette.card)
+            .clickable(role = Role.Button, onClick = onClick)
+            .clearAndSetSemantics {
+                contentDescription = strings.dailyBubbleDescription(name)
+                role = Role.Button
+            }
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        HexagramFigure(hexagram.pattern, lineWidth = 24.dp, lineHeight = 4.dp, gap = 3.dp, color = null)
+        Spacer(Modifier.width(8.dp))
+        Column(Modifier.weight(1f)) {
+            Text(strings.dailyBubbleLabel, style = MaterialTheme.typography.labelSmall, color = ZenColors.CinnabarRed, maxLines = 1)
+            Text(
+                name,
+                style = MaterialTheme.typography.titleSmall,
+                color = ZenColors.InkBlack,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(strings.dailyBubbleCta, style = MaterialTheme.typography.labelSmall, color = ZenColors.BambooDeep, maxLines = 1)
+                Icon(
+                    Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = ZenColors.BambooDeep,
+                    modifier = Modifier.size(14.dp),
+                )
+            }
+        }
+    }
+}
+
+/** Two small puffs from the cloud down to the sage, so the bubble reads as his words. */
+@Composable
+private fun SpeechPuffs() {
+    val card = ZenColors.current.card
+    Box(Modifier.fillMaxWidth().height(22.dp).clearAndSetSemantics { }) {
+        Box(Modifier.align(Alignment.TopCenter).offset(x = 6.dp, y = 3.dp).size(10.dp).clip(CircleShape).background(card))
+        Box(Modifier.align(Alignment.TopCenter).offset(x = 0.dp, y = 15.dp).size(6.dp).clip(CircleShape).background(card))
+    }
+}
+
+/** TH "๑๑ ไท่ · สันติ" (the first of the meanings), EN "11 · Peace". */
+private fun dailyBubbleName(hexagram: Hexagram, lang: AppLanguage): String {
+    val number = formatNumber(hexagram.id, lang)
+    val meaning = hexagram.meaning(lang).substringBefore(',').trim()
+    return when {
+        lang == AppLanguage.EN -> "$number · ${hexagram.shortName(lang)}"
+        // A long meaning would be cut off in the small cloud; the name alone reads better than half a word.
+        meaning.isEmpty() || meaning.length > 8 -> "$number ${hexagram.shortName(lang)}"
+        else -> "$number ${hexagram.shortName(lang)} · $meaning"
     }
 }
 

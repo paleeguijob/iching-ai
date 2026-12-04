@@ -36,7 +36,7 @@ import com.iching.ai.ui.theme.ZenColors
  * of a tree per line, which is what keeps lists of them cheap to scroll.
  * Lines are the 3D renders from [ArtPaths] (HEX_*) where they ship, else small bronze bars drawn here;
  * changing lines use the brass renders in place of the cinnabar ring. Pass [color] for the flat ink look
- * (the share card does), which never uses the renders.
+ * (the share card and small list rows do), which never uses the renders.
  */
 @Composable
 fun HexagramFigure(
@@ -47,8 +47,9 @@ fun HexagramFigure(
     lineWidth: Dp = 96.dp,
     lineHeight: Dp = 12.dp,
     gap: Dp = 8.dp,
-    // Flat ink by default; pass null to use the 3D renders / bronze bars instead.
-    color: Color? = ZenColors.InkBlack,
+    // The 3D renders by default, so every screen shares one world; pass an ink colour for the flat look
+    // (small list rows and the share card).
+    color: Color? = null,
     showChangeMarks: Boolean = true,
     animateReveal: Boolean = false,
 ) {

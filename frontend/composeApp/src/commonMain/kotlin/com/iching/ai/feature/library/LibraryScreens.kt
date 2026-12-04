@@ -168,7 +168,7 @@ private fun HexagramRow(hexagram: Hexagram, first: Boolean, last: Boolean, onCli
                 color = ZenColors.CinnabarRed,
                 modifier = Modifier.width(24.dp),
             )
-            HexagramFigure(hexagram.pattern, lineWidth = 30.dp, lineHeight = 4.dp, gap = 3.dp)
+            HexagramFigure(hexagram.pattern, lineWidth = 30.dp, lineHeight = 4.dp, gap = 3.dp, color = ZenColors.InkBlack)
             Spacer(Modifier.width(ZenSpacing.md))
             Column(Modifier.weight(1f)) {
                 Text(hexagram.displayName(lang), style = MaterialTheme.typography.titleSmall, color = ZenColors.InkBlack)
@@ -210,7 +210,7 @@ fun HexagramDetailScreen(viewModel: HexagramDetailViewModel, onBack: () -> Unit)
                 Text(library.hexagramNumber(h.id), style = MaterialTheme.typography.labelLarge, color = ZenColors.CinnabarRed)
                 Spacer(Modifier.height(16.dp))
                 Box(contentAlignment = Alignment.TopEnd) {
-                    HexagramFigure(h.pattern, lineWidth = 132.dp, lineHeight = 15.dp, gap = 11.dp, modifier = Modifier.padding(12.dp))
+                    HexagramFigure(h.pattern, lineWidth = 132.dp, lineHeight = 15.dp, gap = 14.dp, modifier = Modifier.padding(12.dp))
                 }
                 Spacer(Modifier.height(16.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {

@@ -259,6 +259,7 @@ private fun TimelineItem(entry: JournalEntry, first: Boolean, last: Boolean, onC
                     lineWidth = 34.dp,
                     lineHeight = 5.dp,
                     gap = 3.dp,
+                    color = ZenColors.InkBlack,
                 )
             } else {
                 SiamSiStickIcon()
