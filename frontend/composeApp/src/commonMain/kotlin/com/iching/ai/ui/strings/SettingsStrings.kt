@@ -101,7 +101,7 @@ interface SettingsStrings {
 object ThSettingsStrings : SettingsStrings {
     private val lang = AppLanguage.TH
 
-    override val pageMain = "ตั้งค่า"
+    override val pageMain = "อื่นๆ"
     override val pageAccount = "การซื้อและข้อมูลบัญชี"
     override val pageFeedback = "ความเห็นและแชร์แอป"
     override val pageAbout = "เกี่ยวกับแอป"
@@ -199,7 +199,7 @@ object ThSettingsStrings : SettingsStrings {
 object EnSettingsStrings : SettingsStrings {
     private val lang = AppLanguage.EN
 
-    override val pageMain = "Settings"
+    override val pageMain = "More"
     override val pageAccount = "Purchases and account data"
     override val pageFeedback = "Feedback and sharing"
     override val pageAbout = "About the app"

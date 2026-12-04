@@ -133,9 +133,10 @@ import kotlin.reflect.KClass
 private data class TopLevelTab(val route: Any, val routeClass: KClass<*>, val label: (HomeStrings) -> String, val glyph: TabGlyph)
 
 private val TABS = listOf(
-    TopLevelTab(HomeRoute, HomeRoute::class, { it.tabAsk }, TabGlyph.PAVILION),
-    TopLevelTab(LibraryRoute, LibraryRoute::class, { it.tabLibrary }, TabGlyph.SCROLL),
-    TopLevelTab(JournalRoute, JournalRoute::class, { it.tabJournal }, TabGlyph.BRUSH),
+    TopLevelTab(HomeRoute, HomeRoute::class, { it.tabAsk }, TabGlyph.HOME),
+    TopLevelTab(LibraryRoute, LibraryRoute::class, { it.tabLibrary }, TabGlyph.BOOK),
+    TopLevelTab(JournalRoute, JournalRoute::class, { it.tabJournal }, TabGlyph.NOTEBOOK),
+    TopLevelTab(SettingsRoute, SettingsRoute::class, { it.tabMore }, TabGlyph.MORE),
 )
 
 @Composable
@@ -268,7 +269,6 @@ private fun MainNavigation() {
                         siamsi = koinViewModel(),
                         onOpenIChing = { nav.navigate(IChingRoute()) { launchSingleTop = true } },
                         onOpenSiamSi = { nav.navigate(SiamSiPickRoute()) { launchSingleTop = true } },
-                        onOpenSettings = { nav.navigate(SettingsRoute) },
                         onOpenDaily = { nav.navigate(DailyRoute) { launchSingleTop = true } },
                         onOpenYear = { nav.navigate(YearRoute) { launchSingleTop = true } },
                         onOpenLink = ::openLink,
@@ -425,10 +425,10 @@ private fun MainNavigation() {
                         },
                     )
                 }
-                screen<SettingsRoute> { entry ->
+                screen<SettingsRoute> {
                     SettingsScreen(
                         viewModel = koinViewModel(),
-                        onBack = { nav.popFrom(entry) },
+                        onAccountDeleted = { openTab(TABS.first()) },
                         onOpenPaywall = { nav.navigate(PaywallRoute) },
                         onOpenYear = { nav.navigate(YearRoute) },
                         onOpenGuide = { nav.navigate(GuideRoute) },

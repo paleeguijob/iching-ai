@@ -23,7 +23,7 @@ interface HomeStrings {
     /** Short line under the method's name on its Home card; the full body stays for screen readers. */
     val ichingCardTagline: String
     val siamsiCardTagline: String
-    val settings: String
+    val tabMore: String
     val askPlaceholder: String
     val yearPlaceholder: String
     val askYearTitle: String
@@ -84,7 +84,7 @@ object ThHomeStrings : HomeStrings {
     override val siamsiCardBody = "เลือกตำรา อธิษฐาน เขย่ากระบอก รับใบเซียมซีพร้อมคำแปล"
     override val ichingCardTagline = "โยนเหรียญ ๖ ครั้ง\nฟังคำชี้แนะจากนักพรต"
     override val siamsiCardTagline = "เขย่ากระบอกเซียมซี\nรับใบพร้อมคำแปล"
-    override val settings = "ตั้งค่า"
+    override val tabMore = "อื่นๆ"
     override val askPlaceholder = "พิมพ์คำถาม หรือเว้นว่างไว้อธิษฐานในใจ"
     override val yearPlaceholder = "พิมพ์สิ่งที่ค้างคาใจ หรือเว้นว่างไว้เพื่ออธิษฐานในใจ..."
     override val askYearTitle = "ถามนักพรตเรื่องปีนี้"
@@ -146,7 +146,7 @@ object EnHomeStrings : HomeStrings {
     override val siamsiCardBody = "Choose a set, pray, shake the cylinder and receive a slip with its meaning"
     override val ichingCardTagline = "Toss the coins six times,\nhear the hermit's guidance"
     override val siamsiCardTagline = "Shake the cylinder,\ndraw a slip and its meaning"
-    override val settings = "Settings"
+    override val tabMore = "More"
     override val askPlaceholder = "Type a question, or ask in silence"
     override val yearPlaceholder = "Type what is on your mind, or leave it blank and ask silently..."
     override val askYearTitle = "Ask the hermit about this year"
