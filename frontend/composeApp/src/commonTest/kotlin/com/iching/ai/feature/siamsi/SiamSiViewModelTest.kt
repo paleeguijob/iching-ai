@@ -137,6 +137,7 @@ class SiamSiViewModelTest {
             session = session,
             journal = journal,
             settings = settings,
+            gate = SiamSiDrawGate(settings, ads, session.status, log = { _, _ -> }, today = { today }),
             random = ScriptedRandom(*random),
             today = { today },
             languageHolder = thaiLanguageHolder(),
