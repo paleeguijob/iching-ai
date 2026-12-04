@@ -1,6 +1,8 @@
 package com.iching.ai.feature.library
 
 import com.iching.ai.ui.components.WarmTopBar
+import com.iching.ai.ui.components.WarmTabHeader
+import com.iching.ai.ui.components.warmColors
 import com.iching.ai.ui.components.ZenCardRow
 import com.iching.ai.ui.theme.tabContentBottomPadding
 import com.iching.ai.ui.theme.LocalTabBarHeight
@@ -84,16 +86,14 @@ fun LibraryScreen(viewModel: LibraryViewModel, onOpenHexagram: (Int) -> Unit) {
     val strings = LocalStrings.current
     val library = strings.library
     val bottom = tabContentBottomPadding(LocalTabBarHeight.current)
-    PaperBackground(showMountains = false) {
+    Box(Modifier.fillMaxSize().background(warmColors().sheet)) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize().statusBarsPadding().imePadding(),
-            contentPadding = PaddingValues(start = ZenSpacing.screen, end = ZenSpacing.screen, top = ZenSpacing.md, bottom = bottom),
+            modifier = Modifier.fillMaxSize().imePadding(),
+            contentPadding = PaddingValues(start = ZenSpacing.screen, end = ZenSpacing.screen, bottom = bottom),
         ) {
             item(contentType = "header") {
                 Column {
-                    Text(library.title, style = MaterialTheme.typography.displaySmall, color = ZenColors.InkBlack)
-                    Text(library.subtitle, style = MaterialTheme.typography.bodyMedium, color = ZenColors.InkSoft)
-                    Spacer(Modifier.height(ZenSpacing.lg))
+                    WarmTabHeader(library.title, library.subtitle)
                     TextField(
                         value = state.query,
                         onValueChange = viewModel::onQueryChange,

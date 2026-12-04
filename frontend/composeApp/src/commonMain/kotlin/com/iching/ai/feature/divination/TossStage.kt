@@ -10,6 +10,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -121,7 +122,7 @@ internal fun TossStage(
             Spacer(Modifier.height(16.dp))
         }
         // The sheet: the hexagram building up, then the toss buttons.
-        Column(
+        BoxWithConstraints(
             Modifier
                 .fillMaxWidth()
                 .weight(1f)
@@ -130,8 +131,11 @@ internal fun TossStage(
                 .navigationBarsPadding()
                 .padding(horizontal = ZenSpacing.screen)
                 .padding(top = 20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+        // Tall phones get a bigger hexagram, so the sheet is not left half empty under it.
+        val roomy = maxHeight > 470.dp
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Spacer(Modifier.weight(0.6f))
             Column(
                 Modifier
                     .fillMaxWidth()
@@ -147,10 +151,10 @@ internal fun TossStage(
                     lines = tosses.map { it.line } + List(6 - tosses.size) { LineType.YOUNG_YANG },
                     revealed = tosses.size,
                     animateReveal = true,
-                    lineWidth = 150.dp,
-                    lineHeight = 13.dp,
+                    lineWidth = if (roomy) 184.dp else 150.dp,
+                    lineHeight = if (roomy) 16.dp else 13.dp,
                     // The 3D bars stand taller than the line itself; this keeps a clear gap between them.
-                    gap = 15.dp,
+                    gap = if (roomy) 18.dp else 15.dp,
                 )
             }
             Spacer(Modifier.weight(1f).heightIn(min = 16.dp))
@@ -164,6 +168,7 @@ internal fun TossStage(
                 ZenTextButton(strings.tossRest, onClick = onTossRemaining, enabled = canToss)
             }
             Spacer(Modifier.height(12.dp))
+        }
         }
     }
 }

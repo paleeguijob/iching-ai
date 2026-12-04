@@ -1,6 +1,8 @@
 package com.iching.ai.feature.journal
 
 import com.iching.ai.ui.components.WarmTopBar
+import com.iching.ai.ui.components.WarmTabHeader
+import com.iching.ai.ui.components.warmColors
 import com.iching.ai.navigation.SiamSiRoute
 import com.iching.ai.ui.components.ZenCardRow
 import com.iching.ai.ui.theme.tabContentBottomPadding
@@ -137,18 +139,12 @@ private fun Timeline(
     val bottom = tabContentBottomPadding(LocalTabBarHeight.current)
     val strings = LocalStrings.current.journal
     LazyColumn(
-        Modifier.fillMaxSize().statusBarsPadding(),
-        contentPadding = PaddingValues(start = ZenSpacing.screen, end = ZenSpacing.screen, top = ZenSpacing.md, bottom = bottom),
+        Modifier.fillMaxSize().background(warmColors().sheet),
+        contentPadding = PaddingValues(start = ZenSpacing.screen, end = ZenSpacing.screen, bottom = bottom),
     ) {
         item {
-            Text(strings.title, style = MaterialTheme.typography.displaySmall, color = ZenColors.InkBlack)
-            Text(
-                strings.subtitle(journalDays, entryCount),
-                style = MaterialTheme.typography.bodyMedium,
-                color = ZenColors.InkSoft,
-            )
+            WarmTabHeader(strings.title, strings.subtitle(journalDays, entryCount))
             if (hasSiamSi) {
-                Spacer(Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     JournalFilter.entries.forEach { f ->
                         val label = when (f) {
