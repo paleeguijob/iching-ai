@@ -1,5 +1,8 @@
 package com.iching.ai.feature.settings
 
+import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.WindowInsets
 import com.iching.ai.ui.strings.LocalAppLanguage
 import com.iching.ai.ui.strings.formatNumber
 import com.iching.ai.ui.components.ArtPaths
@@ -363,6 +366,10 @@ fun SettingsScreen(
                     }
                 }
             }
+        }
+        // The main page scrolls up under the status bar; keep a strip of the warm head there so the clock stays clear.
+        if (page == SettingsPage.MAIN) {
+            Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(warmColors().field))
         }
     }
 
