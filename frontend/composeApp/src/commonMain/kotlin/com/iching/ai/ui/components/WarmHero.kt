@@ -49,7 +49,7 @@ data class WarmColors(val field: Color, val sheet: Color)
 fun warmColors(): WarmColors {
     val p = ZenColors.current
     return WarmColors(
-        field = lerp(p.paperCream, p.cinnabarSoft, if (p.isDark) 0.32f else 0.3f),
+        field = lerp(p.paperCream, p.fieldTint, p.fieldMix),
         sheet = if (p.isDark) p.paperCream else p.paperShade,
     )
 }

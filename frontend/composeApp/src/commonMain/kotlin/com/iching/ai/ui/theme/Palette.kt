@@ -28,6 +28,9 @@ data class ZenPalette(
     val card: Color,
     val cardShadow: Color,
     val isDark: Boolean = false,
+    /** What the warm head of the main pages is washed with, and how strongly, over [paperCream]. */
+    val fieldTint: Color = cinnabarSoft,
+    val fieldMix: Float = 0.3f,
     /** Siam Si cylinder and sticks: lacquered wood and pale bamboo, readable on light and dark paper. */
     val wood: Color = Color(0xFFB88A57),
     val woodDeep: Color = Color(0xFF8A6238),
@@ -97,6 +100,9 @@ private val BambooPalette = ZenPalette(
     outlineVariant = Color(0xFFDBE3CE),
     card = Color(0xFFFBFDF7),
     cardShadow = Color(0x1226352B),
+    // Bamboo keeps a green head, so picking it reads as a change of theme and not just of paper.
+    fieldTint = Color(0xFF7A9A6A),
+    fieldMix = 0.28f,
 )
 
 private val CinnabarDawnPalette = ZenPalette(
@@ -148,6 +154,8 @@ private val InkNightPalette = ZenPalette(
     card = Color(0xFF222833),
     cardShadow = Color(0x59000000),
     isDark = true,
+    // A faint warmth over the night ink: at full strength it turned to a muddy brown against the slate.
+    fieldMix = 0.14f,
     wood = Color(0xFF9C7448),
     woodDeep = Color(0xFF6E4E2D),
     woodLight = Color(0xFFB88A57),
@@ -178,6 +186,7 @@ private val CinnabarGoldPalette = ZenPalette(
     card = Color(0xFF5E1813),
     cardShadow = Color(0x59000000),
     isDark = true,
+    fieldMix = 0.32f,
 )
 
 fun paletteFor(theme: AppTheme): ZenPalette = when (theme) {
