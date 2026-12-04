@@ -45,7 +45,7 @@ class NoThaiInEnglishTest {
     fun home() {
         val s = EnHomeStrings
         check("home", listOf(
-            s.tabAsk, s.tabLibrary, s.tabJournal, s.appName, s.modeIching, s.modeSiamsi, s.settings, s.askPlaceholder, s.yearPlaceholder, s.askYearTitle, s.ritualPrompt,
+            s.tabAsk, s.tabLibrary, s.tabJournal, s.appName, s.modeIching, s.modeSiamsi, s.tabMore, s.askPlaceholder, s.yearPlaceholder, s.askYearTitle, s.ritualPrompt,
             s.ritualCaption, s.startButton, s.startButtonDeciding, s.preCastBlankQuestion, s.preCastAdTitle,
             s.preCastAdBody, s.preCastWatchAd, s.preCastWithoutWords, s.preCastReady, s.siamsiPreCastWatchAd,
             s.siamsiPreCastWithoutWords, s.siamsiPreCastReady, s.preCastUpsellTitle, s.preCastUpsellBody,

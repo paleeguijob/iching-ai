@@ -1,5 +1,7 @@
 package com.iching.ai.feature.settings
 
+import com.iching.ai.ui.theme.LocalTabBarHeight
+import com.iching.ai.ui.theme.tabContentBottomPadding
 import com.iching.ai.ui.components.WarmTopBar
 import com.iching.ai.platform.rememberTextSharer
 import androidx.compose.animation.AnimatedContent
@@ -96,7 +98,8 @@ import kotlin.time.Clock
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
-    onBack: () -> Unit,
+    /** Where to go once the account is gone: Home, as this page is a tab with nothing to go back to. */
+    onAccountDeleted: () -> Unit,
     onOpenPaywall: () -> Unit,
     onOpenYear: () -> Unit,
     onOpenGuide: () -> Unit,
@@ -150,11 +153,21 @@ fun SettingsScreen(
     )
     PaperBackground(showMountains = false) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            WarmTopBar(
-                page.title(st),
-                onBack = { if (page == SettingsPage.MAIN) onBack() else page = SettingsPage.MAIN },
-                modifier = Modifier.padding(horizontal = ZenSpacing.screen).padding(bottom = 8.dp),
-            )
+            // The main page is a tab, so it has a title and no way back; its sub-pages step back to it.
+            if (page == SettingsPage.MAIN) {
+                Text(
+                    page.title(st),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = ZenColors.InkBlack,
+                    modifier = Modifier.padding(horizontal = ZenSpacing.screen).padding(top = 14.dp, bottom = 12.dp),
+                )
+            } else {
+                WarmTopBar(
+                    page.title(st),
+                    onBack = { page = SettingsPage.MAIN },
+                    modifier = Modifier.padding(horizontal = ZenSpacing.screen).padding(bottom = 8.dp),
+                )
+            }
             message?.let {
                 Text(
                     it,
@@ -182,9 +195,8 @@ fun SettingsScreen(
                     Modifier
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
-                        .navigationBarsPadding()
                         .padding(horizontal = ZenSpacing.screen)
-                        .padding(top = ZenSpacing.xs, bottom = 32.dp),
+                        .padding(top = ZenSpacing.xs, bottom = tabContentBottomPadding(LocalTabBarHeight.current)),
                     verticalArrangement = Arrangement.spacedBy(ZenSpacing.md),
                 ) {
                     when (shown) {
@@ -388,7 +400,7 @@ fun SettingsScreen(
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = false
-                    viewModel.deleteAccount(onDone = onBack)
+                    viewModel.deleteAccount(onDone = onAccountDeleted)
                 }) { Text(st.deleteConfirm, color = ZenColors.CinnabarRed) }
             },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(strings.common.cancel, color = ZenColors.InkSoft) } },

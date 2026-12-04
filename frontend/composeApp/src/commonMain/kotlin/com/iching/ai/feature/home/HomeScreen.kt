@@ -96,7 +96,6 @@ fun HomeScreen(
     siamsi: SiamSiHomeViewModel,
     onOpenIChing: () -> Unit,
     onOpenSiamSi: () -> Unit,
-    onOpenSettings: () -> Unit,
     onOpenDaily: () -> Unit,
     onOpenYear: () -> Unit,
     onOpenLink: (PosterLink) -> Unit,
@@ -147,11 +146,11 @@ fun HomeScreen(
                     .padding(horizontal = ZenSpacing.screen)
                     .padding(bottom = 28.dp + SheetOverlap),
             ) {
-                Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                // Settings live in the tab bar's "More"; the row keeps the height the gear gave it.
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
                     CinnabarSeal(text = "易", size = 28.dp, tilt = 0f)
                     Spacer(Modifier.width(10.dp))
                     Text(strings.appName, style = MaterialTheme.typography.titleMedium, color = ZenColors.InkBlack, maxLines = 1, modifier = Modifier.weight(1f))
-                    WarmCircleButton(Icons.Outlined.Settings, strings.settings, onOpenSettings)
                 }
                 Row(Modifier.fillMaxWidth().padding(top = ZenSpacing.lg), verticalAlignment = Alignment.CenterVertically) {
                     Text(

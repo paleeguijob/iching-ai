@@ -51,8 +51,8 @@ import com.iching.ai.ui.theme.ZenColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** The three tab marks, drawn in the app's own hand rather than taken from a stock icon set. */
-enum class TabGlyph { PAVILION, SCROLL, BRUSH }
+/** The tab marks: plain line shapes in one stroke weight, drawn here rather than taken from a stock icon set. */
+enum class TabGlyph { HOME, BOOK, NOTEBOOK, MORE }
 
 /** One tab of [InkTabBar]. */
 class InkTab(val glyph: TabGlyph, val label: String)
@@ -188,8 +188,8 @@ private fun InkTabItem(
 private fun DrawScope.drawGlyph(glyph: TabGlyph, color: Color, paper: Color, ink: Float) {
     val unit = size.minDimension / 24f
     scale(unit, pivot = Offset.Zero) {
-        val stroke = Stroke(width = 1.7f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-        val thin = Stroke(width = 1.4f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        val stroke = Stroke(width = 1.6f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        val thin = Stroke(width = 1.6f, cap = StrokeCap.Round, join = StrokeJoin.Round)
         val shapes = glyphShapes(glyph)
         // The outline goes down first, so the ink floods over its inner lines and the cut-outs stay clean.
         shapes.outline.forEach { drawPath(it, color, style = stroke) }
@@ -222,72 +222,41 @@ private val glyphCache = mutableMapOf<TabGlyph, GlyphShapes>()
 
 private fun glyphShapes(glyph: TabGlyph): GlyphShapes = glyphCache.getOrPut(glyph) {
     when (glyph) {
-        // A sala: an upswept roof on two pillars, with a door in the middle.
-        TabGlyph.PAVILION -> {
-            val roofCurve = Path().apply {
-                moveTo(2.5f, 10.5f)
-                cubicTo(6f, 9.6f, 9.2f, 7.2f, 12f, 4f)
-                cubicTo(14.8f, 7.2f, 18f, 9.6f, 21.5f, 10.5f)
+        // A house: a peaked roof over a plain body; filled, a door shows through.
+        TabGlyph.HOME -> {
+            val house = Path().apply {
+                moveTo(4.5f, 10.2f); lineTo(12f, 4.2f); lineTo(19.5f, 10.2f)
+                lineTo(19.5f, 19.5f); lineTo(4.5f, 19.5f); close()
             }
-            val frame = Path().apply {
-                moveTo(5f, 10.5f); lineTo(19f, 10.5f)
-                moveTo(7f, 10.5f); lineTo(7f, 19f)
-                moveTo(17f, 10.5f); lineTo(17f, 19f)
-                moveTo(7f, 13.5f); lineTo(17f, 13.5f)
-                moveTo(4f, 19.5f); lineTo(20f, 19.5f)
-            }
-            val solid = Path().apply {
-                moveTo(2.5f, 10.5f)
-                cubicTo(6f, 9.6f, 9.2f, 7.2f, 12f, 4f)
-                cubicTo(14.8f, 7.2f, 18f, 9.6f, 21.5f, 10.5f)
-                close()
-                addRoundRect(androidx.compose.ui.geometry.RoundRect(7f, 10f, 17f, 19.5f, CornerRadius(0.6f)))
-            }
-            val door = Path().apply {
-                moveTo(10.5f, 19f); lineTo(10.5f, 15.8f)
-                quadraticTo(12f, 14.6f, 13.5f, 15.8f); lineTo(13.5f, 19f)
-                moveTo(8.6f, 12f); lineTo(15.4f, 12f)
-            }
-            GlyphShapes(outline = listOf(roofCurve, frame), fill = listOf(solid), cutouts = listOf(door))
+            val door = Path().apply { moveTo(12f, 19f); lineTo(12f, 15f) }
+            GlyphShapes(outline = listOf(house), fill = listOf(house), cutouts = listOf(door))
         }
-        // Bamboo slips (竹簡) bound with two cords, the last slip rolled.
-        TabGlyph.SCROLL -> {
-            val slips = Path().apply {
-                for (x in listOf(5.5f, 9f, 12.5f, 16f)) { moveTo(x, 5f); lineTo(x, 19f) }
-                moveTo(4f, 8.5f); lineTo(18f, 8.5f)
-                moveTo(4f, 15.5f); lineTo(18f, 15.5f)
-                moveTo(17.5f, 5f); cubicTo(20.1f, 5f, 20.1f, 19f, 17.5f, 19f)
+        // An open book: two pages meeting at the spine.
+        TabGlyph.BOOK -> {
+            val pages = Path().apply {
+                moveTo(12f, 7f); cubicTo(9.6f, 5.4f, 6.6f, 5f, 3.5f, 5.5f); lineTo(3.5f, 18.2f)
+                cubicTo(6.6f, 17.7f, 9.6f, 18.1f, 12f, 19.5f)
+                cubicTo(14.4f, 18.1f, 17.4f, 17.7f, 20.5f, 18.2f); lineTo(20.5f, 5.5f)
+                cubicTo(17.4f, 5f, 14.4f, 5.4f, 12f, 7f); close()
             }
-            val solid = Path().apply {
-                addRoundRect(androidx.compose.ui.geometry.RoundRect(4.6f, 4.2f, 18f, 19.8f, CornerRadius(1.2f)))
-                moveTo(17.5f, 4.2f); cubicTo(20.9f, 4.2f, 20.9f, 19.8f, 17.5f, 19.8f); close()
-            }
-            val seams = Path().apply {
-                for (x in listOf(8.3f, 11.8f, 15.3f)) { moveTo(x, 5.6f); lineTo(x, 18.4f) }
-            }
-            GlyphShapes(outline = listOf(slips), fill = listOf(solid), cutouts = listOf(seams))
+            val spine = Path().apply { moveTo(12f, 7.6f); lineTo(12f, 18.8f) }
+            GlyphShapes(outline = listOf(pages, spine), fill = listOf(pages), cutouts = listOf(spine))
         }
-        // A page with a turned corner and a brush laid across it.
-        TabGlyph.BRUSH -> {
-            val page = Path().apply {
-                moveTo(5f, 4f); lineTo(13.5f, 4f); lineTo(17f, 7.5f); lineTo(17f, 20f); lineTo(5f, 20f); close()
-                moveTo(13.5f, 4f); lineTo(13.5f, 7.5f); lineTo(17f, 7.5f)
-                moveTo(8f, 12f); lineTo(12f, 12f)
-                moveTo(8f, 15.5f); lineTo(11f, 15.5f)
+        // A notebook with its binding down the left.
+        TabGlyph.NOTEBOOK -> {
+            val cover = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(5.5f, 3.5f, 18.5f, 20.5f, CornerRadius(2.2f))) }
+            val binding = Path().apply { moveTo(9f, 3.8f); lineTo(9f, 20.2f) }
+            val lines = Path().apply { moveTo(9f, 4.2f); lineTo(9f, 19.8f); moveTo(11.8f, 9f); lineTo(15.4f, 9f) }
+            GlyphShapes(outline = listOf(cover, binding), fill = listOf(cover), cutouts = listOf(lines))
+        }
+        // Four rounded squares: everything else.
+        TabGlyph.MORE -> {
+            val squares = Path().apply {
+                for ((x, y) in listOf(4.5f to 4.5f, 13.5f to 4.5f, 4.5f to 13.5f, 13.5f to 13.5f)) {
+                    addRoundRect(androidx.compose.ui.geometry.RoundRect(x, y, x + 6f, y + 6f, CornerRadius(1.6f)))
+                }
             }
-            val solid = Path().apply {
-                moveTo(5f, 4f); lineTo(13.5f, 4f); lineTo(17f, 7.5f); lineTo(17f, 20f); lineTo(5f, 20f); close()
-            }
-            val lines = Path().apply {
-                moveTo(13.5f, 4.6f); lineTo(13.5f, 7.5f); lineTo(16.4f, 7.5f)
-                moveTo(8f, 12f); lineTo(12f, 12f)
-                moveTo(8f, 15.5f); lineTo(11f, 15.5f)
-            }
-            val brush = Path().apply {
-                moveTo(21f, 9.5f); lineTo(13.5f, 17f)
-                moveTo(13.5f, 17f); lineTo(11.7f, 19.8f); lineTo(14.6f, 18.2f)
-            }
-            GlyphShapes(outline = listOf(page), fill = listOf(solid), cutouts = listOf(lines), always = listOf(brush))
+            GlyphShapes(outline = listOf(squares), fill = listOf(squares), cutouts = emptyList())
         }
     }
 }
