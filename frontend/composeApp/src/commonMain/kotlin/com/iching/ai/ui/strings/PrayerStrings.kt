@@ -39,22 +39,29 @@ object ThPrayerStrings : PrayerStrings {
     override fun iching(question: String) = PrayerText(
         listOf(
             listOf(t("ข้าพเจ้า "), blank("(ชื่อ นามสกุล)")),
-            listOf(t("ขอคารวะฟ้าและดิน ผู้รู้แจ้งในความเปลี่ยนแปลงทั้งปวง")),
+            // Short lines broken at the pauses, so the text never wraps mid-phrase ("ชี้ / ทางแก่").
+            listOf(t("ขอคารวะฟ้าและดิน")),
+            listOf(t("ผู้รู้แจ้งในความเปลี่ยนแปลงทั้งปวง")),
             if (question.isBlank()) {
                 listOf(t("ข้าพเจ้าตั้งจิตถามเรื่อง "), blank("(เรื่องที่ตั้งจิตไว้)"))
             } else {
                 listOf(t("ข้าพเจ้าตั้งจิตถามเรื่อง “${question.trim()}”"))
             },
-            listOf(t("ขอเหรียญทั้งสามที่จะโยนหกครั้งนี้ ชี้ทางแก่ข้าพเจ้าด้วยเถิด")),
+            listOf(t("ขอเหรียญทั้งสามที่จะโยนหกครั้งนี้")),
+            listOf(t("ชี้ทางแก่ข้าพเจ้าด้วยเถิด")),
         ),
     )
 
     override fun siamsi(setName: String) = PrayerText(
         listOf(
             listOf(t("ข้าพเจ้า "), blank("(ชื่อ นามสกุล)")),
-            listOf(t("ขอน้อมจิตอธิษฐานต่อสิ่งศักดิ์สิทธิ์ทั้งหลาย")),
-            listOf(t("ข้าพเจ้ามีเรื่องค้างคาใจ คือเรื่อง "), blank("(นึกถึงเรื่องนั้น)")),
-            listOf(t("ขอ${setName}ที่จะเสี่ยงต่อไปนี้ ชี้ทางที่ถูกที่ควรแก่ข้าพเจ้าด้วยเถิด")),
+            listOf(t("ขอน้อมจิตอธิษฐาน")),
+            listOf(t("ต่อสิ่งศักดิ์สิทธิ์ทั้งหลาย")),
+            listOf(t("ข้าพเจ้ามีเรื่องค้างคาใจ")),
+            listOf(t("คือเรื่อง "), blank("(นึกถึงเรื่องนั้น)")),
+            listOf(t("ขอ${setName}")),
+            listOf(t("ที่จะเสี่ยงต่อไปนี้")),
+            listOf(t("ชี้ทางที่ถูกที่ควรแก่ข้าพเจ้าด้วยเถิด")),
         ),
     )
 }

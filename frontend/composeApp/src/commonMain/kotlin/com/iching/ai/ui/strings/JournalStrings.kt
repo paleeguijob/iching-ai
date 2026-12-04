@@ -45,12 +45,12 @@ object ThJournalStrings : JournalStrings {
 
     override val title = "บันทึกชะตา"
     override fun subtitle(days: Int?, count: Int) =
-        if (days == null) "ย้อนมองเส้นทางที่ผ่านมา $count ครั้งแห่งการถามไถ่"
-        else "$days วันล่าสุด · $count ครั้งแห่งการถามไถ่"
+        if (days == null) "ย้อนมองเส้นทางที่ผ่านมา ${formatNumber(count, lang)} ครั้งแห่งการถามไถ่"
+        else "${formatNumber(days, lang)} วันล่าสุด · ${formatNumber(count, lang)} ครั้งแห่งการถามไถ่"
     override val filterAll = "ทั้งหมด"
     override val filterIching = "อี้จิง"
     override val filterSiamsi = "เซียมซี"
-    override fun hiddenTitle(count: Int) = "บันทึกเก่าอีก $count รายการ"
+    override fun hiddenTitle(count: Int) = "บันทึกเก่าอีก ${formatNumber(count, lang)} รายการ"
     override val hiddenBody = "ยังเก็บไว้ในเครื่องของท่าน · เปิดดูทั้งหมดและกู้คืนข้ามเครื่องได้ด้วย Premium"
     override val seePlans = "ดูแพ็กเกจ"
     override val yearReading = "กวาประจำปี"

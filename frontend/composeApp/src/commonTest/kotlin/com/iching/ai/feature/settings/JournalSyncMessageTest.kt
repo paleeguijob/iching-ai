@@ -9,7 +9,7 @@ import kotlin.test.assertEquals
 class JournalSyncMessageTest {
     @Test
     fun saysHowManyReadingsCameBack() {
-        assertEquals("ดึงบันทึกชะตาจากระบบมา 3 รายการ", journalSyncMessage(Result.success(3), TH_STRINGS.settings))
+        assertEquals("ดึงบันทึกชะตาจากระบบมา ๓ รายการ", journalSyncMessage(Result.success(3), TH_STRINGS.settings))
     }
 
     @Test

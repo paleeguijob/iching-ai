@@ -180,6 +180,12 @@ fun App() {
  * Pops [entry] only while it is the settled top screen. A second tap on a back button lands during
  * the exit transition, and popping again would remove the screen below, even Home, leaving it blank.
  */
+/** "Back to home" at the end of a reading: Home when it is under this page, else just back. */
+private fun NavController.homeFrom(entry: NavBackStackEntry) {
+    if (entry.lifecycle.currentState != Lifecycle.State.RESUMED) return
+    if (!popBackStack<HomeRoute>(inclusive = false)) popBackStack()
+}
+
 private fun NavController.popFrom(entry: NavBackStackEntry) {
     if (entry.lifecycle.currentState == Lifecycle.State.RESUMED) popBackStack()
 }
@@ -263,6 +269,7 @@ private fun MainNavigation() {
                         onOpenSiamSi = { nav.navigate(SiamSiPickRoute) { launchSingleTop = true } },
                         onOpenSettings = { nav.navigate(SettingsRoute) },
                         onOpenDaily = { nav.navigate(DailyRoute) { launchSingleTop = true } },
+                        onOpenYear = { nav.navigate(YearRoute) { launchSingleTop = true } },
                         onOpenLink = ::openLink,
                     )
                 }
@@ -294,6 +301,7 @@ private fun MainNavigation() {
                         viewModel = koinViewModel { parametersOf(route) },
                         onBack = { nav.popFrom(entry) },
                         onOpenPaywall = { nav.navigate(PaywallRoute) },
+                        onHome = { nav.homeFrom(entry) },
                     )
                 }
                 screen<DailyRoute> { entry ->
@@ -364,7 +372,7 @@ private fun MainNavigation() {
                         onBack = { nav.popFrom(entry) },
                         onOpenHexagram = { nav.navigate(HexagramRoute(it)) },
                         onOpenPaywall = { nav.navigate(PaywallRoute) },
-                        onDone = { nav.popFrom(entry) },
+                        onDone = { nav.homeFrom(entry) },
                     )
                 }
                 screen<LibraryRoute> {

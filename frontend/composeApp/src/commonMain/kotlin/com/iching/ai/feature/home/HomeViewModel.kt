@@ -68,6 +68,8 @@ class HomeViewModel(
     private val images: PosterImages,
     private val languageHolder: AppLanguageHolder,
     private val nowMillis: () -> Long = { Clock.System.now().toEpochMilliseconds() },
+    /** The account's year hexagram, or null while it has none (or the server cannot be reached). */
+    private val loadYearHexagram: suspend () -> Hexagram? = { null },
 ) : ViewModel() {
 
     private val _dailyHexagram = MutableStateFlow<Hexagram?>(null)
@@ -75,6 +77,11 @@ class HomeViewModel(
 
     /** A contemplation for today, the same for everyone on a given date. */
     val dailyHexagram: StateFlow<Hexagram?> = _dailyHexagram.asStateFlow()
+
+    private val _yearHexagram = MutableStateFlow<Hexagram?>(null)
+
+    /** Once cast, the year hexagram takes the sage's speech cloud in place of today's. */
+    val yearHexagram: StateFlow<Hexagram?> = _yearHexagram.asStateFlow()
 
     /** The last seven days of opening the daily hexagram, shown under today's card. */
     val streakWeek: StateFlow<StreakWeek> = combine(observeSettings(), today, languageHolder.language) { settings, day, _ ->
@@ -384,6 +391,19 @@ class HomeViewModel(
             now.value = millis
             today.value = bangkokEpochDay(millis)
             _dailyHexagram.value = getDaily(millis)
+        }
+        // A cast year hexagram never changes, so ask only until there is one (e.g. back from casting it).
+        if (_yearHexagram.value == null) {
+            viewModelScope.launch {
+                val year = try {
+                    loadYearHexagram()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    null
+                }
+                if (year != null) _yearHexagram.value = year
+            }
         }
     }
 

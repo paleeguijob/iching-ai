@@ -373,7 +373,8 @@ private fun TopicsCard(stick: SiamSiStick, category: QuestionCategory?) {
                         Box(Modifier.size(5.dp).clip(CircleShape).background(ZenColors.CinnabarRed))
                         Spacer(Modifier.width(6.dp))
                     }
-                    Text(LocalStrings.current.common.topic(topic), style = MaterialTheme.typography.labelMedium, color = ZenColors.InkBlack)
+                    // Too long for the column: break after the slash ("คดีความ/" over "การติดต่อ"), never inside a word.
+                    Text(LocalStrings.current.common.topic(topic).replace("/", "/\n"), style = MaterialTheme.typography.labelMedium, color = ZenColors.InkBlack)
                 }
                 Text(text, style = MaterialTheme.typography.bodySmall, color = ZenColors.InkSoft, modifier = Modifier.weight(1f))
             }

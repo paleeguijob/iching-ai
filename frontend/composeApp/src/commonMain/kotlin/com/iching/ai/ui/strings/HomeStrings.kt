@@ -16,6 +16,8 @@ interface HomeStrings {
     val dailyBubbleLabel: String
     val dailyBubbleCta: String
     fun dailyBubbleDescription(name: String): String
+    val yearBubbleLabel: String
+    fun yearBubbleDescription(name: String): String
     val ichingCardBody: String
     val siamsiCardBody: String
     /** Short line under the method's name on its Home card; the full body stays for screen readers. */
@@ -76,6 +78,8 @@ object ThHomeStrings : HomeStrings {
     override val dailyBubbleLabel = "กวาวันนี้"
     override val dailyBubbleCta = "แตะดูคำทำนาย"
     override fun dailyBubbleDescription(name: String) = "กวาวันนี้ $name แตะเพื่ออ่านคำทำนายประจำวัน"
+    override val yearBubbleLabel = "กวาปีนี้ของท่าน"
+    override fun yearBubbleDescription(name: String) = "กวาประจำปีของท่าน $name แตะเพื่ออ่านคำทำนายประจำปี"
     override val ichingCardBody = "ถามคำถาม โยนเหรียญ ๖ ครั้ง อ่านคัมภีร์และคำชี้แนะจากนักพรต"
     override val siamsiCardBody = "เลือกตำรา อธิษฐาน เขย่ากระบอก รับใบเซียมซีพร้อมคำแปล"
     override val ichingCardTagline = "โยนเหรียญ ๖ ครั้ง\nฟังคำชี้แนะจากนักพรต"
@@ -136,6 +140,8 @@ object EnHomeStrings : HomeStrings {
     override val dailyBubbleLabel = "Today's hexagram"
     override val dailyBubbleCta = "Tap to read"
     override fun dailyBubbleDescription(name: String) = "Today's hexagram, $name. Tap to read today's message"
+    override val yearBubbleLabel = "Your year"
+    override fun yearBubbleDescription(name: String) = "Your year's hexagram, $name. Tap to read it"
     override val ichingCardBody = "Ask a question, toss the coins six times, read the scripture and the hermit's guidance"
     override val siamsiCardBody = "Choose a set, pray, shake the cylinder and receive a slip with its meaning"
     override val ichingCardTagline = "Toss the coins six times,\nhear the hermit's guidance"

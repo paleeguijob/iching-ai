@@ -214,7 +214,6 @@ fun FallenStage(number: Int, modifier: Modifier = Modifier) {
             color = palette.cinnabarRed,
             modifier = Modifier.semantics { contentDescription = strings.stickDrawnDescription(number) },
         )
-        Text(strings.stickTitle(number), style = MaterialTheme.typography.titleSmall, color = palette.inkBlack)
         Box(Modifier.fillMaxWidth().height(TUBE_H + 40.dp), contentAlignment = Alignment.BottomCenter) {
             ShadowRing(Modifier.padding(bottom = 30.dp))
             Box(

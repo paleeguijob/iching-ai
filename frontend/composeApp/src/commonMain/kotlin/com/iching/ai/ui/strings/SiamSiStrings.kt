@@ -110,7 +110,7 @@ object ThSiamSiStrings : SiamSiStrings {
     override val tossPua = "โยนไม้ปัว"
     override val shakeAgain = "เขย่าใหม่"
     override val openSlip = "เปิดใบเซียมซี"
-    override val openSlipWithAd = "▶ ชมโฆษณาสั้น แล้วเปิดใบเซียมซี"
+    override val openSlipWithAd = "ชมโฆษณาสั้น แล้วเปิดใบเซียมซี"
     override val slipAdMustFinish = "ต้องชมโฆษณาจนจบจึงจะเปิดใบเซียมซีได้"
     override val leaveDrawTitle = "ยังเสี่ยงไม่จบ ออกตอนนี้?"
     override val leaveDrawBody = "ไม้ที่เสี่ยงได้และผลไม้ปัวจะไม่ถูกเก็บไว้ สิทธิ์เสี่ยงครั้งนี้ยังอยู่ แต่เมื่อกลับมาจะต้องเขย่าใหม่และได้ไม้ใหม่"
@@ -125,7 +125,7 @@ object ThSiamSiStrings : SiamSiStrings {
     override val shakeHint = "เขย่าโทรศัพท์ หรือ กดค้างที่กระบอก"
     override val cylinderDescription = "กระบอกเซียมซี กดค้างเพื่อเขย่า"
     override val stickDrawn = "ไม้ที่ได้"
-    override fun stickDrawnDescription(number: Int) = "ได้ไม้หมายเลข $number"
+    override fun stickDrawnDescription(number: Int) = "ได้ไม้หมายเลข ${formatNumber(number, lang)}"
     override fun stickTitle(number: Int) = "ไม้เซียมซีที่ ${formatNumber(number, lang)}"
 
     override val tossPrompt = "แตะเพื่อโยนไม้ปัว ถามว่าใบนี้ใช่หรือไม่"
@@ -136,7 +136,7 @@ object ThSiamSiStrings : SiamSiStrings {
         PuaResult.NO -> "ไม่ — คว่ำทั้งคู่ เขย่าใหม่อีกครั้ง"
     }
     override fun puaHeadline(result: PuaResult, autoConfirmed: Boolean): Pair<String, String> = when {
-        autoConfirmed -> "ครบสามรอบ · รับใบนี้" to "ไม้ปัวยังไม่ได้ศักดิ์ แต่ครบสามรอบแล้ว\nฟ้าให้ใบสุดท้ายนี้แก่คุณ"
+        autoConfirmed -> "ครบสามรอบ · รับใบนี้" to "ไม้ปัวยังไม่ได้ศักดิ์ แต่ครบสามรอบแล้ว\nฟ้าให้ใบสุดท้ายนี้แก่ท่าน"
         result == PuaResult.SAK -> "ศักดิ์ · ใช่ใบนี้" to "ไม้ปัวคว่ำหนึ่ง หงายหนึ่ง\nฟ้ารับคำอธิษฐานของท่านแล้ว"
         result == PuaResult.LAUGH -> "หัวเราะ · ยังไม่ใช่" to "ไม้ปัวหงายทั้งคู่\nเขย่าใหม่อีกครั้ง ไม่เสียสิทธิ์"
         else -> "ไม่ · ไม่ใช่ใบนี้" to "ไม้ปัวคว่ำทั้งคู่\nเขย่าใหม่อีกครั้ง ไม่เสียสิทธิ์"
@@ -195,7 +195,7 @@ object EnSiamSiStrings : SiamSiStrings {
     override val tossPua = "Toss the blocks"
     override val shakeAgain = "Shake again"
     override val openSlip = "Open the slip"
-    override val openSlipWithAd = "▶ Watch a short ad, then open the slip"
+    override val openSlipWithAd = "Watch a short ad, then open the slip"
     override val slipAdMustFinish = "Watch the ad to the end to open the slip."
     override val leaveDrawTitle = "The draw is not finished. Leave now?"
     override val leaveDrawBody = "Your stick and the block results will not be kept. Your draw is not lost, but you will shake again and get a new stick when you return."
