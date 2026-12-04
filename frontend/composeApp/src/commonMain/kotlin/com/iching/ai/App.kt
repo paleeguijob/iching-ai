@@ -262,6 +262,7 @@ private fun MainNavigation() {
                         onOpenIChing = { nav.navigate(IChingRoute) { launchSingleTop = true } },
                         onOpenSiamSi = { nav.navigate(SiamSiPickRoute) { launchSingleTop = true } },
                         onOpenSettings = { nav.navigate(SettingsRoute) },
+                        onOpenDaily = { nav.navigate(DailyRoute) { launchSingleTop = true } },
                         onOpenLink = ::openLink,
                     )
                 }

@@ -63,6 +63,7 @@ import com.iching.ai.ui.strings.LocalAppLanguage
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.strings.ReadingStrings
 import com.iching.ai.ui.strings.formatDate
+import com.iching.ai.ui.strings.formatNumber
 import com.iching.ai.ui.strings.formatTime
 import com.iching.ai.ui.theme.ZenColors
 
@@ -132,12 +133,12 @@ private fun HexagramCard(hexagram: Hexagram, lines: List<LineType>?, label: Stri
             lines = lines,
             lineWidth = 74.dp,
             lineHeight = 9.dp,
-            gap = 6.dp,
+            gap = 8.dp,
         )
         Spacer(Modifier.height(12.dp))
         Text(hexagram.nameCn, style = MaterialTheme.typography.headlineMedium, color = ZenColors.InkBlack)
         Text(
-            "${hexagram.id}. ${hexagram.shortName(lang)}",
+            "${formatNumber(hexagram.id, lang)} · ${hexagram.shortName(lang)}",
             style = MaterialTheme.typography.titleSmall,
             color = ZenColors.InkBlack,
         )

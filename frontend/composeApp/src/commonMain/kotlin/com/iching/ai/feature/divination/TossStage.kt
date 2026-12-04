@@ -32,6 +32,8 @@ import androidx.compose.ui.unit.dp
 import com.iching.ai.domain.model.CoinToss
 import com.iching.ai.domain.model.LineType
 import com.iching.ai.ui.components.AncientCoin
+import com.iching.ai.ui.components.WarmSheetShape
+import com.iching.ai.ui.components.warmColors
 import com.iching.ai.ui.components.HexagramFigure
 import com.iching.ai.ui.components.ZenPrimaryButton
 import com.iching.ai.ui.theme.ZenColors
@@ -58,86 +60,111 @@ internal fun TossStage(
 ) {
     val strings = LocalStrings.current.divination
     val noRipple = remember { MutableInteractionSource() }
+    val sheet = warmColors().sheet
     Column(
         Modifier
             .fillMaxSize()
-            .clickable(interactionSource = noRipple, indication = null, enabled = canToss, onClick = onToss)
-            .navigationBarsPadding()
-            .padding(horizontal = ZenSpacing.screen),
+            .clickable(interactionSource = noRipple, indication = null, enabled = canToss, onClick = onToss),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        CastProgress(tosses.size)
-        Spacer(Modifier.height(ZenSpacing.md))
-        Text(
-            prompt,
-            style = MaterialTheme.typography.bodyMedium.copy(fontStyle = FontStyle.Italic),
-            color = ZenColors.InkSoft,
-            textAlign = TextAlign.Center,
-            maxLines = 3,
-        )
-        if (guide && tosses.isEmpty() && !awaitingCast) {
-            Spacer(Modifier.height(ZenSpacing.sm))
+        // On the warm field: progress, the question, the coins and what the last toss gave.
+        Column(Modifier.fillMaxWidth().padding(horizontal = ZenSpacing.screen), horizontalAlignment = Alignment.CenterHorizontally) {
+            CastProgress(tosses.size)
+            Spacer(Modifier.height(ZenSpacing.md))
             Text(
-                strings.tossHint,
-                style = MaterialTheme.typography.bodySmall,
+                prompt,
+                style = MaterialTheme.typography.titleMedium.copy(fontStyle = FontStyle.Italic),
                 color = ZenColors.CinnabarRed,
                 textAlign = TextAlign.Center,
+                maxLines = 3,
             )
-        }
-        Spacer(Modifier.weight(0.6f))
-        HexagramFigure(
-            pattern = null,
-            lines = tosses.map { it.line } + List(6 - tosses.size) { LineType.YOUNG_YANG },
-            revealed = tosses.size,
-            animateReveal = true,
-            lineWidth = 150.dp,
-            lineHeight = 14.dp,
-            gap = 11.dp,
-        )
-        Spacer(Modifier.weight(0.5f))
-        Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-            val faces = currentToss?.faces
-            repeat(3) { i ->
-                AncientCoin(
-                    face = faces?.get(i),
-                    tossKey = tossKey,
-                    // The middle coin lands a beat later, so the three don't settle as one.
-                    delayMillis = i * 90 + if (i == 1) 80 else 0,
-                    size = 78.dp,
+            if (guide && tosses.isEmpty() && !awaitingCast) {
+                Spacer(Modifier.height(ZenSpacing.sm))
+                Text(
+                    strings.tossHint,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ZenColors.InkSoft,
+                    textAlign = TextAlign.Center,
                 )
             }
-        }
-        Spacer(Modifier.height(18.dp))
-        // Holds two lines while guiding so the coins do not jump when the plain-words note appears.
-        Box(Modifier.heightIn(min = if (guide) 48.dp else 28.dp), contentAlignment = Alignment.Center) {
-            val last = tosses.lastOrNull()
-            if (awaitingCast) {
-                Text(strings.settling, style = MaterialTheme.typography.bodyMedium.copy(fontStyle = FontStyle.Italic), color = ZenColors.InkFaint)
-            } else if (!isTossing && last != null) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(strings.lineLabel(last.line), style = MaterialTheme.typography.bodyMedium, color = ZenColors.InkSoft)
-                    if (guide) {
+            Spacer(Modifier.height(20.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                val faces = currentToss?.faces
+                repeat(3) { i ->
+                    AncientCoin(
+                        face = faces?.get(i),
+                        tossKey = tossKey,
+                        // The middle coin lands a beat later, so the three don't settle as one.
+                        delayMillis = i * 90 + if (i == 1) 80 else 0,
+                        size = 78.dp,
+                    )
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            // Plain words first ("a solid line, steady"), the book's name for it small underneath.
+            Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
+                val last = tosses.lastOrNull()
+                if (awaitingCast) {
+                    Text(strings.settling, style = MaterialTheme.typography.bodyMedium.copy(fontStyle = FontStyle.Italic), color = ZenColors.InkSoft)
+                } else if (!isTossing && last != null) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
                             strings.lineGloss(last.line),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (last.line.isChanging) ZenColors.CinnabarRed else ZenColors.InkSoft,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (last.line.isChanging) ZenColors.CinnabarRed else ZenColors.InkBlack,
                             textAlign = TextAlign.Center,
                         )
+                        Text(strings.lineLabel(last.line), style = MaterialTheme.typography.labelSmall, color = ZenColors.InkSoft)
                     }
                 }
             }
+            Spacer(Modifier.height(16.dp))
         }
-        Spacer(Modifier.weight(0.4f))
-        ZenPrimaryButton(
-            text = if (tosses.isEmpty()) strings.toss else strings.tossNext,
-            onClick = onToss,
-            enabled = canToss,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        if (onTossRemaining != null) {
-            ZenTextButton(strings.tossRest, onClick = onTossRemaining, enabled = canToss)
+        // The sheet: the hexagram building up, then the toss buttons.
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .clip(WarmSheetShape)
+                .background(sheet)
+                .navigationBarsPadding()
+                .padding(horizontal = ZenSpacing.screen)
+                .padding(top = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(ZenColors.current.card)
+                    .padding(vertical = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(strings.castBuildsUp, style = MaterialTheme.typography.labelSmall, color = ZenColors.InkSoft)
+                Spacer(Modifier.height(12.dp))
+                HexagramFigure(
+                    pattern = null,
+                    lines = tosses.map { it.line } + List(6 - tosses.size) { LineType.YOUNG_YANG },
+                    revealed = tosses.size,
+                    animateReveal = true,
+                    lineWidth = 150.dp,
+                    lineHeight = 13.dp,
+                    // The 3D bars stand taller than the line itself; this keeps a clear gap between them.
+                    gap = 15.dp,
+                )
+            }
+            Spacer(Modifier.weight(1f).heightIn(min = 16.dp))
+            ZenPrimaryButton(
+                text = if (tosses.isEmpty()) strings.toss else strings.tossNext,
+                onClick = onToss,
+                enabled = canToss,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            if (onTossRemaining != null) {
+                ZenTextButton(strings.tossRest, onClick = onTossRemaining, enabled = canToss)
+            }
+            Spacer(Modifier.height(12.dp))
         }
-        Spacer(Modifier.height(12.dp))
     }
 }
 
@@ -148,7 +175,7 @@ private fun CastProgress(cast: Int) {
         Text(
             LocalStrings.current.divination.castProgress(cast),
             style = MaterialTheme.typography.labelMedium,
-            color = ZenColors.InkFaint,
+            color = ZenColors.InkSoft,
             modifier = Modifier.align(Alignment.End),
         )
         Spacer(Modifier.height(6.dp))
