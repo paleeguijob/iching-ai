@@ -21,6 +21,13 @@ interface ShareStrings {
     val backgroundDawn: String
     val backgroundNight: String
 
+    /** The reading card that opens over a new reading. */
+    val waiting: String
+    val save: String
+    val saved: String
+    val saveFailed: String
+    val seeMore: String
+
     /** The hexagram's two trigrams by nature, upper first: "ดินเหนือไฟ", "Earth over Fire". */
     fun trigramPair(upper: String, lower: String): String
 }
@@ -37,6 +44,11 @@ object ThShareStrings : ShareStrings {
     override val failed = "แชร์ไม่สำเร็จ โปรดลองใหม่"
     override val close = "ปิด"
     override val share = "แชร์"
+    override val waiting = "นักพรตกำลังพิจารณากวาของท่าน…"
+    override val save = "บันทึกรูป"
+    override val saved = "บันทึกรูปลงคลังภาพแล้ว"
+    override val saveFailed = "บันทึกรูปไม่สำเร็จ โปรดลองใหม่"
+    override val seeMore = "ดูเพิ่มเติม"
     override val backgroundDawn = "รุ่งอรุณ"
     override val backgroundNight = "ราตรี"
     override fun trigramPair(upper: String, lower: String) = "${upper}เหนือ$lower"
@@ -54,6 +66,11 @@ object EnShareStrings : ShareStrings {
     override val failed = "Sharing did not work. Please try again."
     override val close = "Close"
     override val share = "Share"
+    override val waiting = "The hermit is reading your hexagram…"
+    override val save = "Save image"
+    override val saved = "Saved to your photos"
+    override val saveFailed = "Could not save the image. Please try again."
+    override val seeMore = "Read in full"
     override val backgroundDawn = "Dawn"
     override val backgroundNight = "Night"
     override fun trigramPair(upper: String, lower: String) = "$upper over $lower"
