@@ -112,7 +112,7 @@ object EnPaywallStrings : PaywallStrings {
     override val coinsReceived = "Coins received. Keep them for any day. They never expire."
     override val welcomePremium = "Welcome to Premium"
     override val restoredPremium = "Your Premium membership is restored."
-    override fun restoredCoins(coins: Int) = "$coins coins received."
+    override fun restoredCoins(coins: Int) = "$coins ${if (coins == 1) "coin" else "coins"} received."
     override val restoreNothing = "No active subscription was found."
     override val restoreFailed = "Could not restore. Please try again."
     override val productsFailed = "Could not load the plans from the store. Please check your connection and try again."

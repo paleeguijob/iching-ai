@@ -98,7 +98,7 @@ object EnJournalStrings : JournalStrings {
     override val yearReading = "Year hexagram"
     override val siamsiTag = "Siam Si"
     override val scriptureTag = "Original text"
-    override val prayedInHeart = "A silent wish"
+    override val prayedInHeart = "Silent prayer"
     override val emptyTitle = "Your journal is empty"
     override val emptyBody = "Each time you cast, your question and its guidance are kept here.\nCome back to them as time passes."
     override val emptyAction = "Cast for the first time"

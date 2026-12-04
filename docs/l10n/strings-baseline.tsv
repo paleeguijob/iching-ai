@@ -1,0 +1,571 @@
+key	th	en
+common.category(WORK)	การงาน	Work
+common.category(LOVE)	ความรัก	Love
+common.category(MONEY)	การเงิน	Money
+common.category(DECISION)	การตัดสินใจ	A decision
+common.category(MIND)	สุขภาพใจ	Peace of mind
+common.category(NEWYEAR)	ปีใหม่	New Year
+common.categorySample(WORK)	การงานของข้าพเจ้าช่วงนี้ควรดำเนินไปอย่างไร	How should my work go in the time ahead?
+common.categorySample(LOVE)	ความสัมพันธ์ของข้าพเจ้าจะเป็นไปในทิศทางใด	Which way is my relationship heading?
+common.categorySample(MONEY)	ข้าพเจ้าควรจัดการเรื่องเงินทองอย่างไรในยามนี้	How should I handle my money right now?
+common.categorySample(DECISION)	ข้าพเจ้าควรตัดสินใจเรื่องที่ค้างคาใจอย่างไร	How should I decide the matter weighing on me?
+common.categorySample(MIND)	ข้าพเจ้าจะหาความสงบในใจได้อย่างไร	How can I find calm within?
+common.categorySample(NEWYEAR)	ปีนี้การงานของข้าพเจ้าควรมุ่งไปทางใด	Where should I aim my work this year?
+common.adLimitReached	วันนี้ใช้สิทธิ์ชมโฆษณาครบแล้ว	You have used all of today's ad views.
+common.adMustFinish	ต้องชมโฆษณาจนจบจึงจะได้รับสิทธิ์	Watch the ad to the end to earn the reading.
+common.adUnavailable	ยังไม่มีโฆษณาพร้อมแสดง โปรดลองใหม่อีกครู่	No ad is ready right now. Please try again shortly.
+common.back	กลับ	Back
+common.cancel	ยกเลิก	Cancel
+common.close	ปิด	Close
+common.coinPack	เหรียญอี้จิง ๑๐ เหรียญ	10 I Ching coins
+common.comeBackTomorrow	หรือกลับมาใหม่พรุ่งนี้ สิทธิ์ชมโฆษณาเริ่มนับใหม่ทุกวัน	Or come back tomorrow. Ad views reset every day.
+common.gotIt	เข้าใจแล้ว	Got it
+common.openingAd	กำลังเปิดโฆษณา...	Opening the ad...
+common.paymentFailed	การชำระเงินไม่สำเร็จ โปรดลองใหม่อีกครั้ง	The payment did not go through. Please try again.
+common.premiumDaily	Premium · วันละ ๕ คำทำนาย	Premium · 5 readings a day
+common.premiumDailyNoAds	Premium · วันละ ๕ คำทำนาย ไม่มีโฆษณา	Premium · 5 readings a day, no ads
+common.working	กำลังดำเนินการ...	Working on it...
+common.level(EXCELLENT)	ดีมาก	Excellent
+common.level(GOOD)	ดี	Good
+common.level(FAIR)	ปานกลาง	Fair
+common.level(CAUTION)	ควรระวัง	Caution
+common.number(1)	๑	1
+common.number(3)	๓	3
+common.theme(INK_PAPER)	กระดาษหมึก	Ink Paper
+common.theme(BAMBOO)	ไผ่เขียว	Green Bamboo
+common.theme(CINNABAR_DAWN)	อรุณชาด	Cinnabar Dawn
+common.theme(INK_NIGHT)	ราตรีหมึก	Ink Night
+common.theme(CINNABAR_GOLD)	ชาดทอง	Cinnabar Gold
+common.topic(WORK)	การงาน	Work
+common.topic(MONEY)	การเงิน	Money
+common.topic(LOVE)	ความรัก	Love
+common.topic(HEALTH)	สุขภาพ	Health
+common.topic(TRAVEL)	การเดินทาง	Travel
+common.topic(LOST)	ของหาย	Lost items
+common.topic(DEALINGS)	คดีความ/การติดต่อ	Legal and dealings
+common.trigramNature(QIAN)	ฟ้า	Heaven
+common.trigramNature(DUI)	ทะเลสาบ	Lake
+common.trigramNature(LI)	ไฟ	Fire
+common.trigramNature(ZHEN)	ฟ้าร้อง	Thunder
+common.trigramNature(XUN)	ลม	Wind
+common.trigramNature(KAN)	น้ำ	Water
+common.trigramNature(GEN)	ภูเขา	Mountain
+common.trigramNature(KUN)	ดิน	Earth
+daily.acknowledge	รับทราบ	Got it
+daily.judgment	คำตัดสิน	Judgment
+daily.pushAccept	รับแจ้งเตือน	Turn on notifications
+daily.pushBody	นักพรตจะส่งข้อความประจำวันให้ท่านเวลา ๗ โมงเช้า ปิดได้ทุกเมื่อในหน้าตั้งค่า	The hermit will send you a daily message once a day. You can turn it off any time in Settings.
+daily.pushLater	ไว้ก่อน	Not now
+daily.pushTitle	รับกวาประจำวันทุกเช้าไหม	Receive the daily hexagram every morning?
+daily.readMore	อ่านต่อในคัมภีร์	Read on in the book
+daily.shareToday	แชร์การ์ดวันนี้	Share today's card
+daily.title	กวาประจำวัน	Daily hexagram
+daily.streakLine(1)	เส้นทางเต๋า · เปิดดูต่อเนื่อง ๑ วัน	Path of the Dao · 1-day streak
+daily.streakLine(3)	เส้นทางเต๋า · เปิดดูต่อเนื่อง ๓ วัน	Path of the Dao · 3-day streak
+daily.unlockBody(1)	ท่านเปิดดูกวาประจำวันครบ ๑ วันต่อเนื่องแล้ว เลือกใช้ธีมนี้ได้ในหน้าตั้งค่า	You have opened the daily hexagram 1 day in a row. You can choose this theme in Settings.
+daily.unlockBody(3)	ท่านเปิดดูกวาประจำวันครบ ๓ วันต่อเนื่องแล้ว เลือกใช้ธีมนี้ได้ในหน้าตั้งค่า	You have opened the daily hexagram 3 days in a row. You can choose this theme in Settings.
+daily.unlockTitle(text)	ปลดล็อกธีม‹x›	Theme unlocked: ‹x›
+divination.castProgress(1)	๑ / ๖	1 / 6
+divination.castProgress(3)	๓ / ๖	3 / 6
+divination.followUpPlaceholder(1)	ถามต่อ (เหลือ ๑ คำถาม)	Ask more (1 left)
+divination.followUpPlaceholder(3)	ถามต่อ (เหลือ ๓ คำถาม)	Ask more (3 left)
+divination.followUpTeaser(1)	สนทนาต่อในกวาเดิมได้ ๑ คำถาม	Ask up to 1 more question about this hexagram
+divination.followUpTeaser(3)	สนทนาต่อในกวาเดิมได้ ๓ คำถาม	Ask up to 3 more questions about this hexagram
+divination.askAgain	ถามนักพรตอีกครั้ง	Ask the hermit again
+divination.backHome	กลับสู่หน้าแรก	Back to home
+divination.backToCalm	กลับหน้าแรก	Back to home
+divination.blankPrompt	ตั้งจิตให้สงบ แล้วโยนเหรียญ	Settle your mind, then toss the coins
+divination.castBuildsUp	กวาของท่าน ต่อขึ้นจากล่างทีละเส้น	Your hexagram, built from the bottom up
+divination.emergencyLabel	เหตุฉุกเฉินทางการแพทย์ 1669	Contact your local emergency services
+divination.emergencyUri	tel:1669	tel:
+divination.followUpFailed	นักพรตยังไม่อาจตอบได้ในตอนนี้ โปรดลองใหม่อีกครั้ง	The hermit cannot answer right now. Please try again.
+divination.followUpLimitReached	ถามต่อครบจำนวนครั้งของคำทำนายนี้แล้ว	You have used all follow-up questions for this reading.
+divination.followUpNeedsPremium	การถามต่อเป็นสิทธิ์ของสมาชิก Premium	Follow-up questions are for Premium members.
+divination.followUpNoNetwork	ไม่สามารถเชื่อมต่ออินเทอร์เน็ตได้	There is no internet connection.
+divination.followUpPremiumOnly	สิทธิ์ของสมาชิก Premium	For Premium members
+divination.followUpTitle	ถามต่อกับนักพรต	Ask the hermit more
+divination.followUpsUsed	ถามต่อครบ ๓ คำถามแล้ว — หากใจยังมีคำถามใหม่ ให้เสี่ยงทายครั้งใหม่	You have asked all 3 follow-up questions. For a new question, cast again.
+divination.getGuidance	รับคำชี้แนะจากนักพรต	Get the hermit's guidance
+divination.helplineLabel	โทรสายด่วนสุขภาพจิต 1323	Find a helpline near you
+divination.helplineUri	tel:1323	https://findahelpline.com
+divination.hermitThinking	นักพรตกำลังพินิจ...	The hermit is reflecting...
+divination.hermitUnreachable	ติดต่อนักพรตไม่ได้ในตอนนี้ โปรดตรวจสอบอินเทอร์เน็ตแล้วลองใหม่อีกครั้ง	The hermit cannot be reached right now. Check your connection and try again.
+divination.howToReadTitle	อ่านกวาอย่างไร	How to read a hexagram
+divination.leave	ออก	Leave
+divination.leaveSaved	กวานี้บันทึกในบันทึกชะตาแล้ว ท่านกลับมารับคำชี้แนะจากนักพรตต่อได้ที่บันทึกชะตา โดยไม่เสียสิทธิ์ซ้ำ	This hexagram is saved in your journal. You can return there for the hermit's guidance without using another reading.
+divination.leaveTitle	ยังทำนายไม่จบ ออกตอนนี้?	The reading is not finished. Leave now?
+divination.leaveUnsaved	หากออกตอนนี้ การเสี่ยงทายครั้งนี้จะไม่ถูกบันทึก	If you leave now, this cast will not be saved.
+divination.listen	ฟังคำทำนาย	Listen to the reading
+divination.listenPremium	ฟังคำทำนาย · Premium	Listen · Premium
+divination.listenPreparing	กำลังเตรียมเสียง…	Preparing the voice…
+divination.listenStop	หยุดอ่าน	Stop
+divination.noChangingLines	ครั้งนี้ไม่มีเส้นแปร จึงมีเพียงกวาเดียว	No changing lines this time, so there is only one hexagram
+divination.noVoiceBody	ติดตั้งเสียงอ่านภาษาไทยในการตั้งค่าของเครื่องก่อน แล้วกลับมาฟังอีกครั้ง	Install a reading voice in your device settings, then come back to listen.
+divination.noVoiceTitle	ยังไม่มีเสียงภาษาไทยในเครื่อง	No voice installed
+divination.notNow	ไว้ก่อน	Not now
+divination.noticeAiDisabled	นักพรตปลีกวิเวกชั่วคราว จึงแสดงตัวบทจากคัมภีร์แทน โปรดกลับมาใหม่ภายหลัง	The hermit is away for now, so the scripture is shown instead. Please come back later.
+divination.noticeBlocked	คำถามนี้ไม่อาจตีความได้ จึงแสดงตัวบทจากคัมภีร์แทน สิทธิ์ของท่านยังไม่ถูกใช้	This question cannot be interpreted, so the scripture is shown instead. Your reading has not been used.
+divination.noticeFollowUpLimit	ถามต่อครบจำนวนครั้งแล้ว	You have used all your follow-up questions.
+divination.noticeNetwork	การเชื่อมต่อขาดหาย จึงแสดงตัวบทจากคัมภีร์แทน แตะถามนักพรตอีกครั้งเพื่อรับคำทำนายฉบับเต็ม โดยไม่เสียสิทธิ์ซ้ำ	The connection dropped, so the scripture is shown instead. Tap to ask the hermit again for the full reading. It will not use another reading.
+divination.noticeOffline	ไม่สามารถเชื่อมต่ออินเทอร์เน็ตได้ จึงเสี่ยงทายในเครื่องและแสดงตัวบทจากคัมภีร์	There is no internet connection, so the cast was made on this device and the scripture is shown.
+divination.noticeOther	การติดต่อนักพรตขัดข้องชั่วคราว จึงแสดงตัวบทจากคัมภีร์แทน สิทธิ์ของท่านยังไม่ถูกใช้	The hermit could not be reached for now, so the scripture is shown instead. Your reading has not been used.
+divination.noticeQuotaAdsDone	คำชี้แนะจากโฆษณาของวันนี้ครบแล้ว ท่านยังรับคำชี้แนะสำหรับกวานี้ได้	Today's ad-supported guidance is used up. You can still get guidance for this hexagram.
+divination.noticeQuotaDone	คำชี้แนะจากนักพรตสำหรับวันนี้ครบแล้ว ท่านยังอ่านตัวบทคัมภีร์ด้านล่างได้เสมอ	Today's hermit guidance is used up. You can always read the scripture below.
+divination.noticeQuotaGranted	ท่านได้รับสิทธิ์เพิ่มแล้ว แตะด้านล่างเพื่อรับคำชี้แนะจากนักพรตสำหรับกวานี้	You have earned another reading. Tap below to receive the hermit's guidance for this hexagram.
+divination.noticeUnauthenticated	ยืนยันตัวตนกับระบบไม่สำเร็จ จึงแสดงตัวบทจากคัมภีร์แทน	Signing in to the service failed, so the scripture is shown instead.
+divination.openSettings	เปิดการตั้งค่า	Open settings
+divination.recordNotFound	ไม่พบบันทึกนี้	This record was not found.
+divination.reportFailed	ส่งรายงานไม่สำเร็จ โปรดลองใหม่	The report could not be sent. Please try again.
+divination.reportSubmit	ส่งรายงาน	Send report
+divination.reportThanks	ขอบคุณ เราได้รับรายงานแล้วและจะตรวจสอบ	Thank you. We have your report and will look into it.
+divination.reportTitle	รายงานคำตอบนี้	Report this answer
+divination.savedNote	บันทึกลงในบันทึกชะตาแล้ว	Saved to your journal
+divination.scriptureUnavailable	ไม่สามารถเปิดคัมภีร์ได้	The book could not be opened.
+divination.seePlans	ดูแพ็กเกจ	See plans
+divination.send	ส่ง	Send
+divination.settling	กำลังตั้งจิต...	Settling your mind...
+divination.shareCard	แชร์การ์ดคำทำนาย	Share reading card
+divination.stay	อยู่ต่อ	Stay
+divination.tapToReadFull	แตะที่กวาเพื่ออ่านตัวบทเต็มในคัมภีร์	Tap a hexagram to read its full text in the book
+divination.termPrimaryMeaning	ภาพของเรื่องนี้ในตอนนี้	A picture of your matter as it stands now
+divination.termRelatingMeaning	ทิศที่เรื่องกำลังเปลี่ยนไป เกิดจากเส้นแปรที่ท่านโยนได้	Where the matter is heading, drawn from the changing lines you tossed
+divination.titleCasting	เสี่ยงทาย	Casting
+divination.titleReading	คำทำนาย	Your reading
+divination.titleReveal	ฉักกะปรากฏ	The hexagram appears
+divination.titleSafety	หยุดพักก่อน	Pause for a moment
+divination.toss	โยนเหรียญ	Toss the coins
+divination.tossHint	แตะเหรียญหรือปุ่มด้านล่างทีละครั้ง เส้นจะต่อขึ้นจากล่างจนครบหกเส้น	Tap the coins or the button below, one toss at a time. The lines build upward from the bottom until there are six.
+divination.tossNext	โยนครั้งต่อไป	Next toss
+divination.tossRest	โยนต่อเนื่องจนครบ	Toss the rest
+divination.unrolling	สูดลมหายใจลึก ๆ ... คัมภีร์กำลังเปิดออก	Take a deep breath... the book is opening
+divination.yearHexagramMissing	ยังไม่พบกวาประจำปีของท่าน โปรดเสี่ยงทายกวาประจำปีก่อน แล้วจึงถามนักพรตเรื่องปีนี้	We could not find your year hexagram. Cast your year hexagram first, then ask the hermit about this year.
+divination.yearOpening	กำลังเปิดกวาประจำปีของท่าน...	Opening your year hexagram...
+divination.lineGloss(OLD_YIN)	เส้นขาดที่กำลังกลายเป็นเส้นเต็ม จะพาไปสู่ “กวาแปร”	A broken line turning solid. It leads to the “relating hexagram”
+divination.lineGloss(YOUNG_YANG)	เส้นเต็ม เป็นเส้นนิ่ง ไม่เปลี่ยน	A solid line. Steady, it does not change
+divination.lineGloss(YOUNG_YIN)	เส้นขาด เป็นเส้นนิ่ง ไม่เปลี่ยน	A broken line. Steady, it does not change
+divination.lineGloss(OLD_YANG)	เส้นเต็มที่กำลังกลายเป็นเส้นขาด จะพาไปสู่ “กวาแปร”	A solid line turning broken. It leads to the “relating hexagram”
+divination.lineLabel(OLD_YIN)	หยินแก่ (๖) — เส้นแปร	Old yin (6) — changing line
+divination.lineLabel(YOUNG_YANG)	หยางอ่อน (๗)	Young yang (7)
+divination.lineLabel(YOUNG_YIN)	หยินอ่อน (๘)	Young yin (8)
+divination.lineLabel(OLD_YANG)	หยางแก่ (๙) — เส้นแปร	Old yang (9) — changing line
+divination.noticeRateLimited(1)	โปรดเว้นจังหวะหายใจสักครู่ (๑ วินาที) แล้วจึงถามนักพรตอีกครั้ง	Please take a breath (1 second) and then ask the hermit again.
+divination.noticeRateLimited(3)	โปรดเว้นจังหวะหายใจสักครู่ (๓ วินาที) แล้วจึงถามนักพรตอีกครั้ง	Please take a breath (3 seconds) and then ask the hermit again.
+divination.reportReason(text)	อื่น ๆ	Other
+divination.watchAdForGuidance(1)	ชมโฆษณาสั้น รับคำชี้แนะ (เหลือ ๑)	Watch a short ad for guidance (1 left)
+divination.watchAdForGuidance(3)	ชมโฆษณาสั้น รับคำชี้แนะ (เหลือ ๓)	Watch a short ad for guidance (3 left)
+home.campaignCast(text)	กวาประจำปีของท่าน: ‹x›	Your year hexagram: ‹x›
+home.campaignNew(1)	กวาประจำปีระกา ๕๔๔ · ยังไม่ได้เสี่ยง	Hexagram for the Year of the Rooster 1 · not cast yet
+home.campaignNew(3)	กวาประจำปีกุน ๕๔๖ · ยังไม่ได้เสี่ยง	Hexagram for the Year of the Pig 3 · not cast yet
+home.dailyBubbleDescription(text)	กวาวันนี้ ‹x› แตะเพื่ออ่านคำทำนายประจำวัน	Today's hexagram, ‹x›. Tap to read today's message
+home.adUnavailableOrScripture	ยังไม่มีโฆษณาพร้อมแสดง โปรดลองใหม่อีกครู่ หรือเสี่ยงทายอ่านตัวบทไปก่อน	No ad is ready right now. Try again shortly, or cast and read the scripture first.
+home.appName	อี้จิง	I Ching
+home.askPlaceholder	พิมพ์คำถาม หรือเว้นว่างไว้อธิษฐานในใจ	Type a question, or ask in silence
+home.askYearTitle	ถามนักพรตเรื่องปีนี้	Ask the hermit about this year
+home.campaignActionCast	เสี่ยง	Cast
+home.campaignActionView	ดู	View
+home.dailyBubbleCta	แตะดูคำทำนาย	Tap to read
+home.dailyBubbleLabel	กวาวันนี้	Today's hexagram
+home.hubQuestion	วันนี้จะเสี่ยงทาย\nด้วยวิธีใด	How will you\nask today?
+home.ichingCardBody	ถามคำถาม โยนเหรียญ ๖ ครั้ง อ่านคัมภีร์และคำชี้แนะจากนักพรต	Ask a question, toss the coins six times, read the scripture and the hermit's guidance
+home.ichingCardTagline	โยนเหรียญ ๖ ครั้ง\nฟังคำชี้แนะจากนักพรต	Toss the coins six times,\nhear the hermit's guidance
+home.modeIching	อี้จิง	I Ching
+home.modeSiamsi	เซียมซี	Siam Si
+home.preCastAdBody	ชมโฆษณาสั้น ๆ เพื่อรับคำชี้แนะจากนักพรตสำหรับการเสี่ยงทายครั้งนี้	Watch a short ad to receive the hermit's guidance for this cast.
+home.preCastAdTitle	รับคำชี้แนะจากนักพรต	Get the hermit's guidance
+home.preCastBlankQuestion	อธิษฐานในใจ	Silent prayer
+home.preCastReady	เริ่มเสี่ยงทาย	Begin casting
+home.preCastReadyTitle	พร้อมรับคำชี้แนะแล้ว	Guidance is ready
+home.preCastUpsellBody	ท่านยังรับคำชี้แนะจากนักพรตสำหรับการเสี่ยงทายครั้งนี้ได้	You can still receive the hermit's guidance for this cast.
+home.preCastUpsellTitle	คำชี้แนะจากโฆษณาของวันนี้ครบแล้ว	Today's ad-supported guidance is used up
+home.preCastWatchAd	ชมโฆษณาสั้น แล้วเริ่มเสี่ยงทาย	Watch a short ad, then cast
+home.preCastWithoutWords	เสี่ยงทาย อ่านตัวบทคัมภีร์อย่างเดียว	Cast and read the scripture only
+home.productsFailed	ยังโหลดแพ็กเกจจากร้านค้าไม่ได้ โปรดตรวจสอบอินเทอร์เน็ตแล้วลองใหม่	Plans could not be loaded from the store. Check your connection and try again.
+home.ritualCaption	ตั้งจิตถึงเรื่องนั้น แล้วแตะเหรียญเพื่อโยน ๖ ครั้ง	Hold the question in mind, then tap the coins to toss six times
+home.ritualPrompt	มีเรื่องใดค้างใจ	What is on your mind?
+home.settings	ตั้งค่า	Settings
+home.siamsiCardBody	เลือกตำรา อธิษฐาน เขย่ากระบอก รับใบเซียมซีพร้อมคำแปล	Choose a set, pray, shake the cylinder and receive a slip with its meaning
+home.siamsiCardTagline	เขย่ากระบอก\nรับใบเซียมซีพร้อมคำแปล	Shake the cylinder,\ndraw a slip and its meaning
+home.siamsiPreCastReady	แปลความหมาย	Interpret
+home.siamsiPreCastWatchAd	ชมโฆษณาสั้น แล้วแปลความหมาย	Watch a short ad, then interpret
+home.siamsiPreCastWithoutWords	อ่านใบเซียมซีอย่างเดียว	Read the slip only
+home.startButton	เริ่มเสี่ยงทาย	Begin casting
+home.startButtonDeciding	กำลังตั้งจิต...	Settling your mind...
+home.streakStart	เปิดอ่านกวาวันนี้ เพื่อเริ่มนับวันแรก	Open today's hexagram to start your streak
+home.tabAsk	หน้าแรก	Home
+home.tabJournal	บันทึกชะตา	Journal
+home.tabLibrary	คัมภีร์	Library
+home.yearBubbleLabel	กวาปีนี้ของท่าน	Your year
+home.yearPlaceholder	พิมพ์สิ่งที่ค้างคาใจ หรือเว้นว่างไว้เพื่ออธิษฐานในใจ...	Type what is on your mind, or leave it blank and ask silently...
+home.streakBest(text, 1)	‹x› · ดีที่สุด ๑ วัน	‹x› · best 1 day
+home.streakBest(text, 3)	‹x› · ดีที่สุด ๓ วัน	‹x› · best 3 days
+home.streakDayLabel(1)	๑	1
+home.streakDayLabel(3)	๓	3
+home.streakKeep(text)	‹x› · เปิดอ่านกวาวันนี้เพื่อไม่ให้ขาด	‹x› · open today's hexagram to keep it going
+home.streakNextTheme(text, 1, text)	‹x› · อีก ๑ วันปลดล็อกธีม‹x›	‹x› · 1 more day to unlock the ‹x› theme
+home.streakNextTheme(text, 3, text)	‹x› · อีก ๓ วันปลดล็อกธีม‹x›	‹x› · 3 more days to unlock the ‹x› theme
+home.streakRun(1)	ต่อเนื่อง ๑ วัน	1-day streak
+home.streakRun(3)	ต่อเนื่อง ๓ วัน	3-day streak
+home.yearBubbleDescription(text)	กวาประจำปีของท่าน ‹x› แตะเพื่ออ่านคำทำนายประจำปี	Your year's hexagram, ‹x›. Tap to read it
+journal.askHermitAction	รับคำชี้แนะจากนักพรต	Get the hermit's guidance
+journal.askHermitBody	กวานี้ยังไม่ได้รับคำชี้แนะจากนักพรต หากคำทำนายถูกตัดกลางทาง ท่านรับต่อได้โดยไม่เสียสิทธิ์ซ้ำ	The hermit has not yet answered this hexagram. If the reading was cut short, you can pick it up again without using another reading.
+journal.delete	ลบ	Delete
+journal.deleteBody	บันทึกที่ลบแล้วจะไม่สามารถนำกลับคืนมาได้	A deleted entry cannot be brought back.
+journal.deleteDescription	ลบบันทึก	Delete entry
+journal.deleteTitle	ลบบันทึกนี้?	Delete this entry?
+journal.emptyAction	เสี่ยงทายครั้งแรก	Cast for the first time
+journal.emptyBody	ทุกครั้งที่ท่านเสี่ยงทาย คำถามและคำชี้แนะจะถูกจารึกไว้ที่นี่\nให้ย้อนกลับมาทบทวนตามกาลเวลา	Each time you cast, your question and its guidance are kept here.\nCome back to them as time passes.
+journal.emptyTitle	บันทึกชะตายังว่างเปล่า	Your journal is empty
+journal.filterAll	ทั้งหมด	All
+journal.filterIching	อี้จิง	I Ching
+journal.filterSiamsi	เซียมซี	Siam Si
+journal.hiddenBody	ยังเก็บไว้ในเครื่องของท่าน · เปิดดูทั้งหมดและกู้คืนข้ามเครื่องได้ด้วย Premium	Still kept on your device · see them all and restore across devices with Premium
+journal.notePlaceholder	จดบันทึกส่วนตัว: สิ่งที่เกิดขึ้น สิ่งที่ได้เรียนรู้...	A private note: what happened, what you learned...
+journal.outcomeNo	ไม่เกิดขึ้น	It did not happen
+journal.outcomePartly	เกิดขึ้นบางส่วน	Partly
+journal.outcomeQuestion	เกิดขึ้นจริงไหม	Did it come true?
+journal.outcomeYes	เกิดขึ้นจริง	It happened
+journal.prayedInHeart	อธิษฐานในใจ	Silent prayer
+journal.save	บันทึก	Save
+journal.scriptureTag	ตัวบทคัมภีร์	Original text
+journal.seePlans	ดูแพ็กเกจ	See plans
+journal.setMissing	ตำราชุดนี้ไม่มีในเครื่องแล้ว	This set is no longer on your device.
+journal.shareSlip	แชร์ใบเซียมซี	Share slip
+journal.siamsiTag	เซียมซี	Siam Si
+journal.title	บันทึกชะตา	Journal
+journal.yearReading	กวาประจำปี	Year hexagram
+journal.hiddenTitle(1)	บันทึกเก่าอีก ๑ รายการ	1 older entry
+journal.hiddenTitle(3)	บันทึกเก่าอีก ๓ รายการ	3 older entries
+journal.siamsiRow(text, 1, text, text, false)	‹x› ใบที่ ๑ ‹x› · ‹x›	‹x› · Slip 1 ‹x› · ‹x›
+journal.siamsiRow(text, 1, text, text, true)	‹x› ใบที่ ๑ ‹x› · ‹x› · มีคำแปล	‹x› · Slip 1 ‹x› · ‹x› · Interpreted
+journal.siamsiRow(text, 3, text, text, false)	‹x› ใบที่ ๓ ‹x› · ‹x›	‹x› · Slip 3 ‹x› · ‹x›
+journal.siamsiRow(text, 3, text, text, true)	‹x› ใบที่ ๓ ‹x› · ‹x› · มีคำแปล	‹x› · Slip 3 ‹x› · ‹x› · Interpreted
+journal.subtitle(1, 1)	๑ วันล่าสุด · ๑ ครั้งแห่งการถามไถ่	Last 1 day · 1 question asked
+journal.subtitle(1, 3)	๑ วันล่าสุด · ๓ ครั้งแห่งการถามไถ่	Last 1 day · 3 questions asked
+journal.subtitle(3, 1)	๓ วันล่าสุด · ๑ ครั้งแห่งการถามไถ่	Last 3 days · 1 question asked
+journal.subtitle(3, 3)	๓ วันล่าสุด · ๓ ครั้งแห่งการถามไถ่	Last 3 days · 3 questions asked
+library.clear	ล้าง	Clear
+library.filterAll	ทั้งหมด	All
+library.lowerTrigram	ภายใน\n(ตรีแกรมล่าง)	Lower trigram
+library.lowerTrigramMeaning	ตรีแกรมคือชุดเส้นสามเส้น กวาหนึ่งเกิดจากสองตรีแกรมซ้อนกัน ชุดล่างบอกตัวท่านและสิ่งที่อยู่ภายในใจ	A trigram is a set of three lines; each hexagram stacks two. The lower one shows you and what lies within
+library.noResults	ไม่พบกวาที่ตรงกับการค้นหา	No hexagram matches your search.
+library.overview	ภาพรวม	Overview
+library.searchPlaceholder	ค้นหาด้วยชื่อ เลข หรือความหมาย	Search by name, number or meaning
+library.sixLines	เส้นทั้งหก (จากบนลงล่าง)	The six lines (top to bottom)
+library.subtitle	สารานุกรมแห่งความเปลี่ยนแปลง	An encyclopedia of change
+library.title	คัมภีร์ ๖๔ กวา	The 64 Hexagrams
+library.upperTrigram	ภายนอก\n(ตรีแกรมบน)	Upper trigram
+library.upperTrigramMeaning	ตรีแกรมคือชุดเส้นสามเส้น กวาหนึ่งเกิดจากสองตรีแกรมซ้อนกัน ชุดบนบอกสิ่งรอบตัวและสถานการณ์ภายนอก	A trigram is a set of three lines; each hexagram stacks two. The upper one shows the world around you
+library.whenAllLinesChange	เมื่อเส้นทั้งหกแปร	When all six lines change
+library.hexagramNumber(1)	กวาที่ ๑	Hexagram 1
+library.hexagramNumber(3)	กวาที่ ๓	Hexagram 3
+library.linePosition(1)	เส้นที่ หนึ่ง	Line 1
+library.linePosition(3)	เส้นที่ สาม	Line 3
+library.noResultsFor(text)	ไม่พบกวาที่ตรงกับ “‹x›”	No hexagram matches “‹x›”.
+onboarding.aboutCategory(text)	เรื่อง‹x›	About ‹x›
+onboarding.acceptAndStart	รับทราบและเริ่มต้น	I understand, begin
+onboarding.askBlank	เว้นว่างไว้ อธิษฐานในใจ…	Leave it blank, ask silently…
+onboarding.askBody	อี้จิงคือคัมภีร์โบราณของจีน ที่ผู้คนใช้ถามทางในยามลังเล\nพิมพ์คำถามของท่าน\nหรือเว้นว่างไว้แล้วอธิษฐานในใจก็ได้	The I Ching is an ancient Chinese book that people consult in times of doubt.\nType your question,\nor leave it blank and ask silently.
+onboarding.askTitle	ถามเรื่องที่ค้างใจ	Ask what is on your mind
+onboarding.castBody	เหรียญสามเหรียญ โยนหนึ่งครั้งได้หนึ่งเส้น\nต่อขึ้นจากล่างทีละเส้น\nครบหกเส้นเรียกว่า “กวา” หนึ่งใน ๖๔ กวาของคัมภีร์	Three coins, one toss, one line.\nThe lines build upward from the bottom.\nSix lines make a hexagram, one of the book's 64.
+onboarding.castTitle	โยนเหรียญหกครั้ง	Toss the coins six times
+onboarding.disclaimerTitle	ก่อนเริ่มถามทาง	Before you begin
+onboarding.languageEnglish	English	English
+onboarding.languageHint	เปลี่ยนได้ในตั้งค่า · Change anytime in Settings	เปลี่ยนได้ในตั้งค่า · Change anytime in Settings
+onboarding.languageThai	ภาษาไทย	ภาษาไทย
+onboarding.languageTitle	ภาษา / Language	ภาษา / Language
+onboarding.next	ถัดไป	Next
+onboarding.noQuestionNeeded	ไม่ต้องเอ่ยคำถามก็ได้	No need to speak a question
+onboarding.points	(เพื่อความบันเทิงและการสะท้อนคิด, คำทำนายช่วยให้ท่านใคร่ครวญสถานการณ์ มิใช่คำแนะนำทางการแพทย์ กฎหมาย การเงิน หรือจิตวิทยา โปรดใช้วิจารณญาณก่อนตัดสินใจเรื่องสำคัญ) | (เนื้อหาสร้างโดย AI, นักพรตในแอปนี้คือผู้ช่วย AI (Google Gemini) ที่สวมบทบาทและอ้างอิงตัวบทคัมภีร์อี้จิงจริง คำตอบอาจคลาดเคลื่อนได้) | (ความเป็นส่วนตัว, คำถามของท่านจะถูกส่งไปประมวลผลที่ Google Gemini โปรดอย่าพิมพ์ข้อมูลที่ระบุตัวตน เช่น เลขบัตร ที่อยู่ หรือข้อมูลสุขภาพ) | (ยามทุกข์ใจ, หากท่านกำลังรู้สึกไม่ปลอดภัยหรือคิดทำร้ายตนเอง โปรดโทรสายด่วนสุขภาพจิต 1323 หรือเหตุฉุกเฉิน 1669)	(For reflection and entertainment, A reading helps you reflect on your situation. It is not medical, legal, financial or psychological advice. Please use your own judgment on important decisions.) | (Content made by AI, The hermit in this app is an AI assistant (Google Gemini) playing a role and drawing on the real I Ching text. Its answers can be wrong.) | (Privacy, Your question is sent to Google Gemini for processing. Please do not type identifying details such as ID numbers, addresses or health information.) | (In hard times, If you feel unsafe or are thinking of harming yourself, please contact your local emergency services, or find a helpline near you at findahelpline.com.)
+onboarding.practiceDone	ครบหกเส้น ได้หนึ่งกวา · แตะเพื่อลองใหม่	Six lines make a hexagram · tap to try again
+onboarding.privacy	นโยบายความเป็นส่วนตัว	Privacy policy
+onboarding.privacyPath	/privacy	/en/privacy
+onboarding.readBody	ชั้นแรก คือตัวบทคัมภีร์ของกวาที่ท่านได้\nชั้นที่สอง คือคำชี้แนะจากนักพรต\nซึ่ง AI เรียบเรียงจากตัวบท\nให้ตรงกับคำถามของท่าน	First, the book's own text for your hexagram.\nSecond, the hermit's guidance,\nwritten by AI from that text\nto fit your question.
+onboarding.readNote	เสี่ยงทายและอ่านตัวบทได้เสมอ\nส่วนคำชี้แนะจากนักพรตมีจำนวนต่อวัน\nหน้าแรกบอกที่เหลือไว้ก่อนท่านเริ่มทุกครั้ง	You can always cast and read the text.\nThe hermit's guidance is limited each day.\nThe home screen shows what is left before you begin.
+onboarding.readTitle	อ่านคำตอบสองชั้น	Read the answer in two layers
+onboarding.sampleJudgment	“สิ่งเล็กจากไป สิ่งใหญ่มาถึง เป็นมงคล แผ่ซ่าน”	“The small go away, the great arrive. Good fortune. Flourishing.”
+onboarding.sampleName	๑๑ · ไท่ สันติ, ความรุ่งเรือง	11 · Tài · Peace
+onboarding.skip	ข้าม	Skip
+onboarding.terms	ข้อกำหนดการใช้งาน	Terms of use
+onboarding.termsPath	/terms	/en/terms
+onboarding.tossLabel	โยนเหรียญ	Toss the coins
+onboarding.tryTapping	ลองแตะเหรียญดู	Try tapping the coins
+onboarding.pageOf(1, 1)	หน้า ๑ จาก ๑	Page 1 of 1
+onboarding.pageOf(1, 3)	หน้า ๑ จาก ๓	Page 1 of 3
+onboarding.pageOf(3, 1)	หน้า ๓ จาก ๑	Page 3 of 1
+onboarding.pageOf(3, 3)	หน้า ๓ จาก ๓	Page 3 of 3
+onboarding.practiceLineName(OLD_YIN)	เส้นขาดที่กำลังแปร	Broken line, changing
+onboarding.practiceLineName(YOUNG_YANG)	เส้นเต็ม (หยาง)	Solid line (yang)
+onboarding.practiceLineName(YOUNG_YIN)	เส้นขาด (หยิน)	Broken line (yin)
+onboarding.practiceLineName(OLD_YANG)	เส้นเต็มที่กำลังแปร	Solid line, changing
+onboarding.practiceProgress(1, text)	๑ / ๖ · ‹x›	1 / 6 · ‹x›
+onboarding.practiceProgress(3, text)	๓ / ๖ · ‹x›	3 / 6 · ‹x›
+paywall.coinsNote(1)	๑ เหรียญ = ๑ คำทำนายจากนักพรต ไม่มีวันหมดอายุ · ใช้เมื่อสิทธิ์ของวันหมด · มีอยู่ ๑ เหรียญ	1 coin = 1 hermit reading. Coins never expire. Used when the day's readings run out. You have 1.
+paywall.coinsNote(3)	๑ เหรียญ = ๑ คำทำนายจากนักพรต ไม่มีวันหมดอายุ · ใช้เมื่อสิทธิ์ของวันหมด · มีอยู่ ๓ เหรียญ	1 coin = 1 hermit reading. Coins never expire. Used when the day's readings run out. You have 3.
+paywall.awaitingPayment	รอการชำระเงินให้เสร็จสิ้น สิทธิ์จะเข้าเองเมื่อชำระแล้ว โปรดอย่าซื้อซ้ำ	Waiting for the payment to finish. Your access will arrive on its own once it is paid. Please do not buy again.
+paywall.benefits	คำทำนายจากนักพรต วันละ ๕ ครั้ง ด้วยปัญญาที่ลึกกว่า | ถามต่อกับนักพรตได้ ๓ คำถามในแต่ละคำทำนาย | บันทึกชะตาไม่จำกัด และกู้คืนข้ามเครื่องได้ | ไม่มีโฆษณา	5 readings a day from the hermit, with deeper insight | Ask the hermit 3 follow-up questions on each reading | Unlimited journal, restorable across devices | No ads
+paywall.bestValue	คุ้มที่สุด	Best value
+paywall.coinsHeading	ไม่ชอบสมัครสมาชิก?	Prefer not to subscribe?
+paywall.coinsReceived	ได้รับเหรียญแล้ว เก็บไว้ใช้วันไหนก็ได้ ไม่มีวันหมดอายุ	Coins received. Keep them for any day. They never expire.
+paywall.manage	จัดการการสมัคร	Manage subscription
+paywall.pending	ชำระเงินแล้ว แต่ระบบยังไม่อัปเดตสิทธิ์ โปรดอย่าซื้อซ้ำ กดกู้คืนการซื้ออีกครั้งในอีกสักครู่	Payment received, but your access has not updated yet. Please do not buy again. Tap Restore purchases again in a little while.
+paywall.planMonthly	รายเดือน	Monthly
+paywall.planYearly	รายปี	Yearly
+paywall.privacy	นโยบายความเป็นส่วนตัว	Privacy policy
+paywall.privacyPath	/privacy	/en/privacy
+paywall.productsFailed	ยังโหลดแพ็กเกจจากร้านค้าไม่ได้ โปรดตรวจสอบอินเทอร์เน็ตแล้วลองใหม่	Could not load the plans from the store. Please check your connection and try again.
+paywall.reload	ลองโหลดใหม่	Try again
+paywall.restore	กู้คืนการซื้อ	Restore purchases
+paywall.restoreFailed	กู้คืนไม่สำเร็จ โปรดลองใหม่อีกครั้ง	Could not restore. Please try again.
+paywall.restoreNothing	ไม่พบการสมัครสมาชิกที่ยังใช้งานอยู่	No active subscription was found.
+paywall.restoredPremium	กู้คืนสมาชิก Premium แล้ว	Your Premium membership is restored.
+paywall.tagline	ให้นักพรตร่วมพินิจทุกการตัดสินใจของท่าน	Let the hermit reflect with you on every decision.
+paywall.terms	ข้อกำหนดการใช้งาน	Terms of use
+paywall.termsPath	/terms	/en/terms
+paywall.title	อี้จิง Premium	I Ching Premium
+paywall.welcomePremium	ยินดีต้อนรับสู่ Premium	Welcome to Premium
+paywall.memberLine(1795158300000)	ท่านเป็นสมาชิก Premium ถึง ๒๐ พฤศจิกายน ๒๕๖๙	You are a Premium member until 20 Nov 2026
+paywall.pricePerPeriod(MONTHLY)	US$3.00/เดือน	US$3.00/month
+paywall.pricePerPeriod(YEARLY+trial)	US$18.00/ปี	US$18.00/year
+paywall.pricePerPeriod(COINS)	US$0.99/	US$0.99/
+paywall.renewalTerms(MONTHLY)	เรียกเก็บ US$3.00 ทุกเดือน ต่ออายุอัตโนมัติจนกว่าจะยกเลิก ยกเลิกได้ทุกเมื่อในการตั้งค่าบัญชีของร้านค้า อย่างน้อย ๒๔ ชั่วโมงก่อนรอบบิลถัดไป	US$3.00 per month. Renews automatically until you cancel. You can cancel any time in your store account settings, at least 24 hours before the next billing date.
+paywall.renewalTerms(YEARLY+trial)	ทดลองฟรี 7 วัน จากนั้น เรียกเก็บ US$18.00 ทุกปี ต่ออายุอัตโนมัติจนกว่าจะยกเลิก ยกเลิกได้ทุกเมื่อในการตั้งค่าบัญชีของร้านค้า อย่างน้อย ๒๔ ชั่วโมงก่อนรอบบิลถัดไป	7-day free trial, then US$18.00 per year. Renews automatically until you cancel. You can cancel any time in your store account settings, at least 24 hours before the next billing date.
+paywall.renewalTerms(COINS)	เรียกเก็บ US$0.99 ทุกรอบ ต่ออายุอัตโนมัติจนกว่าจะยกเลิก ยกเลิกได้ทุกเมื่อในการตั้งค่าบัญชีของร้านค้า อย่างน้อย ๒๔ ชั่วโมงก่อนรอบบิลถัดไป	US$0.99 per billing period. Renews automatically until you cancel. You can cancel any time in your store account settings, at least 24 hours before the next billing date.
+paywall.restoredCoins(1)	ได้รับ ๑ เหรียญแล้ว	1 coin received.
+paywall.restoredCoins(3)	ได้รับ ๓ เหรียญแล้ว	3 coins received.
+paywall.savePercent(1)	ประหยัด ๑%	Save 1%
+paywall.savePercent(3)	ประหยัด ๓%	Save 3%
+paywall.startTrial(text)	เริ่ม‹x›	Start ‹x›
+paywall.subscribe(MONTHLY)	สมัคร US$3.00/เดือน	Subscribe US$3.00/month
+paywall.subscribe(YEARLY+trial)	สมัคร US$18.00/ปี	Subscribe US$18.00/year
+paywall.subscribe(COINS)	สมัคร US$0.99/	Subscribe US$0.99/
+paywall.trialLabel(MONTHLY)	∅	∅
+paywall.trialLabel(YEARLY+trial)	ทดลองฟรี 7 วัน	7-day free trial
+paywall.trialLabel(COINS)	∅	∅
+poster.closeCard	ปิดโปรนี้	Close this offer
+poster.closePopup	ปิดประกาศนี้	Close this notice
+poster.labelWithEnd(text, 1795158300000, Asia/Bangkok)	‹x› · ถึง ๒๐ พ.ย.	‹x› · until 20 Nov 2026
+prayer.how	กล่าวในใจหรือออกเสียงก็ได้	Say it silently or aloud
+prayer.listen	ฟังคำอธิษฐาน	Listen to the prayer
+prayer.listenStop	หยุดฟัง	Stop
+prayer.notReady	ยังไม่พร้อม	Not yet
+prayer.prayedIching	อธิษฐานแล้ว เริ่มโยนเหรียญ	I have prayed. Toss the coins
+prayer.prayedSiamsi	อธิษฐานแล้ว เริ่มเขย่า	I have prayed. Shake the sticks
+prayer.title	ตั้งจิตอธิษฐาน	Make your prayer
+prayer.iching(text)	PrayerText(lines=[[PrayerPart(text=ข้าพเจ้า , blank=false), PrayerPart(text=(ชื่อ นามสกุล), blank=true)], [PrayerPart(text=ขอคารวะฟ้าและดิน, blank=false)], [PrayerPart(text=ผู้รู้แจ้งในความเปลี่ยนแปลงทั้งปวง, blank=false)], [PrayerPart(text=ข้าพเจ้าตั้งจิตถามเรื่อง “‹x›”, blank=false)], [PrayerPart(text=ขอเหรียญทั้งสามที่จะโยนหกครั้งนี้, blank=false)], [PrayerPart(text=ชี้ทางแก่ข้าพเจ้าด้วยเถิด, blank=false)]])	PrayerText(lines=[[PrayerPart(text=I, , blank=false), PrayerPart(text=(your name), blank=true), PrayerPart(text=,, blank=false)], [PrayerPart(text=bow to Heaven and Earth, who know every change., blank=false)], [PrayerPart(text=I ask: “‹x›”, blank=false)], [PrayerPart(text=May these three coins, tossed six times, show me the way., blank=false)]])
+prayer.siamsi(text)	PrayerText(lines=[[PrayerPart(text=ข้าพเจ้า , blank=false), PrayerPart(text=(ชื่อ นามสกุล), blank=true)], [PrayerPart(text=ขอน้อมจิตอธิษฐาน, blank=false)], [PrayerPart(text=ต่อสิ่งศักดิ์สิทธิ์ทั้งหลาย, blank=false)], [PrayerPart(text=ข้าพเจ้ามีเรื่องค้างคาใจ, blank=false)], [PrayerPart(text=คือเรื่อง , blank=false), PrayerPart(text=(นึกถึงเรื่องนั้น), blank=true)], [PrayerPart(text=ขอ‹x›, blank=false)], [PrayerPart(text=ที่จะเสี่ยงต่อไปนี้, blank=false)], [PrayerPart(text=ชี้ทางที่ถูกที่ควรแก่ข้าพเจ้าด้วยเถิด, blank=false)]])	PrayerText(lines=[[PrayerPart(text=I, , blank=false), PrayerPart(text=(your name), blank=true), PrayerPart(text=,, blank=false)], [PrayerPart(text=pray with an open heart to all that is sacred., blank=false)], [PrayerPart(text=Something weighs on my mind: , blank=false), PrayerPart(text=(think of it now), blank=true), PrayerPart(text=., blank=false)], [PrayerPart(text=May the ‹x› I am about to draw show me the right path., blank=false)]])
+reading.aiDisclaimer	เนื้อหาคำทำนายสร้างโดย AI อ้างอิงคัมภีร์อี้จิง · เพื่อความบันเทิงและการสะท้อนคิด ไม่ใช่คำแนะนำทางการแพทย์ กฎหมาย หรือการเงิน	This reading is written by AI from the I Ching text · for reflection and entertainment, not medical, legal or financial advice
+reading.allLinesChange	เส้นทั้งหกแปร	All six lines changing
+reading.changesInto	เปลี่ยนเป็น	Changes into
+reading.hermitStudying	นักพรตกำลังพินิจคัมภีร์...	The hermit is studying the book...
+reading.image	ภาพลักษณ์	Image
+reading.judgment	คำตัดสิน	Judgment
+reading.primaryLabel	ตอนนี้ (กวาหลัก)	Primary hexagram
+reading.relatingLabel	แนวโน้ม (กวาแปร)	Relating hexagram
+reading.reportAction	รายงานคำตอบไม่เหมาะสม	Report an inappropriate answer
+reading.reported	รายงานแล้ว	Reported
+reading.scriptureDisclaimer	ตัวบทจากคัมภีร์อี้จิง · เพื่อความบันเทิงและการสะท้อนคิด ไม่ใช่คำแนะนำทางการแพทย์ กฎหมาย หรือการเงิน	Text from the I Ching · for reflection and entertainment, not medical, legal or financial advice
+reading.scriptureTitle	ตัวบทคัมภีร์ดั้งเดิม	Original scripture
+reading.sheetHermit	คำชี้แนะจากนักพรต	The hermit's guidance
+reading.sheetScripture	ตัวบทจากคัมภีร์	Text from the book
+reading.unspokenQuestion	ตั้งจิตอธิษฐาน มิได้เอ่ยคำถาม	A silent prayer, no question spoken
+reading.relatingHeading(text)	แนวโน้ม (กวาแปร) · ‹x›	Relating hexagram · ‹x›
+reading.sectionTitle(ดวงเด่น)	ดวงเด่น	Going well
+reading.sectionTitle(ควรระวัง)	ควรระวัง	Watch out
+reading.sectionTitle(คำแนะนำ)	คำแนะนำ	What to do
+review.rateApp	ให้คะแนนแอป	Rate the app
+review.rateAppSubtitle	รีวิวใน Google Play ช่วยให้คนอื่นเจอแอปนี้	A review on Google Play helps others find this app
+settings.accountId(text)	รหัสบัญชี ‹x›	Account ID ‹x›
+settings.coinsNote(1)	เหรียญ ๑ (ไม่มีวันหมดอายุ)	Coins: 1 (never expire)
+settings.coinsNote(3)	เหรียญ ๓ (ไม่มีวันหมดอายุ)	Coins: 3 (never expire)
+settings.feedbackCounter(1, 1)	๑/๑	1/1
+settings.feedbackCounter(1, 3)	๑/๓	1/3
+settings.feedbackCounter(3, 1)	๓/๑	3/1
+settings.feedbackCounter(3, 3)	๓/๓	3/3
+settings.aboutBody	อี้จิง AI ใช้การโยนเหรียญสามเหรียญหกครั้งตามตำราดั้งเดิม แล้วอ้างอิงตัวบทคัมภีร์อี้จิง ๖๔ กวา ๓๘๔ เส้น เป็นแก่นของคำชี้แนะทุกครั้ง คำชี้แนะสร้างโดย AI (Google Gemini) มีไว้เพื่อความบันเทิงและการสะท้อนคิด มิใช่คำแนะนำทางการแพทย์ กฎหมาย หรือการเงิน	I Ching AI tosses three coins six times, as in the traditional method, and builds every reading on the text of the I Ching's 64 hexagrams and 384 lines. The guidance is generated by AI (Google Gemini) and is for entertainment and reflection. It is not medical, legal or financial advice.
+settings.dailyPush	แจ้งเตือนกวาประจำวัน	Daily hexagram reminder
+settings.dailyPushSubtitle	ทุกเช้าเวลา ๗ นาฬิกา	Once a day, every morning
+settings.deleteAccount	ลบบัญชีและข้อมูลทั้งหมด	Delete account and all data
+settings.deleteBody	บันทึกชะตา บทสนทนา และเหรียญที่เหลือจะถูกลบถาวรทั้งบนเครื่องนี้และบนระบบ ไม่สามารถกู้คืนได้ การลบบัญชีไม่ยกเลิกการสมัครสมาชิก โปรดยกเลิกในการตั้งค่าของ App Store / Google Play ด้วย	Your journal, conversations and remaining coins will be permanently deleted from this device and from our system. This cannot be undone. Deleting your account does not cancel your subscription. Please also cancel it in the App Store / Google Play settings.
+settings.deleteConfirm	ลบถาวร	Delete permanently
+settings.deleteFailed	ลบบัญชีไม่สำเร็จ โปรดตรวจสอบอินเทอร์เน็ตแล้วลองใหม่	Could not delete the account. Please check your connection and try again.
+settings.deleteTitle	ลบบัญชีและข้อมูลทั้งหมด?	Delete account and all data?
+settings.details	รายละเอียด	Details
+settings.feedbackFailed	ส่งไม่สำเร็จ โปรดตรวจสอบอินเทอร์เน็ตแล้วลองใหม่	Could not send. Please check your connection and try again.
+settings.feedbackLimit	วันนี้ส่งความเห็นครบแล้ว ลองใหม่พรุ่งนี้นะ	You have sent all the feedback for today. Please try again tomorrow.
+settings.feedbackPlaceholder	ชอบตรงไหน อยากให้ปรับอะไร เล่าให้เราฟังได้เลย	Tell us what you like and what you would change
+settings.feedbackSending	กำลังส่ง…	Sending…
+settings.feedbackSubtitle	ข้อความถึงทีมผู้พัฒนาโดยตรง ไม่แสดงต่อสาธารณะ	A message straight to the developers. It is not shown to anyone else.
+settings.feedbackThanks	ขอบคุณสำหรับความเห็น	Thank you for your feedback
+settings.feedbackTitle	ส่งความเห็นถึงเรา	Send us feedback
+settings.howToCast	วิธีเสี่ยงทาย	How to cast
+settings.language	ภาษา / Language	ภาษา / Language
+settings.linkFailed	เชื่อมบัญชีไม่สำเร็จ โปรดลองใหม่อีกครั้ง	Could not link the account. Please try again.
+settings.linkHint	เชื่อมบัญชีเพื่อเก็บการซื้อและบันทึกชะตาไว้ เมื่อเปลี่ยนเครื่องหรือติดตั้งแอปใหม่	Link your account to keep your purchases and journal when you change devices or reinstall the app.
+settings.linkedApple	เชื่อมกับ Apple แล้ว	Linked with Apple
+settings.linkedCarriedOver	เชื่อมบัญชีแล้ว การซื้อและบันทึกชะตาจะติดตามท่านไปยังเครื่องใหม่	Account linked. Your purchases and journal will follow you to a new device.
+settings.linkedGoogle	เชื่อมกับ Google แล้ว	Linked with Google
+settings.linkedPartial	เชื่อมบัญชีแล้ว แต่ยังย้ายการซื้อหรือเหรียญจากเครื่องนี้ไม่ครบ โปรดตรวจสอบอินเทอร์เน็ตแล้วกดกู้คืนการซื้อ	Account linked, but some purchases or coins from this device were not moved. Please check your connection and tap Restore purchases.
+settings.localAccount	บัญชีบนเครื่องนี้ (ยังไม่เชื่อม)	Account on this device (not linked)
+settings.lockedCampaign	รับได้จากการเสี่ยงทายกวาประจำปี	Earned by casting the year hexagram
+settings.lockedSpecial	ธีมพิเศษตรุษจีน	Special Chinese New Year theme
+settings.lockedSuffix	 (ยังล็อกอยู่)	 (locked)
+settings.manageSubscriptions	จัดการการสมัครสมาชิก	Manage subscription
+settings.notLinked	ยังไม่เชื่อมบัญชี	Account not linked
+settings.pageAbout	เกี่ยวกับแอป	About the app
+settings.pageAccount	การซื้อและข้อมูลบัญชี	Purchases and account data
+settings.pageFeedback	ความเห็นและแชร์แอป	Feedback and sharing
+settings.pageMain	ตั้งค่า	Settings
+settings.planFree	ผู้ใช้ทั่วไป	Free plan
+settings.planPremium	Premium	Premium
+settings.privacy	นโยบายความเป็นส่วนตัว	Privacy policy
+settings.privacyPath	/privacy	/en/privacy
+settings.pushBlockedBody	โปรดเปิดการแจ้งเตือนของแอปนี้ในการตั้งค่าของเครื่อง	Please turn on notifications for this app in your device settings.
+settings.pushBlockedTitle	ยังไม่ได้รับอนุญาตให้แจ้งเตือน	Notifications are not allowed yet
+settings.restore	กู้คืนการซื้อ	Restore purchases
+settings.restoreFailed	กู้คืนไม่สำเร็จ โปรดลองใหม่อีกครั้ง	Could not restore. Please try again.
+settings.sectionAccount	บัญชี	Account
+settings.sectionPurchases	การซื้อ	Purchases
+settings.sendFeedback	ส่งความเห็น	Send feedback
+settings.sendFeedbackSubtitle	บอกเราว่าชอบอะไร อยากให้ปรับตรงไหน	Tell us what you like and what to improve
+settings.shareApp	แชร์แอปให้เพื่อน	Share the app with friends
+settings.shareAppSubtitle	ส่งลิงก์ไปให้คนที่สนใจเสี่ยงทาย	Send a link to someone who might enjoy casting
+settings.signInApple	ลงชื่อเข้าใช้ด้วย Apple	Sign in with Apple
+settings.signInGoogle	ลงชื่อเข้าใช้ด้วย Google	Sign in with Google
+settings.signInTitle	ลงชื่อเข้าใช้	Sign in
+settings.signOut	ออกจากระบบ	Sign out
+settings.signOutBody	บันทึกชะตาบนเครื่องนี้จะถูกล้าง และจะกลับมาเมื่อท่านลงชื่อเข้าใช้บัญชีนี้อีกครั้ง การสมัครสมาชิกและเหรียญยังอยู่กับบัญชีเดิม	Your journal will be cleared from this device and will come back when you sign in to this account again. Your subscription and coins stay with the account.
+settings.signOutFailed	ออกจากระบบไม่สำเร็จ โปรดลองใหม่อีกครั้ง	Could not sign out. Please try again.
+settings.signOutTitle	ออกจากระบบ?	Sign out?
+settings.signedOut	ออกจากระบบแล้ว	Signed out
+settings.sound	เสียงเหรียญและกระดิ่งลม	Coin and wind chime sounds
+settings.syncFailed	ดึงบันทึกชะตาไม่สำเร็จ โปรดตรวจสอบอินเทอร์เน็ตแล้วลองใหม่	Could not fetch the journal. Please check your connection and try again.
+settings.syncJournal	ดึงบันทึกชะตาจากระบบ	Fetch journal from the server
+settings.syncPremiumOnly	การดึงบันทึกชะตาจากระบบเป็นสิทธิ์ของสมาชิก Premium	Fetching the journal from the server is for Premium members.
+settings.syncUpToDate	บันทึกชะตาในเครื่องเป็นปัจจุบันแล้ว	The journal on this device is up to date.
+settings.terms	ข้อกำหนดการใช้งาน	Terms of use
+settings.termsPath	/terms	/en/terms
+settings.theme	ธีม	Theme
+settings.upgrade	อัปเกรด	Upgrade
+settings.lockedStreak(1)	ปลดล็อกเมื่อเปิดดูกวาครบ ๑ วันต่อเนื่อง	Unlocks after opening the daily hexagram 1 day in a row
+settings.lockedStreak(3)	ปลดล็อกเมื่อเปิดดูกวาครบ ๓ วันต่อเนื่อง	Unlocks after opening the daily hexagram 3 days in a row
+settings.readingsLeftToday(1)	วันนี้เหลือ ๑ คำทำนาย	1 reading left today
+settings.readingsLeftToday(3)	วันนี้เหลือ ๓ คำทำนาย	3 readings left today
+settings.shareAppText(text)	ลองเสี่ยงทายกับอี้จิง AI ดูสิ ทั้งอี้จิงและเซียมซี ได้คำทำนายเข้าใจง่ายจากตำราดั้งเดิม\n‹x›	Try I Ching AI: I Ching and Siam Si readings that are easy to follow, drawn from the traditional texts.\n‹x›
+settings.streak(1, 1)	ต่อเนื่อง ๑ วัน · ดีที่สุด ๑ วัน	Streak: 1 day · Best: 1 day
+settings.streak(1, 3)	ต่อเนื่อง ๑ วัน · ดีที่สุด ๓ วัน	Streak: 1 day · Best: 3 days
+settings.streak(3, 1)	ต่อเนื่อง ๓ วัน · ดีที่สุด ๑ วัน	Streak: 3 days · Best: 1 day
+settings.streak(3, 3)	ต่อเนื่อง ๓ วัน · ดีที่สุด ๓ วัน	Streak: 3 days · Best: 3 days
+settings.syncAdded(1)	ดึงบันทึกชะตาจากระบบมา ๑ รายการ	Fetched 1 journal entry from the server
+settings.syncAdded(3)	ดึงบันทึกชะตาจากระบบมา ๓ รายการ	Fetched 3 journal entries from the server
+settings.until(1795158300000)	ถึง ๒๐ พฤศจิกายน ๒๕๖๙	until 20 Nov 2026
+settings.version(text)	เวอร์ชัน ‹x›	Version ‹x›
+settings.yearRow(1)	กวาประจำปี ๕๔๔	Year hexagram 1
+settings.yearRow(3)	กวาประจำปี ๕๔๖	Year hexagram 3
+share.aiLabel	เนื้อหาสร้างโดย AI · เพื่อการสะท้อนคิด	AI-generated content · for reflection
+share.brand	อี้จิง	I Ching
+share.brandSiamsi	อี้จิง AI · เซียมซี	I Ching AI · Siam Si
+share.close	ปิด	Close
+share.failed	แชร์ไม่สำเร็จ โปรดลองใหม่	Sharing did not work. Please try again.
+share.share	แชร์	Share
+share.shareText	เสี่ยงทายกับคัมภีร์อี้จิงได้ที่ https://play.google.com/store/apps/details?id=com.iching.ai	Consult the I Ching at https://play.google.com/store/apps/details?id=com.iching.ai
+share.slipLabel	ใบที่	Slip
+share.number(1)	๑	1
+share.number(3)	๓	3
+share.sourceLine(text)	ตำรา ‹x›	Source: ‹x›
+share.yearCardHeader(text)	กวาประจำปี‹x›	Hexagram for the ‹x›
+siamsi.aiLabel	คำแปลสร้างโดย AI จากใบเซียมซี · เซียมซีเพื่อการไตร่ตรองและความบันเทิง โปรดใช้วิจารณญาณ ไม่ใช่คำแนะนำทางการแพทย์ กฎหมาย หรือการเงิน	Interpretation generated by AI from the slip · Siam Si slips are for reflection and entertainment. Please use your own judgment. Not medical, legal or financial advice.
+siamsi.askHermit	ให้นักพรตแปลความหมายใบนี้ให้ท่าน	Ask the hermit to interpret this slip for you
+siamsi.askMore	ถามต่อ	Ask more
+siamsi.blockDown	คว่ำ	Down
+siamsi.blockUp	หงาย	Up
+siamsi.blocksDescription	ไม้ปัวสองอัน แตะเพื่อโยน	Two moon blocks. Tap to toss
+siamsi.confirmByPua	เสี่ยงไม้ปัวยืนยัน	Toss the blocks to confirm
+siamsi.costOne	ใช้ ๑ สิทธิ์	Uses 1 reading
+siamsi.cylinderDescription	กระบอกเซียมซี แตะเพื่อเขย่า	Siam Si cylinder. Tap to shake
+siamsi.failBlocked	คำถามนี้ไม่อาจแปลความได้ สิทธิ์ของท่านยังไม่ถูกใช้	This question cannot be interpreted. Your reading has not been used.
+siamsi.failNetwork	การเชื่อมต่อขาดหาย แตะแปลความหมายอีกครั้งได้ โดยไม่เสียสิทธิ์ซ้ำ	The connection dropped. Tap Interpret to try again. It will not use another reading.
+siamsi.failOther	การติดต่อนักพรตขัดข้องชั่วคราว สิทธิ์ของท่านยังไม่ถูกใช้ โปรดลองใหม่อีกครั้ง	The hermit could not be reached for now. Your reading has not been used. Please try again.
+siamsi.failUnauthenticated	ยืนยันตัวตนกับระบบไม่สำเร็จ โปรดลองใหม่อีกครั้ง	Signing in to the service failed. Please try again.
+siamsi.followUpLimit	ถามต่อครบจำนวนครั้งของคำแปลนี้แล้ว	You have used all the follow-up questions for this interpretation.
+siamsi.gateLimit	วันนี้เสี่ยงครบแล้ว กลับมาใหม่พรุ่งนี้	You have used all of today's draws. Come back tomorrow.
+siamsi.hermitConsidering	นักพรตกำลังพิจารณาใบของท่าน...	The hermit is considering your slip...
+siamsi.hermitInterpretation	คำแปลจากนักพรต	The hermit's interpretation
+siamsi.holdToShake	แตะเพื่อเขย่า	Tap to shake
+siamsi.interpret	แปลความหมาย	Interpret
+siamsi.leave	ออก	Leave
+siamsi.leaveDrawBody	ไม้ที่เสี่ยงได้และผลไม้ปัวจะไม่ถูกเก็บไว้ สิทธิ์เสี่ยงครั้งนี้ยังอยู่ แต่เมื่อกลับมาจะต้องเขย่าใหม่และได้ไม้ใหม่	Your stick and the block results will not be kept. Your draw is not lost, but you will shake again and get a new stick when you return.
+siamsi.leaveDrawTitle	ยังเสี่ยงไม่จบ ออกตอนนี้?	The draw is not finished. Leave now?
+siamsi.leaveInterpretBody	ใบเซียมซีนี้บันทึกในบันทึกชะตาแล้ว แต่คำแปลครั้งนี้จะไม่ถูกเก็บไว้	This slip is saved in your journal, but this interpretation will not be kept.
+siamsi.leaveInterpretTitle	นักพรตยังแปลไม่จบ ออกตอนนี้?	The hermit is not finished. Leave now?
+siamsi.leaveResumableBody	ใบเซียมซีนี้บันทึกในบันทึกชะตาแล้ว ท่านกลับมารับคำแปลจากนักพรตต่อได้ที่บันทึกชะตา โดยไม่เสียสิทธิ์ซ้ำ	This slip is saved in your journal. You can return there for the hermit's interpretation without using another reading.
+siamsi.limitAiDisabled	นักพรตปลีกวิเวกชั่วคราว ท่านยังอ่านใบเซียมซีด้านบนได้ โปรดกลับมาใหม่ภายหลัง	The hermit is away for now. You can still read the slip above. Please come back later.
+siamsi.limitBody	สมาชิก Premium เสี่ยงเซียมซีได้มากขึ้นในแต่ละวัน และไม่มีโฆษณา	Premium members can draw more each day, with no ads.
+siamsi.limitDone	คำแปลจากนักพรตสำหรับวันนี้ครบแล้ว ท่านยังอ่านใบเซียมซีด้านบนได้เสมอ	Today's hermit interpretations are used up. You can always read the slip above.
+siamsi.limitOk	ตกลง	OK
+siamsi.limitPremium	ดู Premium	See Premium
+siamsi.offlineInterpret	ต้องเชื่อมต่ออินเทอร์เน็ตเพื่อแปลความหมาย	An internet connection is needed to interpret the slip.
+siamsi.openSlip	เปิดใบเซียมซี	Open the slip
+siamsi.openSlipWithAd	ชมโฆษณาสั้น แล้วเปิดใบเซียมซี	Watch a short ad, then open the slip
+siamsi.pickCaption	ตั้งจิตถึงเรื่องที่อยากรู้ แล้วเลือกตำราที่จะเสี่ยง	Hold your question in mind, then choose the set to draw from
+siamsi.pickFirst	เลือกตำราก่อนเริ่มเสี่ยง	Choose a set to begin
+siamsi.prayInHeart	อธิษฐานในใจ	Hold your question in mind
+siamsi.puaRules	ศักดิ์ = ยืนยัน · หัวเราะ / ไม่ = เขย่าใหม่ (ไม่นับโควตา)\nรอบที่ ๓ ยืนยันใบสุดท้ายให้อัตโนมัติ	Sacred = confirmed · Laughing / No = shake again (not counted against your quota)\nOn the 3rd round the last slip is confirmed automatically
+siamsi.reflection	เซียมซีเพื่อการไตร่ตรองและความบันเทิง โปรดใช้วิจารณญาณ	Siam Si slips are for reflection and entertainment. Please use your own judgment.
+siamsi.setSheetSubtitle	กลอนจากตำราดั้งเดิม · คำแปลโดยทีมอี้จิง AI	Verses from the original book · translated by the I Ching AI team
+siamsi.setSheetTitle	เลือกตำราเซียมซี	Choose a slip book
+siamsi.shakeAgain	เขย่าใหม่	Shake again
+siamsi.shakeHint	เขย่าโทรศัพท์ หรือแตะที่กระบอก	Shake your phone, or tap the cylinder
+siamsi.shareSlip	แชร์ใบ	Share slip
+siamsi.shareSlipDescription	แชร์ใบเซียมซี	Share the slip
+siamsi.slipAdMustFinish	ต้องชมโฆษณาจนจบจึงจะเปิดใบเซียมซีได้	Watch the ad to the end to open the slip.
+siamsi.startDraw	เริ่มเสี่ยงเซียมซี	Begin the draw
+siamsi.stay	อยู่ต่อ	Stay
+siamsi.stickDrawn	ไม้ที่ได้	Your stick
+siamsi.storyHide	ซ่อนเรื่องในตำนาน	Hide the legend
+siamsi.storyShow	อ่านเรื่องในตำนาน	Read the legend
+siamsi.storyTitle	เรื่องในตำนานของใบนี้	The legend behind this slip
+siamsi.titlePua	เสี่ยงไม้ปัว	Moon blocks
+siamsi.titleSiamsi	เซียมซี	Siam Si
+siamsi.titleSlip	ใบเซียมซี	Siam Si slip
+siamsi.tossLabel	โยนไม้ปัว	Toss the blocks
+siamsi.tossPrompt	แตะเพื่อโยนไม้ปัว ถามว่าใบนี้ใช่หรือไม่	Tap to toss the moon blocks and ask whether this is your slip
+siamsi.tossPua	โยนไม้ปัว	Toss the blocks
+siamsi.limitRateLimited(1)	โปรดเว้นจังหวะหายใจสักครู่ (1 วินาที) แล้วจึงขอให้นักพรตแปลอีกครั้ง	Please take a breath (1 second) and then ask the hermit to interpret again.
+siamsi.limitRateLimited(3)	โปรดเว้นจังหวะหายใจสักครู่ (3 วินาที) แล้วจึงขอให้นักพรตแปลอีกครั้ง	Please take a breath (3 seconds) and then ask the hermit to interpret again.
+siamsi.puaHeadline(SAK, false)	(ศักดิ์ · ใช่ใบนี้, ไม้ปัวคว่ำหนึ่ง หงายหนึ่ง\nฟ้ารับคำอธิษฐานของท่านแล้ว)	(Sacred · this is your slip, One block up, one down.\nHeaven has received your prayer.)
+siamsi.puaHeadline(SAK, true)	(ครบสามรอบ · รับใบนี้, ไม้ปัวยังไม่ได้ศักดิ์ แต่ครบสามรอบแล้ว\nฟ้าให้ใบสุดท้ายนี้แก่ท่าน)	(Three rounds · take this slip, The blocks were not sacred, but three rounds are done.\nHeaven gives you this last slip.)
+siamsi.puaHeadline(LAUGH, false)	(หัวเราะ · ยังไม่ใช่, ไม้ปัวหงายทั้งคู่\nเขย่าใหม่อีกครั้ง ไม่เสียสิทธิ์)	(Laughing · not yet, Both blocks face up.\nShake again. It does not use up your draw.)
+siamsi.puaHeadline(LAUGH, true)	(ครบสามรอบ · รับใบนี้, ไม้ปัวยังไม่ได้ศักดิ์ แต่ครบสามรอบแล้ว\nฟ้าให้ใบสุดท้ายนี้แก่ท่าน)	(Three rounds · take this slip, The blocks were not sacred, but three rounds are done.\nHeaven gives you this last slip.)
+siamsi.puaHeadline(NO, false)	(ไม่ · ไม่ใช่ใบนี้, ไม้ปัวคว่ำทั้งคู่\nเขย่าใหม่อีกครั้ง ไม่เสียสิทธิ์)	(No · not this slip, Both blocks face down.\nShake again. It does not use up your draw.)
+siamsi.puaHeadline(NO, true)	(ครบสามรอบ · รับใบนี้, ไม้ปัวยังไม่ได้ศักดิ์ แต่ครบสามรอบแล้ว\nฟ้าให้ใบสุดท้ายนี้แก่ท่าน)	(Three rounds · take this slip, The blocks were not sacred, but three rounds are done.\nHeaven gives you this last slip.)
+siamsi.puaLabel(SAK)	ศักดิ์ — คว่ำหนึ่ง หงายหนึ่ง ฟ้ายืนยันใบนี้	Sacred: one up, one down. Heaven confirms this slip
+siamsi.puaLabel(LAUGH)	หัวเราะ — หงายทั้งคู่ เขย่าใหม่อีกครั้ง	Laughing: both up. Shake again
+siamsi.puaLabel(NO)	ไม่ — คว่ำทั้งคู่ เขย่าใหม่อีกครั้ง	No: both down. Shake again
+siamsi.setSource(text, 1)	‹x› · ๑ ใบ	‹x› · 1 slip
+siamsi.setSource(text, 3)	‹x› · ๓ ใบ	‹x› · 3 slips
+siamsi.slipHeader(text, 1)	‹x› · ใบที่ ๑	‹x› · Slip 1
+siamsi.slipHeader(text, 3)	‹x› · ใบที่ ๓	‹x› · Slip 3
+siamsi.sourceLine(text)	ตำรา ‹x› · คำแปลโดยทีมอี้จิง AI	Source: ‹x› · translated by the I Ching AI team
+siamsi.stickDrawnDescription(1)	ได้ไม้หมายเลข ๑	You drew stick number 1
+siamsi.stickDrawnDescription(3)	ได้ไม้หมายเลข ๓	You drew stick number 3
+siamsi.stickLabel(1)	ไม้ที่ ๑	Stick 1
+siamsi.stickLabel(3)	ไม้ที่ ๓	Stick 3
+siamsi.stickTitle(1)	ไม้เซียมซีที่ ๑	Siam Si stick 1
+siamsi.stickTitle(3)	ไม้เซียมซีที่ ๓	Siam Si stick 3
+widget.empty	แตะเพื่อดูกวาประจำวัน	Tap to see today's hexagram
+year.askHermit	ถามนักพรตเรื่องปีนี้	Ask the hermit about this year
+year.footnote	ข้อความประจำปีเขียนไว้ล่วงหน้าจากความหมายของกวา ใช้เพื่อการสะท้อนคิด	The yearly message is written in advance from the meaning of the hexagram. Use it for reflection.
+year.inactive	ช่วงเสี่ยงทายกวาประจำปีสิ้นสุดแล้ว	The year hexagram period has ended.
+year.loading	กำลังตั้งจิต...	Settling your mind...
+year.love	ความรัก	Love
+year.money	การเงิน	Money
+year.offline	ต้องเชื่อมต่ออินเทอร์เน็ตเพื่อรับกวาประจำปี	An internet connection is needed to receive your year hexagram.
+year.rateLimited	รอสักครู่แล้วลองโยนอีกครั้ง	Please wait a moment, then toss again.
+year.readScripture	อ่านตัวบทคัมภีร์ของกวานี้	Read this hexagram in the book
+year.retry	ลองใหม่	Try again
+year.ritualPrompt	ตั้งจิตให้สงบ แล้วโยนเหรียญ	Settle your mind, then toss the coins
+year.ritualTitle	ตั้งจิตอธิษฐานรับปีใหม่	Settle your mind and welcome the new year
+year.share	แชร์การ์ดปีใหม่	Share your new-year card
+year.themeNotice	ท่านได้รับธีมชาดทอง เลือกใช้ได้ในหน้าตั้งค่า	You have received the Cinnabar Gold theme. You can choose it in Settings.
+year.work	การงาน	Work
+year.heading(text)	กวาประจำปี‹x›	Hexagram for the ‹x›

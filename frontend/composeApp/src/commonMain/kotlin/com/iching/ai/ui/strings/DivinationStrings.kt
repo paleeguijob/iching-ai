@@ -259,7 +259,7 @@ object EnDivinationStrings : DivinationStrings {
     override val noticeQuotaAdsDone = "Today's ad-supported guidance is used up. You can still get guidance for this hexagram."
     override val noticeQuotaDone = "Today's hermit guidance is used up. You can always read the scripture below."
     override fun noticeRateLimited(retryAfterSeconds: Int?) =
-        "Please take a breath${retryAfterSeconds?.let { " ($it seconds)" } ?: ""} and then ask the hermit again."
+        "Please take a breath${retryAfterSeconds?.let { " ($it ${if (it == 1) "second" else "seconds"})" } ?: ""} and then ask the hermit again."
     override val noticeAiDisabled = "The hermit is away for now, so the scripture is shown instead. Please come back later."
     override val noticeFollowUpLimit = "You have used all your follow-up questions."
     override val noticeNetwork = "The connection dropped, so the scripture is shown instead. Tap to ask the hermit again for the full reading. It will not use another reading."
@@ -272,7 +272,7 @@ object EnDivinationStrings : DivinationStrings {
     override val askAgain = "Ask the hermit again"
 
     override val followUpTitle = "Ask the hermit more"
-    override fun followUpTeaser(questions: Int) = "Ask up to $questions more questions about this hexagram"
+    override fun followUpTeaser(questions: Int) = "Ask up to $questions more ${if (questions == 1) "question" else "questions"} about this hexagram"
     override val followUpPremiumOnly = "For Premium members"
     override val seePlans = "See plans"
     override val hermitThinking = "The hermit is reflecting..."
