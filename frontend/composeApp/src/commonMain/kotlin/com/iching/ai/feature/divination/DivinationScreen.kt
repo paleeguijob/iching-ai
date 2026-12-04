@@ -1,5 +1,8 @@
 package com.iching.ai.feature.divination
 
+import com.iching.ai.ui.components.sheetEdge
+import com.iching.ai.ui.components.sheetBackdrop
+import com.iching.ai.ui.components.SheetEdge
 import com.iching.ai.ui.strings.LocalStrings
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
@@ -230,9 +233,8 @@ private fun ReadingStage(
     var sharing by remember { mutableStateOf(false) }
     val scroll = rememberScrollState()
     val sheetColor = warmColors().sheet
-    Box(Modifier.fillMaxSize()) {
-    // Sheet colour under the lower half, so a short page or an overscroll never shows the field below the sheet.
-    Box(Modifier.fillMaxWidth().fillMaxHeight(0.5f).align(Alignment.BottomCenter).background(sheetColor))
+    val sheetEdge = remember { SheetEdge() }
+    Box(Modifier.fillMaxSize().sheetBackdrop(sheetEdge, scroll, sheetColor)) {
     Column(
         Modifier
             .fillMaxSize()
@@ -257,6 +259,7 @@ private fun ReadingStage(
         Column(
             Modifier
                 .fillMaxWidth()
+                .sheetEdge(sheetEdge)
                 .clip(WarmSheetShape)
                 .background(sheetColor)
                 .navigationBarsPadding()

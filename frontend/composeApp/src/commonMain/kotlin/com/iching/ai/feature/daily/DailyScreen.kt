@@ -1,5 +1,8 @@
 package com.iching.ai.feature.daily
 
+import com.iching.ai.ui.components.sheetEdge
+import com.iching.ai.ui.components.sheetBackdrop
+import com.iching.ai.ui.components.SheetEdge
 import androidx.compose.foundation.layout.size
 import com.iching.ai.ui.components.Illustration
 import com.iching.ai.ui.components.ArtPaths
@@ -81,13 +84,13 @@ fun DailyScreen(
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             WarmTopBar(strings.title, onBack = onBack, modifier = Modifier.padding(horizontal = ZenSpacing.screen).padding(bottom = 8.dp))
             val hexagram = state.hexagram ?: return@Column
-            Box(Modifier.fillMaxSize()) {
-                // Sheet colour under the lower half, so a short page or an overscroll never shows the field below the sheet.
-                Box(Modifier.fillMaxWidth().fillMaxHeight(0.5f).align(Alignment.BottomCenter).background(sheet))
+            val scroll = rememberScrollState()
+            val sheetEdge = remember { SheetEdge() }
+            Box(Modifier.fillMaxSize().sheetBackdrop(sheetEdge, scroll, sheet)) {
                 Column(
                     Modifier
                         .fillMaxSize()
-                        .verticalScroll(rememberScrollState()),
+                        .verticalScroll(scroll),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     // On the warm field: today's hexagram and the sage's message for the day.
@@ -120,6 +123,7 @@ fun DailyScreen(
                     Column(
                         Modifier
                             .fillMaxWidth()
+                            .sheetEdge(sheetEdge)
                             .clip(WarmSheetShape)
                             .background(sheet)
                             .navigationBarsPadding()
