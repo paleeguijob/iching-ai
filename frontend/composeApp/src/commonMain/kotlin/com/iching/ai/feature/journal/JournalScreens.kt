@@ -69,6 +69,7 @@ import androidx.compose.foundation.Canvas
 import com.iching.ai.ui.components.loadIllustration
 import com.iching.ai.ui.components.cachedIllustration
 import com.iching.ai.ui.components.ArtPaths
+import com.iching.ai.ui.components.Illustration
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.runtime.produceState
@@ -229,6 +230,7 @@ private fun JournalPages(
             val months = remember(state.entries, filter, lang) { journalMonths(state.entries, filter, lang) }
             if (months.isEmpty()) {
                 EmptyJournalPage(
+                    art = if (query.isNotBlank()) ArtPaths.SAGE_SEARCHING else ArtPaths.SAGE_WRITING,
                     title = if (query.isNotBlank()) {
                         strings.searchEmpty(query.trim())
                     } else {
@@ -547,9 +549,9 @@ private fun RowArt(entry: JournalEntry) {
 
 /** A tab, topic or search with nothing in it: the sage, a line on why, and a way to start one. */
 @Composable
-private fun EmptyJournalPage(title: String, body: String?, action: String?, onAction: () -> Unit) {
-    val sage by produceState(cachedIllustration(ArtPaths.HERO)) {
-        if (value == null) value = loadIllustration(ArtPaths.HERO)
+private fun EmptyJournalPage(art: String, title: String, body: String?, action: String?, onAction: () -> Unit) {
+    val sage by produceState(cachedIllustration(art), art) {
+        value = cachedIllustration(art) ?: loadIllustration(art) ?: loadIllustration(ArtPaths.HERO)
     }
     Column(
         Modifier
@@ -560,8 +562,8 @@ private fun EmptyJournalPage(title: String, body: String?, action: String?, onAc
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         sage?.let {
-            Image(it, contentDescription = null, contentScale = ContentScale.Fit, filterQuality = FilterQuality.High, modifier = Modifier.size(132.dp))
-            Spacer(Modifier.height(12.dp))
+            Image(it, contentDescription = null, contentScale = ContentScale.Fit, filterQuality = FilterQuality.High, modifier = Modifier.size(148.dp))
+            Spacer(Modifier.height(10.dp))
         }
         Text(title, style = MaterialTheme.typography.titleMedium, color = ZenColors.InkBlack, textAlign = TextAlign.Center)
         if (body != null) {
@@ -583,8 +585,10 @@ private fun EmptyJournal(onStartCasting: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        CinnabarSeal(text = "命錄", size = 64.dp)
-        Spacer(Modifier.height(24.dp))
+        Illustration(ArtPaths.SAGE_WRITING, contentDescription = null, modifier = Modifier.size(180.dp)) {
+            CinnabarSeal(text = "命錄", size = 64.dp)
+        }
+        Spacer(Modifier.height(16.dp))
         Text(strings.emptyTitle, style = MaterialTheme.typography.headlineSmall, color = ZenColors.InkBlack)
         Spacer(Modifier.height(8.dp))
         Text(

@@ -1,5 +1,8 @@
 package com.iching.ai.feature.onboarding
 
+import com.iching.ai.ui.components.FloatingArt
+import com.iching.ai.ui.components.Illustration
+import com.iching.ai.ui.components.ArtPaths
 import com.iching.ai.ui.strings.LocalStrings
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
@@ -281,8 +284,12 @@ private fun AskVisual(active: Boolean) {
         }
     }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        CinnabarSeal(text = "易經", size = 72.dp)
-        Spacer(Modifier.height(ZenSpacing.xl))
+        FloatingArt(Modifier.size(150.dp), shadow = false) {
+            Illustration(ArtPaths.ONB_WELCOME, contentDescription = null, modifier = Modifier.fillMaxSize()) {
+                CinnabarSeal(text = "易經", size = 72.dp)
+            }
+        }
+        Spacer(Modifier.height(ZenSpacing.lg))
         val shape = RoundedCornerShape(26.dp)
         Box(
             Modifier

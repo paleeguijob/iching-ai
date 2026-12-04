@@ -1,5 +1,8 @@
 package com.iching.ai.feature.year
 
+import androidx.compose.foundation.layout.size
+import com.iching.ai.ui.components.Illustration
+import com.iching.ai.ui.components.ArtPaths
 import com.iching.ai.ui.components.warmColors
 import com.iching.ai.ui.components.WarmTopBar
 import com.iching.ai.ui.theme.ZenSpacing
@@ -139,6 +142,10 @@ private fun Message(text: String, retry: (() -> Unit)? = null) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        if (retry != null) {
+            Illustration(ArtPaths.SAGE_PUZZLED, contentDescription = null, modifier = Modifier.size(160.dp)) {}
+            Spacer(Modifier.height(12.dp))
+        }
         Text(
             text,
             style = MaterialTheme.typography.bodyMedium.copy(fontStyle = if (retry == null) FontStyle.Italic else FontStyle.Normal),

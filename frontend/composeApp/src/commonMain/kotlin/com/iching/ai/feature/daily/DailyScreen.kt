@@ -1,5 +1,8 @@
 package com.iching.ai.feature.daily
 
+import androidx.compose.foundation.layout.size
+import com.iching.ai.ui.components.Illustration
+import com.iching.ai.ui.components.ArtPaths
 import com.iching.ai.ui.strings.meaning
 import com.iching.ai.ui.strings.shortName
 import com.iching.ai.ui.strings.LocalAppLanguage
@@ -179,12 +182,14 @@ fun DailyScreen(
     when {
         unlocked != null -> AlertDialog(
             onDismissRequest = viewModel::unlockNoticeShown,
+            icon = { Illustration(ArtPaths.SAGE_CHEER, contentDescription = null, modifier = Modifier.size(104.dp)) {} },
             title = { Text(strings.unlockTitle(LocalStrings.current.common.theme(unlocked))) },
             text = { Text(strings.unlockBody(unlocked.unlockDays)) },
             confirmButton = { TextButton(onClick = viewModel::unlockNoticeShown) { Text(strings.acknowledge) } },
         )
         state.showPushPrompt -> AlertDialog(
             onDismissRequest = viewModel::dismissPushPrompt,
+            icon = { Illustration(ArtPaths.DAILY_HERO, contentDescription = null, modifier = Modifier.size(104.dp)) {} },
             title = { Text(strings.pushTitle) },
             text = { Text(strings.pushBody) },
             confirmButton = { TextButton(onClick = viewModel::acceptPushPrompt) { Text(strings.pushAccept) } },
