@@ -39,8 +39,8 @@ import kotlinx.coroutines.coroutineScope
 
 /** Where the 3D illustrations ship, under composeResources. Until a file exists its slot draws in code. */
 object ArtPaths {
-    /** The sage on Home's warm band. */
-    const val HERO = "files/art/home_hero.png"
+    /** The sage on Home's warm band: the seated, waving sage that also greets on the first intro page. */
+    const val HERO = "files/art/onb_welcome.png"
     /** Three bronze coins: Home's I Ching tile and the I Ching page's ritual. */
     const val ICHING = "files/art/home_iching.png"
     /** The fortune-stick cylinder: Home's Siam Si tile and the set picker. */

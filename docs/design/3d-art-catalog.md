@@ -1,12 +1,12 @@
 # ชุดภาพ 3D สำหรับหน้าอื่นๆ
 
 ภาพชุดนี้ต้องดูเป็นครอบครัวเดียวกับ 3 ภาพที่ใช้อยู่ (นักพรต, เหรียญ, กระบอกเซียมซี)
-วิธีที่ได้ผลที่สุดคือ **แนบภาพนักพรต `home_hero.png` ไปด้วยทุกครั้ง** เป็นภาพอ้างอิงสไตล์ แล้วตามด้วย prompt
+วิธีที่ได้ผลที่สุดคือ **แนบภาพนักพรต `onb_welcome.png` ไปด้วยทุกครั้ง** เป็นภาพอ้างอิงสไตล์ แล้วตามด้วย prompt
 
 ## วิธีใช้
 
 **ChatGPT (GPT-4o / gpt-image):**
-1. แนบ `frontend/composeApp/src/commonMain/composeResources/files/art/home_hero.png`
+1. แนบ `frontend/composeApp/src/commonMain/composeResources/files/art/onb_welcome.png`
 2. วาง prompt ของภาพที่ต้องการ แล้วต่อท้ายด้วย **ส่วนสไตล์ร่วม**
 3. พิมพ์เพิ่มว่า `transparent background, PNG` ChatGPT ทำพื้นโปร่งใสให้ได้เลย
 
