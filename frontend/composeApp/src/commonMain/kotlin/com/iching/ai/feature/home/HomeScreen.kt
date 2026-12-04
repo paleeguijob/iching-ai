@@ -313,7 +313,7 @@ private fun MethodCard(
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) 0.97f else 1f, tween(140), label = "press")
-    Box(
+    Column(
         modifier
             .graphicsLayer {
                 scaleX = scale
@@ -329,6 +329,7 @@ private fun MethodCard(
             }
             .heightIn(min = 296.dp),
     ) {
+        // Words first, the art under them: with large text the card grows taller instead of the art covering the words.
         Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 22.dp)) {
             Text(title, style = MaterialTheme.typography.headlineMedium, color = ZenColors.InkBlack, maxLines = 1)
             Text(tagline, style = MaterialTheme.typography.bodySmall, color = ZenColors.InkSoft)
@@ -342,9 +343,10 @@ private fun MethodCard(
                     .padding(horizontal = 10.dp, vertical = 2.dp),
             )
         }
+        Spacer(Modifier.weight(1f))
         Box(
             Modifier
-                .align(Alignment.BottomEnd)
+                .align(Alignment.End)
                 .offset(x = 8.dp, y = 6.dp)
                 .size(width = 160.dp, height = 156.dp),
             contentAlignment = Alignment.Center,
