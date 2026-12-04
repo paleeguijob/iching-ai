@@ -83,6 +83,7 @@ import com.iching.ai.navigation.IChingRoute
 import com.iching.ai.navigation.SiamSiPickRoute
 import com.iching.ai.feature.journal.JournalEntryScreen
 import com.iching.ai.feature.journal.JournalScreen
+import com.iching.ai.feature.journal.JournalAction
 import com.iching.ai.feature.library.HexagramDetailScreen
 import com.iching.ai.feature.library.LibraryScreen
 import com.iching.ai.feature.settings.SettingsScreen
@@ -265,8 +266,8 @@ private fun MainNavigation() {
                     HomeScreen(
                         viewModel = koinViewModel(),
                         siamsi = koinViewModel(),
-                        onOpenIChing = { nav.navigate(IChingRoute) { launchSingleTop = true } },
-                        onOpenSiamSi = { nav.navigate(SiamSiPickRoute) { launchSingleTop = true } },
+                        onOpenIChing = { nav.navigate(IChingRoute()) { launchSingleTop = true } },
+                        onOpenSiamSi = { nav.navigate(SiamSiPickRoute()) { launchSingleTop = true } },
                         onOpenSettings = { nav.navigate(SettingsRoute) },
                         onOpenDaily = { nav.navigate(DailyRoute) { launchSingleTop = true } },
                         onOpenYear = { nav.navigate(YearRoute) { launchSingleTop = true } },
@@ -277,8 +278,11 @@ private fun MainNavigation() {
                 // pre-cast sheet that survives the paywall, and Siam Si's server state loaded once.
                 screen<IChingRoute> { entry ->
                     val home = remember(entry) { nav.getBackStackEntry<HomeRoute>() }
+                    val route = entry.toRoute<IChingRoute>()
                     IChingScreen(
                         viewModel = koinViewModel(viewModelStoreOwner = home),
+                        initialQuestion = route.question,
+                        initialCategory = route.category,
                         onBack = { nav.popFrom(entry) },
                         onCast = { question, category -> nav.navigate(DivinationRoute(question, category?.wire)) },
                         onOpenPaywall = { nav.navigate(PaywallRoute) },
@@ -290,6 +294,7 @@ private fun MainNavigation() {
                     LaunchedEffect(entry) { siamsi.onChosenFromHome() }
                     SiamSiPickScreen(
                         viewModel = siamsi,
+                        initialSetId = entry.toRoute<SiamSiPickRoute>().setId,
                         onBack = { nav.popFrom(entry) },
                         onDraw = { nav.navigate(it) },
                         onOpenPaywall = { nav.navigate(PaywallRoute) },
@@ -389,6 +394,16 @@ private fun MainNavigation() {
                     JournalScreen(
                         viewModel = koinViewModel(),
                         onOpenEntry = { nav.navigate(JournalEntryRoute(it)) },
+                        onAction = { action ->
+                            when (action) {
+                                is JournalAction.AskAgain -> nav.navigate(action.route)
+                                is JournalAction.HearHermit -> nav.navigate(action.route)
+                                is JournalAction.DrawAgain -> nav.navigate(action.route)
+                                is JournalAction.Interpret -> nav.navigate(action.route)
+                            }
+                        },
+                        onStartIching = { nav.navigate(IChingRoute()) },
+                        onStartSiamsi = { nav.navigate(SiamSiPickRoute()) },
                         onStartCasting = { openTab(TABS.first()) },
                         onOpenPaywall = { nav.navigate(PaywallRoute) },
                     )

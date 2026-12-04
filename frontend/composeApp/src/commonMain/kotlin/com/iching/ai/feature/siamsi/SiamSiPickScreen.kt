@@ -76,6 +76,7 @@ fun SiamSiPickScreen(
     onBack: () -> Unit,
     onDraw: (SiamSiRoute) -> Unit,
     onOpenPaywall: () -> Unit,
+    initialSetId: String? = null,
 ) {
     val strings = LocalStrings.current.siamsi
     val sets by viewModel.siamsiSets.collectAsStateWithLifecycle()
@@ -83,7 +84,11 @@ fun SiamSiPickScreen(
     val prayer by viewModel.prayer.collectAsStateWithLifecycle()
     val limitReached by viewModel.limitReached.collectAsStateWithLifecycle()
 
-    LaunchedEffect(Unit) { viewModel.onPageOpened() }
+    LaunchedEffect(Unit) {
+        viewModel.onPageOpened()
+        // The journal's "draw again" comes with the set already chosen.
+        initialSetId?.let(viewModel::onSetSelected)
+    }
     LaunchedEffect(viewModel) {
         viewModel.navigation.collect { if (it is SiamSiNav.Draw) onDraw(it.route) }
     }
