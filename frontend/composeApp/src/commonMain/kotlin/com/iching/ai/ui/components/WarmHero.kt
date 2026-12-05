@@ -108,10 +108,13 @@ fun WarmTopBar(
     title: String,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    /** The leading button: back by default; a page that closes rather than goes back passes a cross. */
+    backIcon: ImageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+    backLabel: String = LocalStrings.current.common.back,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
     Row(modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        WarmCircleButton(Icons.AutoMirrored.Outlined.ArrowBack, LocalStrings.current.common.back, onBack)
+        WarmCircleButton(backIcon, backLabel, onBack)
         Spacer(Modifier.width(12.dp))
         Text(title, style = MaterialTheme.typography.titleMedium, color = ZenColors.InkBlack, maxLines = 1, modifier = Modifier.weight(1f))
         trailing()

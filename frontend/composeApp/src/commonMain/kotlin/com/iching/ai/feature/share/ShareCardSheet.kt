@@ -13,6 +13,9 @@ import com.iching.ai.ui.components.ArtPaths
 import com.iching.ai.ui.components.ZenChip
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -71,79 +74,29 @@ fun ShareCardSheet(content: ShareCardContent, log: (String, Map<String, String>)
     ) { ShareCard(content, background) }
 }
 
-/**
- * The card that opens over a new reading: the hexagram at once, the short reading settling into it when the
- * hermit has finished. The seeker can keep it in their photos, or go on to the reading in full.
- */
-@Composable
-fun ReadingCardPopup(content: ShareCardContent, log: (String, Map<String, String>) -> Unit, onSeeMore: () -> Unit) {
-    var background by rememberCardBackground()
-    val strings = LocalStrings.current.share
-    val saver = rememberImageSaver()
-    val scope = rememberCoroutineScope()
-    var saving by remember { mutableStateOf(false) }
-    var result by remember { mutableStateOf<Boolean?>(null) }
-    LaunchedEffect(Unit) { log("reading_card_shown", mapOf("source" to content.source)) }
-    CardDialog(
-        art = cardArt(content),
-        onDismiss = onSeeMore,
-        pop = true,
-        note = result?.let { saved -> (if (saved) strings.saved else strings.saveFailed) to saved },
-        options = backgroundChoice(content, background) { background = it },
-        actions = { layer, ready ->
-            ZenSecondaryButton(
-                strings.save,
-                enabled = ready && !content.waiting && !saving,
-                onClick = {
-                    saving = true
-                    result = null
-                    scope.launch {
-                        val saved = try {
-                            val png = withContext(Dispatchers.Default) { layer.toImageBitmap().encodePng() }
-                            saver.save(png, "iching-${content.hexagram.id}-${Clock.System.now().toEpochMilliseconds()}")
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            false
-                        }
-                        if (saved) log("reading_card_saved", mapOf("background" to content.backgroundFor(background).name.lowercase()))
-                        result = saved
-                        saving = false
-                    }
-                },
-                modifier = Modifier.weight(1f),
-            )
-            ZenPrimaryButton(
-                strings.seeMore,
-                onClick = onSeeMore,
-                showSeal = false,
-                modifier = Modifier.weight(1f),
-            )
-        },
-    ) { ShareCard(content, background) }
-}
-
 /** The ground a hexagram card starts on: the one that suits the reader's theme. */
 @Composable
-private fun rememberCardBackground() = ZenColors.current.isDark.let { dark ->
+internal fun rememberCardBackground() = ZenColors.current.isDark.let { dark ->
     remember { mutableStateOf(if (dark) ShareBackground.NIGHT else ShareBackground.DAWN) }
 }
 
 /** Dawn or night under the card; none for the new-year card, which has only its own ground. */
-private fun backgroundChoice(
+internal fun backgroundChoice(
     content: ShareCardContent,
     background: ShareBackground,
     onChoose: (ShareBackground) -> Unit,
 ): (@Composable () -> Unit)? = if (content.style == CardStyle.NEW_YEAR) null else ({
     val strings = LocalStrings.current.share
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        ZenChip(strings.backgroundDawn, selected = background == ShareBackground.DAWN, onClick = { onChoose(ShareBackground.DAWN) })
-        ZenChip(strings.backgroundNight, selected = background == ShareBackground.NIGHT, onClick = { onChoose(ShareBackground.NIGHT) })
+        // On a card-coloured pill, so the unchosen one still reads on the warm field.
+        val pill = Modifier.clip(CircleShape).background(ZenColors.Card)
+        ZenChip(strings.backgroundDawn, selected = background == ShareBackground.DAWN, onClick = { onChoose(ShareBackground.DAWN) }, modifier = pill)
+        ZenChip(strings.backgroundNight, selected = background == ShareBackground.NIGHT, onClick = { onChoose(ShareBackground.NIGHT) }, modifier = pill)
     }
 })
 
 /** Everything a hexagram card draws from files: both grounds, its two trigrams and the hexagram pieces. */
-private fun cardArt(content: ShareCardContent): List<String> =
+internal fun cardArt(content: ShareCardContent): List<String> =
     ShareBackground.entries.map { it.path } +
         listOf(trigramArt(content.hexagram.upperTrigram), trigramArt(content.hexagram.lowerTrigram)) +
         listOf(ArtPaths.HEX_YANG, ArtPaths.HEX_YIN, ArtPaths.HEX_YANG_MOVING, ArtPaths.HEX_YIN_MOVING)
@@ -204,10 +157,8 @@ private fun ShareImageSheet(
 }
 
 /**
- * A full-screen dialog showing [card] at 1080×1920 px, recorded into a layer so [actions] can take exactly
- * those pixels. The card shows, and [actions] are told it is ready, only once its [art] is decoded, so no
- * picture is ever missing from it. With [pop] the card springs up as it appears. [note] is a line under the
- * card, green when it reports something done and red when something failed; [options] sit under that.
+ * A full-screen dialog showing [card] through [CardCanvas]. [note] is a line under the card, green when it
+ * reports something done and red when something failed; [options] sit under that, then [actions].
  */
 @Composable
 private fun CardDialog(
@@ -216,20 +167,10 @@ private fun CardDialog(
     note: Pair<String, Boolean>?,
     options: (@Composable () -> Unit)?,
     actions: @Composable RowScope.(layer: GraphicsLayer, ready: Boolean) -> Unit,
-    pop: Boolean = false,
     card: @Composable () -> Unit,
 ) {
-    var ready by remember { mutableStateOf(false) }
-    LaunchedEffect(art) {
-        preloadIllustrations(*art.toTypedArray())
-        ready = true
-    }
+    val ready = rememberArtReady(art)
     val layer = rememberGraphicsLayer()
-    val appear = remember { Animatable(if (pop) 0f else 1f) }
-    LaunchedEffect(ready) {
-        if (ready && pop) appear.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessLow))
-    }
-
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(
             Modifier
@@ -239,39 +180,8 @@ private fun CardDialog(
                 .navigationBarsPadding()
                 .padding(16.dp),
         ) {
-            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                val fit = with(LocalDensity.current) {
-                    min(maxWidth.toPx() / CARD_WIDTH_PX, maxHeight.toPx() / CARD_HEIGHT_PX)
-                }
-                // Fixed density and font scale: the same pixels on every phone, whatever its settings.
-                CompositionLocalProvider(LocalDensity provides Density(3f, fontScale = 1f)) {
-                    Box(
-                        Modifier
-                            .requiredSize(360.dp, 640.dp)
-                            .graphicsLayer {
-                                // The pop scales the view only; the recorded layer stays at full size.
-                                val grow = 0.82f + 0.18f * appear.value
-                                scaleX = fit * grow
-                                scaleY = fit * grow
-                                alpha = appear.value.coerceIn(0f, 1f)
-                            }
-                            .drawWithContent {
-                                layer.record { this@drawWithContent.drawContent() }
-                                drawLayer(layer)
-                            },
-                    ) {
-                        if (ready) card()
-                    }
-                }
-            }
-            note?.let { (text, good) ->
-                Text(
-                    text,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (good) ZenColors.BambooDeep else ZenColors.CinnabarRed,
-                    modifier = Modifier.padding(top = 8.dp).align(Alignment.CenterHorizontally),
-                )
-            }
+            CardCanvas(layer, ready, pop = false, modifier = Modifier.weight(1f).fillMaxWidth(), card = card)
+            CardNote(note, Modifier.align(Alignment.CenterHorizontally))
             options?.let {
                 Box(Modifier.fillMaxWidth().padding(top = 12.dp), contentAlignment = Alignment.Center) { it() }
             }
@@ -280,4 +190,87 @@ private fun CardDialog(
             }
         }
     }
+}
+
+/** True once every picture in [art] is decoded, so a card never shows, or is saved, with one missing. */
+@Composable
+internal fun rememberArtReady(art: List<String>): Boolean {
+    var ready by remember { mutableStateOf(false) }
+    LaunchedEffect(art) {
+        preloadIllustrations(*art.toTypedArray())
+        ready = true
+    }
+    return ready
+}
+
+/**
+ * [card] at 1080×1920 px, scaled to fit the space it is given and recorded into [layer], so a share or a
+ * save takes exactly those pixels. It draws only once [ready]; with [pop] it springs up as it appears.
+ */
+@Composable
+internal fun CardCanvas(
+    layer: GraphicsLayer,
+    ready: Boolean,
+    pop: Boolean,
+    modifier: Modifier = Modifier,
+    /** Round the corners and lift the card off the page; the saved and shared pixels stay square. */
+    rounded: Boolean = false,
+    card: @Composable () -> Unit,
+) {
+    val appear = remember { Animatable(if (pop) 0f else 1f) }
+    LaunchedEffect(ready) {
+        if (ready && pop) appear.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessLow))
+    }
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+        val fit = with(LocalDensity.current) {
+            min(maxWidth.toPx() / CARD_WIDTH_PX, maxHeight.toPx() / CARD_HEIGHT_PX)
+        }
+        // Fixed density and font scale: the same pixels on every phone, whatever its settings.
+        CompositionLocalProvider(LocalDensity provides Density(3f, fontScale = 1f)) {
+            Box(
+                Modifier
+                    .requiredSize(360.dp, 640.dp)
+                    .graphicsLayer {
+                        // The pop scales the view only; the recorded layer stays at full size.
+                        val grow = 0.82f + 0.18f * appear.value
+                        scaleX = fit * grow
+                        scaleY = fit * grow
+                        alpha = appear.value.coerceIn(0f, 1f)
+                        if (rounded) {
+                            shape = RoundedCornerShape(18.dp)
+                            clip = true
+                            shadowElevation = 10.dp.toPx()
+                        }
+                    }
+                    .drawWithContent {
+                        layer.record { this@drawWithContent.drawContent() }
+                        drawLayer(layer)
+                    },
+            ) {
+                if (ready) card()
+            }
+        }
+    }
+}
+
+/** A line under a card: green when it reports something done, red when something failed. */
+@Composable
+internal fun CardNote(note: Pair<String, Boolean>?, modifier: Modifier = Modifier) {
+    note?.let { (text, good) ->
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (good) ZenColors.BambooDeep else ZenColors.CinnabarRed,
+            modifier = modifier.padding(top = 8.dp),
+        )
+    }
+}
+
+/** The card's pixels as a PNG, encoded off the main thread; null if the platform could not encode them. */
+internal suspend fun GraphicsLayer.cardPng(): ByteArray? = try {
+    withContext(Dispatchers.Default) { toImageBitmap().encodePng() }
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Exception) {
+    null
 }

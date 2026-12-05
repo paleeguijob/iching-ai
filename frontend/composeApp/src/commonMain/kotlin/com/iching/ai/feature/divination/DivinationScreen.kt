@@ -1,7 +1,7 @@
 package com.iching.ai.feature.divination
 
 import com.iching.ai.feature.share.waitingReadingContent
-import com.iching.ai.feature.share.ReadingCardPopup
+import com.iching.ai.feature.share.ReadingCardPage
 import com.iching.ai.ui.components.WarmCircleButton
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material.icons.outlined.IosShare
@@ -64,7 +64,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.iching.ai.domain.model.LineType
 import com.iching.ai.feature.reading.CastSummary
-import com.iching.ai.feature.share.ShareCardSheet
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.slideOutHorizontally
 import com.iching.ai.feature.share.readingShareContent
 import com.iching.ai.feature.reading.AiContentLabel
 import com.iching.ai.feature.reading.OracleSheet
@@ -97,21 +98,41 @@ fun DivinationScreen(
     val guides = rememberFirstReadingGuides(castDone = state.tossesDone == 6)
     val sound = rememberSoundPlayer()
     var confirmLeave by remember { mutableStateOf(false) }
-    val requestBack = { if (state.leavingInterrupts) confirmLeave = true else onBack() }
+    // The reading opens on its card page once the hexagram is known ("card"), the hermit writing there until
+    // he has finished. "Read in full" goes on to this page; back from it returns to the card, and the card's
+    // cross asks before it leaves.
+    var cardShown by rememberSaveable { mutableStateOf(false) }
+    var cardOpen by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(state.phase, state.cast != null) {
+        if (!cardShown && state.cast != null && (state.phase == DivinationPhase.INTERPRETING || state.phase == DivinationPhase.COMPLETE)) {
+            cardShown = true
+            cardOpen = true
+        }
+    }
+    val onCardPage = cardOpen && state.cast != null
+    val requestBack = {
+        when {
+            cardShown && !cardOpen && state.cast != null -> cardOpen = true
+            onCardPage || state.leavingInterrupts -> confirmLeave = true
+            else -> onBack()
+        }
+    }
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = state.leavingInterrupts,
-        onBackCompleted = { confirmLeave = true },
+        isBackEnabled = state.leavingInterrupts || (cardShown && state.cast != null),
+        onBackCompleted = { requestBack() },
     )
     if (confirmLeave) {
-        LeaveReadingDialog(
-            savedInJournal = state.savedReadingId != null && state.serverReadingId != null,
-            onStay = { confirmLeave = false },
-            onLeave = {
-                confirmLeave = false
-                onBack()
-            },
-        )
+        val savedInJournal = state.savedReadingId != null && state.serverReadingId != null
+        val leave = {
+            confirmLeave = false
+            onBack()
+        }
+        if (state.leavingInterrupts) {
+            LeaveReadingDialog(savedInJournal = savedInJournal, onStay = { confirmLeave = false }, onLeave = leave)
+        } else {
+            CloseReadingDialog(saved = state.savedReadingId != null, onStay = { confirmLeave = false }, onClose = leave)
+        }
     }
     val haptics = LocalHapticFeedback.current
 
@@ -134,38 +155,7 @@ fun DivinationScreen(
     LaunchedEffect(state.phase) {
         if (state.phase == DivinationPhase.REVEAL && state.soundEnabled) sound.play(ZenSound.WIND_CHIME)
     }
-    // The reading card opens once, as soon as the hexagram is known; the short reading settles into it when
-    // the hermit has finished. Afterwards the share icon opens the same card for sharing.
-    var cardShown by rememberSaveable { mutableStateOf(false) }
-    var cardOpen by remember { mutableStateOf(false) }
-    var sharing by remember { mutableStateOf(false) }
-    LaunchedEffect(state.phase, state.cast != null) {
-        if (!cardShown && state.cast != null && (state.phase == DivinationPhase.INTERPRETING || state.phase == DivinationPhase.COMPLETE)) {
-            cardShown = true
-            cardOpen = true
-        }
-    }
     val newYear = state.status.campaign?.active == true
-    state.cast?.let { cast ->
-        if (cardOpen) {
-            ReadingCardPopup(
-                content = if (state.phase == DivinationPhase.INTERPRETING) {
-                    waitingReadingContent(cast.primary, newYear)
-                } else {
-                    readingShareContent(cast.primary, state.shareSummary.takeIf { state.isAiReading }, newYear)
-                },
-                log = viewModel::logEvent,
-                onSeeMore = { cardOpen = false },
-            )
-        }
-        if (sharing) {
-            ShareCardSheet(
-                content = readingShareContent(cast.primary, state.shareSummary.takeIf { state.isAiReading }, newYear),
-                log = viewModel::logEvent,
-                onDismiss = { sharing = false },
-            )
-        }
-    }
     LaunchedEffect(Unit) {
         // A chime to settle the mind before the first toss.
         if (state.soundEnabled) {
@@ -187,7 +177,7 @@ fun DivinationScreen(
                 modifier = Modifier.padding(horizontal = ZenSpacing.screen).padding(bottom = 8.dp),
                 trailing = {
                     if (state.phase == DivinationPhase.COMPLETE && state.cast != null) {
-                        WarmCircleButton(Icons.Outlined.IosShare, LocalStrings.current.divination.shareCard, onClick = { sharing = true })
+                        WarmCircleButton(Icons.Outlined.IosShare, LocalStrings.current.divination.shareCard, onClick = { cardOpen = true })
                     }
                 },
             )
@@ -207,6 +197,26 @@ fun DivinationScreen(
                     DivinationPhase.SAFETY -> SafetyStage(state.safetyMessage.orEmpty(), onDone)
                     else -> ReadingStage(state, viewModel, onOpenHexagram, onOpenPaywall, onDone, guides)
                 }
+            }
+        }
+        // The card page lies over the reading, which stays where it was for "Read in full" and back.
+        AnimatedVisibility(
+            visible = onCardPage,
+            enter = fadeIn(tween(400)),
+            exit = fadeOut(tween(250)) + slideOutHorizontally(tween(300)) { -it / 4 },
+        ) {
+            state.cast?.let { cast ->
+                ReadingCardPage(
+                    content = if (state.phase == DivinationPhase.INTERPRETING) {
+                        waitingReadingContent(cast.primary, newYear)
+                    } else {
+                        readingShareContent(cast.primary, state.shareSummary.takeIf { state.isAiReading }, newYear)
+                    },
+                    savedInJournal = state.savedReadingId != null && state.serverReadingId != null,
+                    log = viewModel::logEvent,
+                    onClose = { confirmLeave = true },
+                    onReadInFull = { cardOpen = false },
+                )
             }
         }
         state.message?.let { msg ->
@@ -423,6 +433,23 @@ private fun JudgmentLine(judgment: String, modifier: Modifier = Modifier) {
         Spacer(Modifier.height(2.dp))
         Text(judgment, style = MaterialTheme.typography.bodyLarge, color = ZenColors.InkBlack, textAlign = TextAlign.Center)
     }
+}
+
+@Composable
+private fun CloseReadingDialog(saved: Boolean, onStay: () -> Unit, onClose: () -> Unit) {
+    val strings = LocalStrings.current
+    AlertDialog(
+        onDismissRequest = onStay,
+        title = { Text(strings.share.closeTitle, style = MaterialTheme.typography.titleMedium) },
+        text = {
+            Text(
+                if (saved) strings.share.closeSaved else strings.share.closeUnsaved,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        },
+        confirmButton = { TextButton(onClick = onStay) { Text(strings.divination.stay, color = ZenColors.BambooDeep) } },
+        dismissButton = { TextButton(onClick = onClose) { Text(strings.share.close, color = ZenColors.InkSoft) } },
+    )
 }
 
 @Composable
