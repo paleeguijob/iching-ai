@@ -29,12 +29,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -62,7 +58,14 @@ import com.iching.ai.domain.siamsi.PuaResult
 import com.iching.ai.feature.divination.SafetyStage
 import com.iching.ai.feature.home.PreCastSheet
 import com.iching.ai.feature.home.siamsiPreCastCopy
-import com.iching.ai.feature.share.SiamSiShareSheet
+import com.iching.ai.feature.share.SiamSiCardPage
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.iching.ai.feature.share.CloseCardPageDialog
 import com.iching.ai.feature.share.siamsiShareContent
 import com.iching.ai.platform.ShakeAccumulator
 import com.iching.ai.platform.ZenSound
@@ -111,14 +114,36 @@ fun SiamSiScreen(viewModel: SiamSiViewModel, onBack: () -> Unit, onOpenPaywall: 
         )
     }
 
+    val set = viewModel.set
+    val slip = stage as? SiamSiStage.Slip
+    // The slip opens on its card page, as the I Ching reading does. "Read the full slip" goes on to the slip;
+    // back from it returns to the card, and the card's cross asks before it leaves.
+    var cardShown by rememberSaveable { mutableStateOf(false) }
+    var cardOpen by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(slip != null && set != null) {
+        if (!cardShown && slip != null && set != null) {
+            cardShown = true
+            cardOpen = true
+        }
+    }
+    val onCardPage = cardOpen && slip != null && set != null
+
     // Ask before leaving only when something would be lost, as the I Ching cast does.
     val leaveWarning = siamsiLeaveWarning(stage, interpret)
     var confirmLeave by remember { mutableStateOf<SiamSiLeaveWarning?>(null) }
-    val requestBack = { if (leaveWarning != null) confirmLeave = leaveWarning else onBack() }
+    var confirmClose by remember { mutableStateOf(false) }
+    val requestBack = {
+        when {
+            cardShown && !cardOpen && slip != null -> cardOpen = true
+            leaveWarning != null -> confirmLeave = leaveWarning
+            onCardPage -> confirmClose = true
+            else -> onBack()
+        }
+    }
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = leaveWarning != null,
-        onBackCompleted = { confirmLeave = leaveWarning },
+        isBackEnabled = leaveWarning != null || (cardShown && slip != null),
+        onBackCompleted = { requestBack() },
     )
     confirmLeave?.let { warning ->
         LeaveDrawDialog(
@@ -130,12 +155,15 @@ fun SiamSiScreen(viewModel: SiamSiViewModel, onBack: () -> Unit, onOpenPaywall: 
             },
         )
     }
-
-    var sharing by remember { mutableStateOf(false) }
-    val set = viewModel.set
-    val slip = stage as? SiamSiStage.Slip
-    if (sharing && set != null && slip != null) {
-        SiamSiShareSheet(siamsiShareContent(set, slip.stick, LocalStrings.current.share, LocalStrings.current.common), log = viewModel::logEvent, onDismiss = { sharing = false })
+    if (confirmClose) {
+        CloseCardPageDialog(
+            saved = true,
+            onStay = { confirmClose = false },
+            onClose = {
+                confirmClose = false
+                onBack()
+            },
+        )
     }
 
     val warm = warmColors()
@@ -157,9 +185,6 @@ fun SiamSiScreen(viewModel: SiamSiViewModel, onBack: () -> Unit, onOpenPaywall: 
                 onBack = requestBack,
                 trailing = {
                     when {
-                        slip != null && set != null -> IconButton(onClick = { sharing = true }) {
-                            Icon(Icons.Outlined.IosShare, contentDescription = strings.shareSlipDescription, tint = ZenColors.InkSoft)
-                        }
                         puaNumber != null -> Text(
                             strings.stickLabel(puaNumber),
                             style = MaterialTheme.typography.bodySmall,
@@ -225,7 +250,7 @@ fun SiamSiScreen(viewModel: SiamSiViewModel, onBack: () -> Unit, onOpenPaywall: 
                             onSendFollowUp = viewModel::onSendFollowUp,
                             onOpenPaywall = onOpenPaywall,
                             onReport = viewModel::onReport,
-                            onShare = { sharing = true },
+                            onShare = { cardOpen = true },
                         )
                         // The end of the ritual, as on the I Ching reading.
                         Spacer(Modifier.height(ZenSpacing.lg))
@@ -237,6 +262,21 @@ fun SiamSiScreen(viewModel: SiamSiViewModel, onBack: () -> Unit, onOpenPaywall: 
                         Spacer(Modifier.height(ZenSpacing.md))
                     }
                 }
+            }
+        }
+        // The card page lies over the slip, which stays where it was for "Read the full slip" and back.
+        AnimatedVisibility(
+            visible = onCardPage,
+            enter = fadeIn(tween(400)),
+            exit = fadeOut(tween(250)) + slideOutHorizontally(tween(300)) { -it / 4 },
+        ) {
+            if (set != null && slip != null) {
+                SiamSiCardPage(
+                    content = siamsiShareContent(set, slip.stick, LocalStrings.current.share, LocalStrings.current.common),
+                    log = viewModel::logEvent,
+                    onClose = { requestBack() },
+                    onReadInFull = { cardOpen = false },
+                )
             }
         }
     }

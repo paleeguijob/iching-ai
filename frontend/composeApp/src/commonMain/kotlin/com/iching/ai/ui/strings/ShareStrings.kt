@@ -33,6 +33,7 @@ interface ShareStrings {
     val waitingHint: String
     val cardGround: String
     val readInFull: String
+    val readSlipInFull: String
     val closeTitle: String
     val closeSaved: String
     val closeUnsaved: String
@@ -62,6 +63,7 @@ object ThShareStrings : ShareStrings {
     override val waitingHint = "ออกไปก่อนได้ กลับมาฟังคำทำนายต่อได้ที่บันทึกชะตา"
     override val cardGround = "พื้นการ์ด"
     override val readInFull = "ดูคำทำนายฉบับเต็ม"
+    override val readSlipInFull = "อ่านใบเซียมซีฉบับเต็ม"
     override val closeTitle = "ปิดหน้าคำทำนาย?"
     override val closeSaved = "คำทำนายนี้เก็บไว้ในบันทึกชะตาแล้ว กลับไปอ่านได้ทุกเมื่อ"
     override val closeUnsaved = "คำทำนายนี้ไม่ได้บันทึกไว้ ปิดแล้วจะเปิดดูอีกไม่ได้"
@@ -91,6 +93,7 @@ object EnShareStrings : ShareStrings {
     override val waitingHint = "You can leave now and hear the reading later from your journal."
     override val cardGround = "Background"
     override val readInFull = "Read in full"
+    override val readSlipInFull = "Read the full slip"
     override val closeTitle = "Close your reading?"
     override val closeSaved = "This reading is kept in your journal. You can read it again any time."
     override val closeUnsaved = "This reading was not saved. Once closed, it cannot be opened again."
