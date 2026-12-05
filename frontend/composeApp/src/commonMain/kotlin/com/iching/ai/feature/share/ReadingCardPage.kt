@@ -14,6 +14,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,7 +31,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.IosShare
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -85,22 +88,7 @@ fun ReadingCardPage(
     onReadInFull: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val strings = LocalStrings.current.share
-    Column(
-        modifier
-            .fillMaxSize()
-            .background(warmColors().field)
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .padding(horizontal = ZenSpacing.screen),
-    ) {
-        WarmTopBar(
-            title = strings.pageTitle,
-            onBack = onClose,
-            backIcon = Icons.Outlined.Close,
-            backLabel = LocalStrings.current.common.close,
-            modifier = Modifier.padding(bottom = 8.dp),
-        )
+    CardPageFrame(onClose, modifier) {
         AnimatedContent(
             targetState = content.waiting,
             transitionSpec = { fadeIn(tween(600)) togetherWith fadeOut(tween(300)) },
@@ -113,6 +101,56 @@ fun ReadingCardPage(
                 CardReady(content, log, onReadInFull)
             }
         }
+    }
+}
+
+/**
+ * The Siam Si slip's card page: the slip opens on its card, to share or keep in the photos, and the main button
+ * goes on to the slip in full. Nothing to wait for: the slip is printed, not written.
+ */
+@Composable
+fun SiamSiCardPage(
+    content: SiamSiShareContent,
+    log: (String, Map<String, String>) -> Unit,
+    onClose: () -> Unit,
+    onReadInFull: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    CardPageFrame(onClose, modifier) {
+        LaunchedEffect(Unit) { log("siamsi_card_shown", mapOf("set" to content.setId)) }
+        CardWithActions(
+            art = listOf(ShareBackground.SIAMSI),
+            fileName = { "siamsi-${content.setId}-${content.number}-${Clock.System.now().toEpochMilliseconds()}" },
+            aiLabel = false,
+            options = null,
+            onShared = { log("siamsi_share", mapOf("set" to content.setId)) },
+            onSaved = { log("siamsi_card_saved", mapOf("set" to content.setId)) },
+            readInFull = LocalStrings.current.share.readSlipInFull,
+            onReadInFull = onReadInFull,
+            modifier = Modifier.weight(1f),
+        ) { SiamSiShareCard(content) }
+    }
+}
+
+/** The page every card stands on: the warm field, a cross to close it, and the card's own content below. */
+@Composable
+private fun CardPageFrame(onClose: () -> Unit, modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier
+            .fillMaxSize()
+            .background(warmColors().field)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(horizontal = ZenSpacing.screen),
+    ) {
+        WarmTopBar(
+            title = LocalStrings.current.share.pageTitle,
+            onBack = onClose,
+            backIcon = Icons.Outlined.Close,
+            backLabel = LocalStrings.current.common.close,
+            modifier = Modifier.padding(bottom = 8.dp),
+        )
+        content()
     }
 }
 
@@ -189,12 +227,45 @@ private fun WaitingForReading(content: ShareCardContent, savedInJournal: Boolean
     }
 }
 
-/** The finished card, its share and save buttons and ground choice, then the way on to the full reading. */
+/** The finished reading card, with its dawn or night ground to choose. */
 @Composable
 private fun CardReady(content: ShareCardContent, log: (String, Map<String, String>) -> Unit, onReadInFull: () -> Unit) {
-    val strings = LocalStrings.current.share
     var background by rememberCardBackground()
     val art = remember(content.hexagram.id) { cardArt(content) }
+    val ground = { content.backgroundFor(background).name.lowercase() }
+    LaunchedEffect(Unit) { log("reading_card_shown", mapOf("source" to content.source)) }
+    CardWithActions(
+        art = art,
+        fileName = { "iching-${content.hexagram.id}-${Clock.System.now().toEpochMilliseconds()}" },
+        aiLabel = content.aiLabel,
+        options = backgroundChoice(content, background) { background = it },
+        onShared = { log("share_card", mapOf("source" to content.source, "background" to ground())) },
+        onSaved = { log("reading_card_saved", mapOf("background" to ground())) },
+        readInFull = LocalStrings.current.share.readInFull,
+        onReadInFull = onReadInFull,
+        modifier = Modifier.fillMaxSize(),
+    ) { ShareCard(content, background) }
+}
+
+/**
+ * A card with Share and Save under it, [options] beside them (the ground chips), and [readInFull] below.
+ * A note on what Save or Share did floats over the foot of the card for a moment. The image carries no AI
+ * label; with [aiLabel] the page says it under the card.
+ */
+@Composable
+private fun CardWithActions(
+    art: List<String>,
+    fileName: () -> String,
+    aiLabel: Boolean,
+    options: (@Composable () -> Unit)?,
+    onShared: () -> Unit,
+    onSaved: () -> Unit,
+    readInFull: String,
+    onReadInFull: () -> Unit,
+    modifier: Modifier = Modifier,
+    card: @Composable () -> Unit,
+) {
+    val strings = LocalStrings.current.share
     val ready = rememberArtReady(art)
     val layer = rememberGraphicsLayer()
     val saver = rememberImageSaver()
@@ -202,7 +273,6 @@ private fun CardReady(content: ShareCardContent, log: (String, Map<String, Strin
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
-    LaunchedEffect(Unit) { log("reading_card_shown", mapOf("source" to content.source)) }
     // Kept while the note fades out, so its text does not vanish before it does.
     var shownNote by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
     LaunchedEffect(note) {
@@ -212,7 +282,6 @@ private fun CardReady(content: ShareCardContent, log: (String, Map<String, Strin
             note = null
         }
     }
-    val ground = { content.backgroundFor(background).name.lowercase() }
 
     fun act(block: suspend (GraphicsLayer) -> Unit) {
         busy = true
@@ -223,12 +292,9 @@ private fun CardReady(content: ShareCardContent, log: (String, Map<String, Strin
         }
     }
 
-    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        // The note floats over the foot of the card for a moment, so the card never shrinks to make room.
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.weight(1f).fillMaxWidth().padding(vertical = 4.dp)) {
-            CardCanvas(layer, ready, pop = true, rounded = true, modifier = Modifier.fillMaxSize()) {
-                ShareCard(content, background)
-            }
+            CardCanvas(layer, ready, pop = true, rounded = true, modifier = Modifier.fillMaxSize(), card = card)
             androidx.compose.animation.AnimatedVisibility(
                 visible = note != null,
                 enter = fadeIn(tween(200)),
@@ -251,8 +317,7 @@ private fun CardReady(content: ShareCardContent, log: (String, Map<String, Strin
                 }
             }
         }
-        // The image carries no AI label; the page says it here, under the card.
-        if (content.aiLabel) {
+        if (aiLabel) {
             Text(
                 strings.aiLabel,
                 style = MaterialTheme.typography.labelSmall,
@@ -269,19 +334,17 @@ private fun CardReady(content: ShareCardContent, log: (String, Map<String, Strin
             RoundAction(Icons.Outlined.IosShare, strings.share, enabled = ready && !busy) {
                 act { layer ->
                     val shared = layer.cardPng()?.let { sharer.share(it, strings.shareText) } ?: false
-                    if (shared) log("share_card", mapOf("source" to content.source, "background" to ground()))
-                    if (!shared) note = strings.failed to false
+                    if (shared) onShared() else note = strings.failed to false
                 }
             }
             RoundAction(Icons.Outlined.FileDownload, strings.save, enabled = ready && !busy) {
                 act { layer ->
-                    val name = "iching-${content.hexagram.id}-${Clock.System.now().toEpochMilliseconds()}"
-                    val saved = layer.cardPng()?.let { saver.save(it, name) } ?: false
-                    if (saved) log("reading_card_saved", mapOf("background" to ground()))
+                    val saved = layer.cardPng()?.let { saver.save(it, fileName()) } ?: false
+                    if (saved) onSaved()
                     note = (if (saved) strings.saved else strings.saveFailed) to saved
                 }
             }
-            backgroundChoice(content, background) { background = it }?.let { chips ->
+            options?.let { chips ->
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     // As tall as the round buttons, so the three labels share one line.
                     Box(Modifier.height(52.dp), contentAlignment = Alignment.Center) { chips() }
@@ -295,7 +358,7 @@ private fun CardReady(content: ShareCardContent, log: (String, Map<String, Strin
             }
         }
         ZenPrimaryButton(
-            strings.readInFull,
+            readInFull,
             onClick = onReadInFull,
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 12.dp),
         )
@@ -326,4 +389,22 @@ private fun RoundAction(icon: ImageVector, label: String, enabled: Boolean, onCl
             modifier = Modifier.padding(top = 6.dp),
         )
     }
+}
+
+/** Asked before a card page closes: the reading is kept in the journal (or, rarely, was not saved). */
+@Composable
+fun CloseCardPageDialog(saved: Boolean, onStay: () -> Unit, onClose: () -> Unit) {
+    val strings = LocalStrings.current
+    AlertDialog(
+        onDismissRequest = onStay,
+        title = { Text(strings.share.closeTitle, style = MaterialTheme.typography.titleMedium) },
+        text = {
+            Text(
+                if (saved) strings.share.closeSaved else strings.share.closeUnsaved,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        },
+        confirmButton = { TextButton(onClick = onStay) { Text(strings.divination.stay, color = ZenColors.BambooDeep) } },
+        dismissButton = { TextButton(onClick = onClose) { Text(strings.share.close, color = ZenColors.InkSoft) } },
+    )
 }

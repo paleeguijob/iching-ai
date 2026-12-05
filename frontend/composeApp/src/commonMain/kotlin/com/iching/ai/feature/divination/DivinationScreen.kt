@@ -2,9 +2,8 @@ package com.iching.ai.feature.divination
 
 import com.iching.ai.feature.share.waitingReadingContent
 import com.iching.ai.feature.share.ReadingCardPage
-import com.iching.ai.ui.components.WarmCircleButton
+import com.iching.ai.feature.share.CloseCardPageDialog
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.material.icons.outlined.IosShare
 import com.iching.ai.ui.components.sheetEdge
 import com.iching.ai.ui.components.sheetBackdrop
 import com.iching.ai.ui.components.SheetEdge
@@ -131,7 +130,7 @@ fun DivinationScreen(
         if (state.leavingInterrupts) {
             LeaveReadingDialog(savedInJournal = savedInJournal, onStay = { confirmLeave = false }, onLeave = leave)
         } else {
-            CloseReadingDialog(saved = state.savedReadingId != null, onStay = { confirmLeave = false }, onClose = leave)
+            CloseCardPageDialog(saved = state.savedReadingId != null, onStay = { confirmLeave = false }, onClose = leave)
         }
     }
     val haptics = LocalHapticFeedback.current
@@ -175,11 +174,6 @@ fun DivinationScreen(
                 },
                 onBack = requestBack,
                 modifier = Modifier.padding(horizontal = ZenSpacing.screen).padding(bottom = 8.dp),
-                trailing = {
-                    if (state.phase == DivinationPhase.COMPLETE && state.cast != null) {
-                        WarmCircleButton(Icons.Outlined.IosShare, LocalStrings.current.divination.shareCard, onClick = { cardOpen = true })
-                    }
-                },
             )
             AnimatedContent(
                 targetState = state.phase,
@@ -195,7 +189,7 @@ fun DivinationScreen(
                         CastingStage(state, viewModel::onToss, viewModel::onTossRemaining, guide = guides.cast)
                     }
                     DivinationPhase.SAFETY -> SafetyStage(state.safetyMessage.orEmpty(), onDone)
-                    else -> ReadingStage(state, viewModel, onOpenHexagram, onOpenPaywall, onDone, guides)
+                    else -> ReadingStage(state, viewModel, onOpenHexagram, onOpenPaywall, onDone, guides, onOpenCard = { cardOpen = true })
                 }
             }
         }
@@ -274,6 +268,8 @@ private fun ReadingStage(
     onOpenPaywall: () -> Unit,
     onDone: () -> Unit,
     guides: FirstReadingGuides,
+    /** Opens the reading's card page again, where it can be shared or saved. */
+    onOpenCard: () -> Unit,
 ) {
     val cast = state.cast ?: run {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -354,8 +350,10 @@ private fun ReadingStage(
                     onReport = if (state.isAiReading) ({ showReport = true }) else null,
                     reported = state.reported,
                 )
+                Spacer(Modifier.height(12.dp))
+                ZenPrimaryButton(LocalStrings.current.divination.shareCard, onClick = onOpenCard, modifier = Modifier.fillMaxWidth())
                 if (state.isAiReading) {
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(8.dp))
                     ListenButton(
                         text = readingForSpeech(state.interpretation, LocalStrings.current.reading::sectionTitle),
                         premium = state.status.premium,
@@ -433,23 +431,6 @@ private fun JudgmentLine(judgment: String, modifier: Modifier = Modifier) {
         Spacer(Modifier.height(2.dp))
         Text(judgment, style = MaterialTheme.typography.bodyLarge, color = ZenColors.InkBlack, textAlign = TextAlign.Center)
     }
-}
-
-@Composable
-private fun CloseReadingDialog(saved: Boolean, onStay: () -> Unit, onClose: () -> Unit) {
-    val strings = LocalStrings.current
-    AlertDialog(
-        onDismissRequest = onStay,
-        title = { Text(strings.share.closeTitle, style = MaterialTheme.typography.titleMedium) },
-        text = {
-            Text(
-                if (saved) strings.share.closeSaved else strings.share.closeUnsaved,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        },
-        confirmButton = { TextButton(onClick = onStay) { Text(strings.divination.stay, color = ZenColors.BambooDeep) } },
-        dismissButton = { TextButton(onClick = onClose) { Text(strings.share.close, color = ZenColors.InkSoft) } },
-    )
 }
 
 @Composable
