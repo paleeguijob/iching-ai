@@ -494,16 +494,23 @@ share.backgroundDawn	รุ่งอรุณ	Dawn
 share.backgroundNight	ราตรี	Night
 share.brand	อี้จิง	I Ching
 share.brandSiamsi	อี้จิง AI · เซียมซี	I Ching AI · Siam Si
+share.cardGround	พื้นการ์ด	Background
 share.close	ปิด	Close
+share.closeSaved	คำทำนายนี้เก็บไว้ในบันทึกชะตาแล้ว กลับไปอ่านได้ทุกเมื่อ	This reading is kept in your journal. You can read it again any time.
+share.closeTitle	ปิดหน้าคำทำนาย?	Close your reading?
+share.closeUnsaved	คำทำนายนี้ไม่ได้บันทึกไว้ ปิดแล้วจะเปิดดูอีกไม่ได้	This reading was not saved. Once closed, it cannot be opened again.
 share.failed	แชร์ไม่สำเร็จ โปรดลองใหม่	Sharing did not work. Please try again.
+share.pageTitle	คำทำนายของท่าน	Your reading
+share.readInFull	ดูคำทำนายฉบับเต็ม	Read in full
 share.save	บันทึกรูป	Save image
 share.saveFailed	บันทึกรูปไม่สำเร็จ โปรดลองใหม่	Could not save the image. Please try again.
 share.saved	บันทึกรูปลงคลังภาพแล้ว	Saved to your photos
-share.seeMore	ดูเพิ่มเติม	Read in full
 share.share	แชร์	Share
 share.shareText	เสี่ยงทายกับคัมภีร์อี้จิงได้ที่ https://play.google.com/store/apps/details?id=com.iching.ai	Consult the I Ching at https://play.google.com/store/apps/details?id=com.iching.ai
 share.slipLabel	ใบที่	Slip
 share.waiting	นักพรตกำลังพิจารณากวาของท่าน…	The hermit is reading your hexagram…
+share.waitingHint	ออกไปก่อนได้ กลับมาฟังคำทำนายต่อได้ที่บันทึกชะตา	You can leave now and hear the reading later from your journal.
+share.writing	นักพรตกำลังเขียนคำทำนายให้ท่าน	The hermit is writing your reading
 share.number(1)	๑	1
 share.number(3)	๓	3
 share.sourceLine(text)	ตำรา ‹x›	Source: ‹x›
