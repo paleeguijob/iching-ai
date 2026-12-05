@@ -15,6 +15,7 @@ data class ShareCardContent(
     val hexagram: Hexagram,
     val body: String,
     val judgment: String?,
+    /** The body is the hermit's (AI) words. The page says so beside the card; the image itself carries no label. */
     val aiLabel: Boolean,
     /** Analytics value: "daily" or "reading". */
     val source: String,

@@ -198,7 +198,6 @@ fun ShareCard(content: ShareCardContent, background: ShareBackground, modifier: 
         BrandFoot(
             seal = "易",
             brand = strings.share.brand,
-            aiLabel = if (content.aiLabel) strings.share.aiLabel else null,
             pill = bg.pill,
             ink = bg.pillInk,
             sealColor = bg.seal,
@@ -227,12 +226,11 @@ private fun TrigramPair(upper: Trigram, lower: Trigram, bg: ShareBackground) {
     }
 }
 
-/** The seal and the app's name in a frosted pill on the clouds, with the AI label above when it applies. */
+/** The seal and the app's name in a frosted pill on the clouds. */
 @Composable
 internal fun BrandFoot(
     seal: String,
     brand: String,
-    aiLabel: String?,
     pill: Color,
     ink: Color,
     sealColor: Color,
@@ -244,17 +242,6 @@ internal fun BrandFoot(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        aiLabel?.let {
-            Text(
-                it,
-                style = MaterialTheme.typography.labelSmall,
-                color = ink,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .background(pill, RoundedCornerShape(10.dp))
-                    .padding(horizontal = 10.dp, vertical = 3.dp),
-            )
-        }
         Row(
             Modifier.background(pill, RoundedCornerShape(percent = 50)).padding(start = 6.dp, end = 14.dp, top = 5.dp, bottom = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
