@@ -98,13 +98,13 @@ fun DivinationScreen(
     val guides = rememberFirstReadingGuides(castDone = state.tossesDone == 6)
     val sound = rememberSoundPlayer()
     var confirmLeave by remember { mutableStateOf(false) }
-    // The reading opens on its card page once the hexagram is known ("card"), the hermit writing there until
+    // The reading opens on its card page as soon as the hexagram is known, the hermit writing there until
     // he has finished. "Read in full" goes on to this page; back from it returns to the card, and the card's
     // cross asks before it leaves.
     var cardShown by rememberSaveable { mutableStateOf(false) }
     var cardOpen by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(state.phase, state.cast != null) {
-        if (!cardShown && state.cast != null && (state.phase == DivinationPhase.INTERPRETING || state.phase == DivinationPhase.COMPLETE)) {
+        if (!cardShown && state.cast != null && state.phase != DivinationPhase.CASTING && state.phase != DivinationPhase.SAFETY) {
             cardShown = true
             cardOpen = true
         }
@@ -207,7 +207,7 @@ fun DivinationScreen(
         ) {
             state.cast?.let { cast ->
                 ReadingCardPage(
-                    content = if (state.phase == DivinationPhase.INTERPRETING) {
+                    content = if (state.phase != DivinationPhase.COMPLETE) {
                         waitingReadingContent(cast.primary, newYear)
                     } else {
                         readingShareContent(cast.primary, state.shareSummary.takeIf { state.isAiReading }, newYear)

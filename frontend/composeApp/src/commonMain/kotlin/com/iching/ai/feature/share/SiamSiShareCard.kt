@@ -102,7 +102,6 @@ fun SiamSiShareCard(content: SiamSiShareContent, modifier: Modifier = Modifier) 
             BrandFoot(
                 seal = "籤",
                 brand = LocalStrings.current.share.brandSiamsi,
-                aiLabel = null,
                 pill = Color(0xC8FFFBF3),
                 ink = p.inkBlack,
                 sealColor = p.cinnabarRed,

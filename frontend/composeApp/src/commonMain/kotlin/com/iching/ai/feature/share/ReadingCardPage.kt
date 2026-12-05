@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.FileDownload
@@ -65,6 +66,7 @@ import com.iching.ai.ui.strings.meaning
 import com.iching.ai.ui.strings.shortName
 import com.iching.ai.ui.theme.ZenColors
 import com.iching.ai.ui.theme.ZenSpacing
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
 
@@ -201,6 +203,15 @@ private fun CardReady(content: ShareCardContent, log: (String, Map<String, Strin
     var busy by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
     LaunchedEffect(Unit) { log("reading_card_shown", mapOf("source" to content.source)) }
+    // Kept while the note fades out, so its text does not vanish before it does.
+    var shownNote by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
+    LaunchedEffect(note) {
+        note?.let {
+            shownNote = it
+            delay(2500)
+            note = null
+        }
+    }
     val ground = { content.backgroundFor(background).name.lowercase() }
 
     fun act(block: suspend (GraphicsLayer) -> Unit) {
@@ -213,10 +224,43 @@ private fun CardReady(content: ShareCardContent, log: (String, Map<String, Strin
     }
 
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        CardCanvas(layer, ready, pop = true, rounded = true, modifier = Modifier.weight(1f).fillMaxWidth().padding(vertical = 4.dp)) {
-            ShareCard(content, background)
+        // The note floats over the foot of the card for a moment, so the card never shrinks to make room.
+        Box(Modifier.weight(1f).fillMaxWidth().padding(vertical = 4.dp)) {
+            CardCanvas(layer, ready, pop = true, rounded = true, modifier = Modifier.fillMaxSize()) {
+                ShareCard(content, background)
+            }
+            androidx.compose.animation.AnimatedVisibility(
+                visible = note != null,
+                enter = fadeIn(tween(200)),
+                exit = fadeOut(tween(300)),
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp),
+            ) {
+                shownNote?.let { (text, good) ->
+                    Text(
+                        text,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = ZenColors.PaperCream,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .background(
+                                (if (good) ZenColors.InkBlack else ZenColors.CinnabarRed).copy(alpha = 0.9f),
+                                RoundedCornerShape(50),
+                            )
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
+                }
+            }
         }
-        CardNote(note)
+        // The image carries no AI label; the page says it here, under the card.
+        if (content.aiLabel) {
+            Text(
+                strings.aiLabel,
+                style = MaterialTheme.typography.labelSmall,
+                color = ZenColors.InkSoft,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
         Row(
             Modifier.fillMaxWidth().padding(top = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
