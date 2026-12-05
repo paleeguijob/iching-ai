@@ -29,6 +29,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import com.iching.ai.ui.theme.ZenMotion
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -165,211 +167,224 @@ fun SettingsScreen(
     }
 
     var page by rememberSaveable { mutableStateOf(SettingsPage.MAIN) }
+    // Held here, so coming back from a sub-page finds the main page where it was left.
+    val mainScroll = rememberScrollState()
     // System Back from a sub-page returns to the main settings page instead of leaving settings.
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
         isBackEnabled = page != SettingsPage.MAIN,
         onBackCompleted = { page = SettingsPage.MAIN },
     )
-    PaperBackground(showMountains = false) {
-        // The main page is a tab: its warm head runs up under the status bar and holds the title. Sub-pages step back to it.
-        Column(Modifier.fillMaxSize().then(if (page == SettingsPage.MAIN) Modifier else Modifier.statusBarsPadding())) {
-            if (page != SettingsPage.MAIN) {
-                WarmTopBar(
-                    page.title(st),
-                    onBack = { page = SettingsPage.MAIN },
-                    modifier = Modifier.padding(horizontal = ZenSpacing.screen).padding(bottom = 8.dp),
-                )
-            }
-            message?.let {
-                Text(
-                    it,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = ZenColors.PaperCream,
-                    modifier = Modifier
-                        .then(if (page == SettingsPage.MAIN) Modifier.statusBarsPadding() else Modifier)
-                        .padding(horizontal = ZenSpacing.screen)
-                        .padding(bottom = ZenSpacing.sm)
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(ZenColors.BambooDeep)
-                        .padding(12.dp),
-                )
-            }
-            AnimatedContent(
-                targetState = page,
-                transitionSpec = {
-                    val forward = targetState != SettingsPage.MAIN
-                    (fadeIn(tween(220)) + slideInHorizontally(tween(260)) { if (forward) it / 10 else -it / 10 }) togetherWith
-                        fadeOut(tween(120))
-                },
-                label = "settingsPage",
-            ) { shown ->
-                Column(
-                    Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = ZenSpacing.screen)
-                        .padding(top = if (shown == SettingsPage.MAIN) 0.dp else ZenSpacing.xs, bottom = tabContentBottomPadding(LocalTabBarHeight.current)),
-                    verticalArrangement = Arrangement.spacedBy(ZenSpacing.md),
-                ) {
-                    when (shown) {
-                        SettingsPage.MAIN -> {
-                            val guest = (account?.provider ?: SignInProvider.ANONYMOUS) == SignInProvider.ANONYMOUS
-                            ProfileHero(account = account, title = page.title(st), strings = st, busy = busy, onSignOut = { confirmSignOut = true })
-                            PremiumCard(
-                                premium = status.premium,
-                                untilMillis = status.premiumUntilMillis,
-                                strings = st,
-                                onClick = onOpenPaywall,
-                                // Rides up over the bottom of the warm head, and takes the column's gap with it.
-                                modifier = Modifier.pullUp(PremiumOverlap + ZenSpacing.md),
-                            )
-                            StatTiles(
-                                readingsLeft = status.readingsLeftToday,
-                                coins = status.coins,
-                                streak = current.streak.currentOn(bangkokEpochDay(Clock.System.now().toEpochMilliseconds())),
-                                strings = st,
-                            )
-                            if (guest) {
-                                AccountCard(
-                                    account = account,
-                                    supportsApple = viewModel.supportsApple,
-                                    supportsGoogle = viewModel.supportsGoogle,
-                                    busy = busy,
-                                    strings = st,
-                                    onLink = viewModel::link,
-                                    onSignOut = { confirmSignOut = true },
-                                )
-                            }
-
-                            Card {
-                                SwitchRow(st.sound, checked = current.soundEnabled, onCheckedChange = viewModel::setSound)
-                                if (viewModel.dailyPushSupported) {
-                                    Divider()
-                                    SwitchRow(
-                                        st.dailyPush,
-                                        subtitle = st.dailyPushSubtitle,
-                                        checked = current.dailyPushEnabled && notificationsGranted,
-                                        onCheckedChange = viewModel::setDailyPush,
-                                    )
-                                }
-                                yearResult?.let { year ->
-                                    Divider()
-                                    LinkRow(st.yearRow(year), onClick = onOpenYear)
-                                }
-                                if (englishEnabled) {
-                                    Divider()
-                                    LinkRow(st.language, onClick = onOpenLanguage)
-                                }
-                            }
-
-                            // Testing only: never shown in a release build, so it needs no translation.
-                            if (BuildFlags.isDebug) {
-                                Card {
-                                    SwitchRow(
-                                        "Debug · ไม่จำกัดโควตา",
-                                        subtitle = "เปิด: เสี่ยงเซียมซีได้ไม่จำกัด · ปิด: ติดโควตาเหมือนผู้ใช้จริง",
-                                        checked = current.debugUnlimitedQuota,
-                                        onCheckedChange = viewModel::setDebugUnlimitedQuota,
-                                    )
-                                }
-                            }
-
-                            Card {
-                                Row(
-                                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Text(st.theme, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                                    Text(
-                                        st.streak(current.streak.currentOn(bangkokEpochDay(Clock.System.now().toEpochMilliseconds())), current.streak.best),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = ZenColors.InkFaint,
-                                    )
-                                }
-                                ThemePicker(
-                                    selected = current.selectedTheme,
-                                    unlocked = current.streak.unlocked,
-                                    hintFor = { lockedThemeHint(it, status.campaign?.active == true, st) },
-                                    lockedSuffix = st.lockedSuffix,
-                                    onSelect = viewModel::selectTheme,
-                                )
-                            }
-
-                            Card {
-                                LinkRow(SettingsPage.ACCOUNT.title(st)) { page = SettingsPage.ACCOUNT }
-                                Divider()
-                                LinkRow(SettingsPage.FEEDBACK.title(st)) { page = SettingsPage.FEEDBACK }
-                                Divider()
-                                LinkRow(SettingsPage.ABOUT.title(st)) { page = SettingsPage.ABOUT }
-                            }
-
-                            VersionLine(st.version(viewModel.appVersion))
-                        }
-
-                        SettingsPage.ACCOUNT -> {
-                            SectionLabel(st.sectionAccount)
-                            Card {
-                                LinkRow(st.syncJournal, enabled = !busy) { viewModel.syncJournal() }
-                            }
-
-                            SectionLabel(st.sectionPurchases, modifier = Modifier.padding(top = ZenSpacing.sm))
-                            Card {
-                                LinkRow(st.restore, enabled = !busy) { viewModel.restore() }
-                                Divider()
-                                LinkRow(st.manageSubscriptions) { runCatching { uri.openUri(viewModel.manageSubscriptionsUrl) } }
-                            }
-
-                            Spacer(Modifier.height(ZenSpacing.lg))
-                            Card {
-                                LinkRow(st.deleteAccount, color = ZenColors.CinnabarRed, enabled = !busy) { confirmDelete = true }
-                            }
-                        }
-
-                        SettingsPage.FEEDBACK -> {
-                            Card {
-                                val storeUrls = viewModel.storeUrls
-                                if (storeUrls.isNotEmpty()) {
-                                    LinkRow(strings.review.rateApp, subtitle = strings.review.rateAppSubtitle) {
-                                        viewModel.onRateAppTapped()
-                                        openFirst(storeUrls, uri::openUri)
-                                    }
-                                    Divider()
-                                }
-                                viewModel.shareAppText?.let { shareText ->
-                                    LinkRow(st.shareApp, subtitle = st.shareAppSubtitle) {
-                                        viewModel.onShareAppTapped()
-                                        textSharer.share(shareText)
-                                    }
-                                    Divider()
-                                }
-                                LinkRow(st.sendFeedback, subtitle = st.sendFeedbackSubtitle, onClick = viewModel::openFeedback)
-                            }
-                        }
-
-                        SettingsPage.ABOUT -> {
-                            Text(
-                                st.aboutBody,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = ZenColors.InkSoft,
-                            )
-                            Card {
-                                LinkRow(st.howToCast, onClick = onOpenGuide)
-                                Divider()
-                                LinkRow(st.privacy) { runCatching { uri.openUri("${BuildConfig.WEB_BASE_URL}${st.privacyPath}") } }
-                                Divider()
-                                LinkRow(st.terms) { runCatching { uri.openUri("${BuildConfig.WEB_BASE_URL}${st.termsPath}") } }
-                            }
-                            VersionLine(st.version(viewModel.appVersion))
-                        }
+    Box(Modifier.fillMaxSize()) {
+        // Sub-pages are pushed over the main page and popped off it, as every page in the app is (ZenMotion).
+        // Each page carries its own paper, top bar and status-bar spacing, so nothing jumps while they move.
+        AnimatedContent(
+            targetState = page,
+            transitionSpec = {
+                val forward = targetState != SettingsPage.MAIN
+                val parallax = { w: Int -> w / ZenMotion.PARALLAX }
+                if (forward) {
+                    (slideInHorizontally(ZenMotion.push()) { it } togetherWith slideOutHorizontally(ZenMotion.push()) { -parallax(it) })
+                        .apply { targetContentZIndex = 1f }
+                } else {
+                    (slideInHorizontally(ZenMotion.push()) { -parallax(it) } togetherWith slideOutHorizontally(ZenMotion.push()) { it })
+                        .apply { targetContentZIndex = -1f }
+                }
+            },
+            label = "settingsPage",
+            modifier = Modifier.fillMaxSize(),
+        ) { shown ->
+            PaperBackground(showMountains = false) {
+                // The main page is a tab: its warm head runs up under the status bar and holds the title. Sub-pages step back to it.
+                Column(Modifier.fillMaxSize().then(if (shown == SettingsPage.MAIN) Modifier else Modifier.statusBarsPadding())) {
+                    if (shown != SettingsPage.MAIN) {
+                        WarmTopBar(
+                            shown.title(st),
+                            onBack = { page = SettingsPage.MAIN },
+                            modifier = Modifier.padding(horizontal = ZenSpacing.screen).padding(bottom = 8.dp),
+                        )
                     }
+                    message?.let {
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ZenColors.PaperCream,
+                            modifier = Modifier
+                                .then(if (shown == SettingsPage.MAIN) Modifier.statusBarsPadding() else Modifier)
+                                .padding(horizontal = ZenSpacing.screen)
+                                .padding(bottom = ZenSpacing.sm)
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(ZenColors.BambooDeep)
+                                .padding(12.dp),
+                        )
+                    }
+                        Column(
+                            Modifier
+                                .fillMaxSize()
+                                .verticalScroll(if (shown == SettingsPage.MAIN) mainScroll else rememberScrollState())
+                                .padding(horizontal = ZenSpacing.screen)
+                                .padding(top = if (shown == SettingsPage.MAIN) 0.dp else ZenSpacing.xs, bottom = tabContentBottomPadding(LocalTabBarHeight.current)),
+                            verticalArrangement = Arrangement.spacedBy(ZenSpacing.md),
+                        ) {
+                            when (shown) {
+                                SettingsPage.MAIN -> {
+                                    val guest = (account?.provider ?: SignInProvider.ANONYMOUS) == SignInProvider.ANONYMOUS
+                                    ProfileHero(account = account, title = page.title(st), strings = st, busy = busy, onSignOut = { confirmSignOut = true })
+                                    PremiumCard(
+                                        premium = status.premium,
+                                        untilMillis = status.premiumUntilMillis,
+                                        strings = st,
+                                        onClick = onOpenPaywall,
+                                        // Rides up over the bottom of the warm head, and takes the column's gap with it.
+                                        modifier = Modifier.pullUp(PremiumOverlap + ZenSpacing.md),
+                                    )
+                                    StatTiles(
+                                        readingsLeft = status.readingsLeftToday,
+                                        coins = status.coins,
+                                        streak = current.streak.currentOn(bangkokEpochDay(Clock.System.now().toEpochMilliseconds())),
+                                        strings = st,
+                                    )
+                                    if (guest) {
+                                        AccountCard(
+                                            account = account,
+                                            supportsApple = viewModel.supportsApple,
+                                            supportsGoogle = viewModel.supportsGoogle,
+                                            busy = busy,
+                                            strings = st,
+                                            onLink = viewModel::link,
+                                            onSignOut = { confirmSignOut = true },
+                                        )
+                                    }
+
+                                    Card {
+                                        SwitchRow(st.sound, checked = current.soundEnabled, onCheckedChange = viewModel::setSound)
+                                        if (viewModel.dailyPushSupported) {
+                                            Divider()
+                                            SwitchRow(
+                                                st.dailyPush,
+                                                subtitle = st.dailyPushSubtitle,
+                                                checked = current.dailyPushEnabled && notificationsGranted,
+                                                onCheckedChange = viewModel::setDailyPush,
+                                            )
+                                        }
+                                        yearResult?.let { year ->
+                                            Divider()
+                                            LinkRow(st.yearRow(year), onClick = onOpenYear)
+                                        }
+                                        if (englishEnabled) {
+                                            Divider()
+                                            LinkRow(st.language, onClick = onOpenLanguage)
+                                        }
+                                    }
+
+                                    // Testing only: never shown in a release build, so it needs no translation.
+                                    if (BuildFlags.isDebug) {
+                                        Card {
+                                            SwitchRow(
+                                                "Debug · ไม่จำกัดโควตา",
+                                                subtitle = "เปิด: เสี่ยงเซียมซีได้ไม่จำกัด · ปิด: ติดโควตาเหมือนผู้ใช้จริง",
+                                                checked = current.debugUnlimitedQuota,
+                                                onCheckedChange = viewModel::setDebugUnlimitedQuota,
+                                            )
+                                        }
+                                    }
+
+                                    Card {
+                                        Row(
+                                            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Text(st.theme, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                                            Text(
+                                                st.streak(current.streak.currentOn(bangkokEpochDay(Clock.System.now().toEpochMilliseconds())), current.streak.best),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = ZenColors.InkFaint,
+                                            )
+                                        }
+                                        ThemePicker(
+                                            selected = current.selectedTheme,
+                                            unlocked = current.streak.unlocked,
+                                            hintFor = { lockedThemeHint(it, status.campaign?.active == true, st) },
+                                            lockedSuffix = st.lockedSuffix,
+                                            onSelect = viewModel::selectTheme,
+                                        )
+                                    }
+
+                                    Card {
+                                        LinkRow(SettingsPage.ACCOUNT.title(st)) { page = SettingsPage.ACCOUNT }
+                                        Divider()
+                                        LinkRow(SettingsPage.FEEDBACK.title(st)) { page = SettingsPage.FEEDBACK }
+                                        Divider()
+                                        LinkRow(SettingsPage.ABOUT.title(st)) { page = SettingsPage.ABOUT }
+                                    }
+
+                                    VersionLine(st.version(viewModel.appVersion))
+                                }
+
+                                SettingsPage.ACCOUNT -> {
+                                    SectionLabel(st.sectionAccount)
+                                    Card {
+                                        LinkRow(st.syncJournal, enabled = !busy) { viewModel.syncJournal() }
+                                    }
+
+                                    SectionLabel(st.sectionPurchases, modifier = Modifier.padding(top = ZenSpacing.sm))
+                                    Card {
+                                        LinkRow(st.restore, enabled = !busy) { viewModel.restore() }
+                                        Divider()
+                                        LinkRow(st.manageSubscriptions) { runCatching { uri.openUri(viewModel.manageSubscriptionsUrl) } }
+                                    }
+
+                                    Spacer(Modifier.height(ZenSpacing.lg))
+                                    Card {
+                                        LinkRow(st.deleteAccount, color = ZenColors.CinnabarRed, enabled = !busy) { confirmDelete = true }
+                                    }
+                                }
+
+                                SettingsPage.FEEDBACK -> {
+                                    Card {
+                                        val storeUrls = viewModel.storeUrls
+                                        if (storeUrls.isNotEmpty()) {
+                                            LinkRow(strings.review.rateApp, subtitle = strings.review.rateAppSubtitle) {
+                                                viewModel.onRateAppTapped()
+                                                openFirst(storeUrls, uri::openUri)
+                                            }
+                                            Divider()
+                                        }
+                                        viewModel.shareAppText?.let { shareText ->
+                                            LinkRow(st.shareApp, subtitle = st.shareAppSubtitle) {
+                                                viewModel.onShareAppTapped()
+                                                textSharer.share(shareText)
+                                            }
+                                            Divider()
+                                        }
+                                        LinkRow(st.sendFeedback, subtitle = st.sendFeedbackSubtitle, onClick = viewModel::openFeedback)
+                                    }
+                                }
+
+                                SettingsPage.ABOUT -> {
+                                    Text(
+                                        st.aboutBody,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = ZenColors.InkSoft,
+                                    )
+                                    Card {
+                                        LinkRow(st.howToCast, onClick = onOpenGuide)
+                                        Divider()
+                                        LinkRow(st.privacy) { runCatching { uri.openUri("${BuildConfig.WEB_BASE_URL}${st.privacyPath}") } }
+                                        Divider()
+                                        LinkRow(st.terms) { runCatching { uri.openUri("${BuildConfig.WEB_BASE_URL}${st.termsPath}") } }
+                                    }
+                                    VersionLine(st.version(viewModel.appVersion))
+                                }
+                            }
+                        }
+                }
+                // The main page scrolls up under the status bar; keep a strip of the warm head there so the clock stays clear.
+                if (shown == SettingsPage.MAIN) {
+                    Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(warmColors().field))
                 }
             }
-        }
-        // The main page scrolls up under the status bar; keep a strip of the warm head there so the clock stays clear.
-        if (page == SettingsPage.MAIN) {
-            Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(warmColors().field))
         }
     }
 
