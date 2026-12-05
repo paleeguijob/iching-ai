@@ -250,10 +250,12 @@ fun SiamSiScreen(viewModel: SiamSiViewModel, onBack: () -> Unit, onOpenPaywall: 
                             onSendFollowUp = viewModel::onSendFollowUp,
                             onOpenPaywall = onOpenPaywall,
                             onReport = viewModel::onReport,
-                            onShare = { cardOpen = true },
                         )
-                        // The end of the ritual, as on the I Ching reading.
+                        // The slip's card, to share or save, whether or not the hermit has interpreted it.
                         Spacer(Modifier.height(ZenSpacing.lg))
+                        ZenPrimaryButton(strings.shareSlip, onClick = { cardOpen = true }, modifier = Modifier.fillMaxWidth())
+                        // The end of the ritual, as on the I Ching reading.
+                        Spacer(Modifier.height(ZenSpacing.md))
                         ZenSecondaryButton(
                             LocalStrings.current.divination.backToCalm,
                             onClick = onHome,
