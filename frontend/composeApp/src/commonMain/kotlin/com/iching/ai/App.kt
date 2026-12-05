@@ -17,8 +17,11 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.core.tween
+import com.iching.ai.ui.theme.ZenMotion
+import com.iching.ai.navigation.NavScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -109,6 +112,7 @@ import com.iching.ai.feature.year.YearHexagramScreen
 import com.iching.ai.feature.year.YearUi
 import com.iching.ai.feature.year.YearViewModel
 import com.iching.ai.navigation.cachedWhileTransitioning
+import com.iching.ai.ui.components.LocalPageMoving
 import com.iching.ai.navigation.platformNavTransitions
 import com.iching.ai.feature.onboarding.OnboardingScreen
 import com.iching.ai.feature.onboarding.LanguagePickScreen
@@ -192,9 +196,16 @@ private fun NavController.popFrom(entry: NavBackStackEntry) {
     if (entry.lifecycle.currentState == Lifecycle.State.RESUMED) popBackStack()
 }
 
+/** The move is from one tab to another, not a page pushed over a tab or popped back to it. */
+private fun NavScope.betweenTabs(): Boolean =
+    TABS.any { initialState.destination.hasRoute(it.routeClass) } && TABS.any { targetState.destination.hasRoute(it.routeClass) }
+
 private inline fun <reified T : Any> NavGraphBuilder.screen(noinline content: @Composable (NavBackStackEntry) -> Unit) {
     composable<T> { entry ->
-        Box(Modifier.fillMaxSize().cachedWhileTransitioning(this)) { content(entry) }
+        val transition = this.transition
+        CompositionLocalProvider(LocalPageMoving provides { transition.isRunning }) {
+            Box(Modifier.fillMaxSize().cachedWhileTransitioning(this)) { content(entry) }
+        }
     }
 }
 
@@ -256,10 +267,11 @@ private fun MainNavigation() {
                 nav,
                 startDestination = HomeRoute,
                 modifier = Modifier.fillMaxSize(),
-                enterTransition = platformNavTransitions.enter,
-                exitTransition = platformNavTransitions.exit,
-                popEnterTransition = platformNavTransitions.popEnter,
-                popExitTransition = platformNavTransitions.popExit,
+                // Tabs sit side by side, so moving between them cross-fades; every other page is a push.
+                enterTransition = { if (betweenTabs()) fadeIn(ZenMotion.fadeIn()) else platformNavTransitions.enter(this) },
+                exitTransition = { if (betweenTabs()) fadeOut(ZenMotion.fadeOut()) else platformNavTransitions.exit(this) },
+                popEnterTransition = { if (betweenTabs()) fadeIn(ZenMotion.fadeIn()) else platformNavTransitions.popEnter(this) },
+                popExitTransition = { if (betweenTabs()) fadeOut(ZenMotion.fadeOut()) else platformNavTransitions.popExit(this) },
                 predictivePopEnterTransition = platformNavTransitions.predictivePopEnter,
                 predictivePopExitTransition = platformNavTransitions.predictivePopExit,
             ) {
@@ -447,10 +459,12 @@ private fun MainNavigation() {
             }
 
             }
+            // The tab bar belongs to the tab pages: it leaves with them when a page is pushed over them, drifting
+            // and fading as they do, and comes back with them.
             AnimatedVisibility(
                 visible = currentTab != null,
-                enter = fadeIn() + slideInVertically { it / 2 },
-                exit = fadeOut() + slideOutVertically { it / 2 },
+                enter = slideInHorizontally(ZenMotion.push()) { -it / ZenMotion.PARALLAX } + fadeIn(ZenMotion.push()),
+                exit = slideOutHorizontally(ZenMotion.push()) { -it / ZenMotion.PARALLAX } + fadeOut(tween(ZenMotion.FADE_OUT_MILLIS)),
                 modifier = Modifier.align(Alignment.BottomCenter),
             ) {
                 ZenTabBar(

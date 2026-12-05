@@ -107,6 +107,16 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             if (keystoreProps.isNotEmpty()) signingConfig = signingConfigs.getByName("release")
         }
+        // Release code (minified, no debug checks) signed with the debug key and serving test ads, so it installs
+        // over a debug build without losing its data: for judging how smooth the app really is. RevenueCat's test
+        // key refuses to run outside a debug build, so this one has the public key; purchases will not go through.
+        create("benchmark") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+            buildConfigField("String", "ADMOB_REWARDED_ANDROID", "\"$admobTestRewarded\"")
+            manifestPlaceholders["admobAppId"] = admobTestAppId
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11

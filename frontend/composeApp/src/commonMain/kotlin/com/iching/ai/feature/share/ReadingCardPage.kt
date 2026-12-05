@@ -69,6 +69,7 @@ import com.iching.ai.ui.strings.meaning
 import com.iching.ai.ui.strings.shortName
 import com.iching.ai.ui.theme.ZenColors
 import com.iching.ai.ui.theme.ZenSpacing
+import com.iching.ai.ui.theme.ZenMotion
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
@@ -91,7 +92,7 @@ fun ReadingCardPage(
     CardPageFrame(onClose, modifier) {
         AnimatedContent(
             targetState = content.waiting,
-            transitionSpec = { fadeIn(tween(600)) togetherWith fadeOut(tween(300)) },
+            transitionSpec = { fadeIn(ZenMotion.fadeIn()) togetherWith fadeOut(ZenMotion.fadeOut()) },
             label = "card page",
             modifier = Modifier.weight(1f).fillMaxWidth(),
         ) { waiting ->

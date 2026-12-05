@@ -2,6 +2,8 @@ package com.iching.ai.feature.divination
 
 import com.iching.ai.feature.share.waitingReadingContent
 import com.iching.ai.feature.share.ReadingCardPage
+import com.iching.ai.feature.share.CardPageHost
+import com.iching.ai.ui.theme.ZenMotion
 import com.iching.ai.feature.share.CloseCardPageDialog
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.iching.ai.ui.components.sheetEdge
@@ -63,8 +65,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.iching.ai.domain.model.LineType
 import com.iching.ai.feature.reading.CastSummary
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.slideOutHorizontally
 import com.iching.ai.feature.share.readingShareContent
 import com.iching.ai.feature.reading.AiContentLabel
 import com.iching.ai.feature.reading.OracleSheet
@@ -163,56 +163,59 @@ fun DivinationScreen(
         }
     }
 
-    Box(Modifier.fillMaxSize().background(warmColors().field)) {
-        Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            WarmTopBar(
-                title = when (state.phase) {
-                    DivinationPhase.CASTING -> LocalStrings.current.divination.titleCasting
-                    DivinationPhase.REVEAL -> LocalStrings.current.divination.titleReveal
-                    DivinationPhase.SAFETY -> LocalStrings.current.divination.titleSafety
-                    else -> LocalStrings.current.divination.titleReading
-                },
-                onBack = requestBack,
-                modifier = Modifier.padding(horizontal = ZenSpacing.screen).padding(bottom = 8.dp),
-            )
-            AnimatedContent(
-                targetState = state.phase,
-                contentKey = { phase -> if (phase == DivinationPhase.CASTING) 0 else if (phase == DivinationPhase.SAFETY) 1 else 2 },
-                transitionSpec = { fadeIn(tween(700)) togetherWith fadeOut(tween(500)) },
-                label = "phase",
-                modifier = Modifier.weight(1f),
-            ) { phase ->
-                when (phase) {
-                    DivinationPhase.CASTING -> if (state.year) {
-                        YearWaitingStage()
-                    } else {
-                        CastingStage(state, viewModel::onToss, viewModel::onTossRemaining, guide = guides.cast)
-                    }
-                    DivinationPhase.SAFETY -> SafetyStage(state.safetyMessage.orEmpty(), onDone)
-                    else -> ReadingStage(state, viewModel, onOpenHexagram, onOpenPaywall, onDone, guides, onOpenCard = { cardOpen = true })
+    Box(Modifier.fillMaxSize()) {
+        // The reading opens on its card; "Read in full" pushes the reading over it, and back pops it off.
+        CardPageHost(
+            cardOpen = onCardPage,
+            card = {
+                state.cast?.let { cast ->
+                    ReadingCardPage(
+                        content = if (state.phase != DivinationPhase.COMPLETE) {
+                            waitingReadingContent(cast.primary, newYear)
+                        } else {
+                            readingShareContent(cast.primary, state.shareSummary.takeIf { state.isAiReading }, newYear)
+                        },
+                        savedInJournal = state.savedReadingId != null && state.serverReadingId != null,
+                        log = viewModel::logEvent,
+                        onClose = { confirmLeave = true },
+                        onReadInFull = { cardOpen = false },
+                    )
                 }
-            }
-        }
-        // The card page lies over the reading, which stays where it was for "Read in full" and back.
-        AnimatedVisibility(
-            visible = onCardPage,
-            enter = fadeIn(tween(400)),
-            exit = fadeOut(tween(250)) + slideOutHorizontally(tween(300)) { -it / 4 },
-        ) {
-            state.cast?.let { cast ->
-                ReadingCardPage(
-                    content = if (state.phase != DivinationPhase.COMPLETE) {
-                        waitingReadingContent(cast.primary, newYear)
-                    } else {
-                        readingShareContent(cast.primary, state.shareSummary.takeIf { state.isAiReading }, newYear)
-                    },
-                    savedInJournal = state.savedReadingId != null && state.serverReadingId != null,
-                    log = viewModel::logEvent,
-                    onClose = { confirmLeave = true },
-                    onReadInFull = { cardOpen = false },
-                )
-            }
-        }
+            },
+            page = {
+                Box(Modifier.fillMaxSize().background(warmColors().field)) {
+                    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+                        WarmTopBar(
+                            title = when (state.phase) {
+                                DivinationPhase.CASTING -> LocalStrings.current.divination.titleCasting
+                                DivinationPhase.REVEAL -> LocalStrings.current.divination.titleReveal
+                                DivinationPhase.SAFETY -> LocalStrings.current.divination.titleSafety
+                                else -> LocalStrings.current.divination.titleReading
+                            },
+                            onBack = requestBack,
+                            modifier = Modifier.padding(horizontal = ZenSpacing.screen).padding(bottom = 8.dp),
+                        )
+                        AnimatedContent(
+                            targetState = state.phase,
+                            contentKey = { phase -> if (phase == DivinationPhase.CASTING) 0 else if (phase == DivinationPhase.SAFETY) 1 else 2 },
+                            transitionSpec = { fadeIn(ZenMotion.fadeIn()) togetherWith fadeOut(ZenMotion.fadeOut()) },
+                            label = "phase",
+                            modifier = Modifier.weight(1f),
+                        ) { phase ->
+                            when (phase) {
+                                DivinationPhase.CASTING -> if (state.year) {
+                                    YearWaitingStage()
+                                } else {
+                                    CastingStage(state, viewModel::onToss, viewModel::onTossRemaining, guide = guides.cast)
+                                }
+                                DivinationPhase.SAFETY -> SafetyStage(state.safetyMessage.orEmpty(), onDone)
+                                else -> ReadingStage(state, viewModel, onOpenHexagram, onOpenPaywall, onDone, guides, onOpenCard = { cardOpen = true })
+                            }
+                        }
+                    }
+                }
+            },
+        )
         state.message?.let { msg ->
             Text(
                 msg,

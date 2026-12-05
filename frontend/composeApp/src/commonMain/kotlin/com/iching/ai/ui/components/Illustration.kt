@@ -1,5 +1,7 @@
 package com.iching.ai.ui.components
 
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.foundation.layout.size
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -168,6 +170,9 @@ fun Illustration(
  * tightens as it rises. [phaseMillis] staggers neighbours so they never bob in step. The motion runs in
  * the layer and draw phases only, and follows the system's animation scale (off when animations are off).
  */
+/** Whether the page this sits on is sliding or fading in or out; read in the draw phase. */
+val LocalPageMoving = staticCompositionLocalOf<() -> Boolean> { { false } }
+
 @Composable
 fun FloatingArt(
     modifier: Modifier = Modifier,
@@ -188,10 +193,16 @@ fun FloatingArt(
         ),
         label = "lift",
     )
+    // While the page moves, the art holds still: the page sits in a texture then, and a bob would repaint it
+    // on every frame of the slide.
+    val moving = LocalPageMoving.current
+    // Plain memory, not state: it is written while drawing and must not ask for another frame.
+    val held = remember { FloatArray(1) }
+    val height = { if (moving()) held[0] else lift.value.also { held[0] = it } }
     Box(
         modifier.drawBehind {
             if (!shadow) return@drawBehind
-            val l = lift.value
+            val l = height()
             val w = size.width * 0.62f * (1f - l * 0.12f)
             val h = size.height * 0.07f * (1f - l * 0.12f)
             drawOval(
@@ -203,7 +214,7 @@ fun FloatingArt(
         contentAlignment = Alignment.Center,
     ) {
         Box(
-            Modifier.fillMaxSize().graphicsLayer { translationY = -lift.value * amplitude.toPx() },
+            Modifier.fillMaxSize().graphicsLayer { translationY = -height() * amplitude.toPx() },
             contentAlignment = Alignment.Center,
             content = content,
         )
