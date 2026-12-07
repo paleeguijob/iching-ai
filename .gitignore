@@ -33,3 +33,7 @@ backend/.firebase/
 
 # Brainstorming mockups
 .superpowers/
+
+# Release builds copied out of the build folder for upload
+*.aab
+*.apk
