@@ -37,6 +37,7 @@ import com.iching.ai.domain.model.Trigram
 import com.iching.ai.ui.components.CinnabarSeal
 import com.iching.ai.ui.components.HexagramFigure
 import com.iching.ai.ui.components.rememberArt
+import com.iching.ai.ui.components.ArtPaths
 import com.iching.ai.ui.strings.LocalAppLanguage
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.strings.meaning
@@ -81,16 +82,7 @@ enum class ShareBackground(
 }
 
 /** The 3D emblem of a trigram, shown in pairs (upper over lower) on the card. */
-fun trigramArt(trigram: Trigram): String = "files/art/tri_" + when (trigram) {
-    Trigram.QIAN -> "heaven"
-    Trigram.KUN -> "earth"
-    Trigram.ZHEN -> "thunder"
-    Trigram.KAN -> "water"
-    Trigram.GEN -> "mountain"
-    Trigram.XUN -> "wind"
-    Trigram.LI -> "fire"
-    Trigram.DUI -> "lake"
-} + ".png"
+fun trigramArt(trigram: Trigram): String = ArtPaths.trigram(trigram)
 
 /** Which ground [content] stands on: the new-year card always on its own, the others on [chosen]. */
 fun ShareCardContent.backgroundFor(chosen: ShareBackground): ShareBackground =

@@ -30,10 +30,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -70,6 +68,7 @@ import com.iching.ai.platform.rememberSoundPlayer
 import com.iching.ai.ui.components.PaperBackground
 import com.iching.ai.ui.components.ZenPrimaryButton
 import com.iching.ai.ui.components.ZenSecondaryButton
+import com.iching.ai.ui.components.ZenDialog
 import com.iching.ai.ui.theme.ZenColors
 import com.iching.ai.ui.theme.ZenSpacing
 import kotlinx.coroutines.delay
@@ -289,12 +288,14 @@ private fun LeaveDrawDialog(warning: SiamSiLeaveWarning, onStay: () -> Unit, onL
         SiamSiLeaveWarning.INTERPRETING -> strings.leaveInterpretTitle to strings.leaveInterpretBody
         SiamSiLeaveWarning.INTERPRETING_RESUMABLE -> strings.leaveInterpretTitle to strings.leaveResumableBody
     }
-    AlertDialog(
+    ZenDialog(
+        title = title,
+        body = body,
+        confirmLabel = strings.stay,
+        onConfirm = onStay,
+        dismissLabel = strings.leave,
+        onDismiss = onLeave,
         onDismissRequest = onStay,
-        title = { Text(title, style = MaterialTheme.typography.titleMedium) },
-        text = { Text(body, style = MaterialTheme.typography.bodyMedium) },
-        confirmButton = { TextButton(onClick = onStay) { Text(strings.stay, color = ZenColors.BambooDeep) } },
-        dismissButton = { TextButton(onClick = onLeave) { Text(strings.leave, color = ZenColors.InkSoft) } },
     )
 }
 

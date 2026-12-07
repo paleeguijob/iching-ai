@@ -36,7 +36,7 @@ import com.iching.ai.ui.theme.ZenColors
  * of a tree per line, which is what keeps lists of them cheap to scroll.
  * Lines are the 3D renders from [ArtPaths] (HEX_*) where they ship, else small bronze bars drawn here;
  * changing lines use the brass renders in place of the cinnabar ring. Pass [color] for the flat ink look
- * (the share card and small list rows do), which never uses the renders.
+ * (the share card does), which never uses the renders.
  */
 @Composable
 fun HexagramFigure(
@@ -47,8 +47,8 @@ fun HexagramFigure(
     lineWidth: Dp = 96.dp,
     lineHeight: Dp = 12.dp,
     gap: Dp = 8.dp,
-    // The 3D renders by default, so every screen shares one world; pass an ink colour for the flat look
-    // (small list rows and the share card).
+    // The 3D renders by default, so every screen shares one world, lists included; pass an ink colour for
+    // the flat look (the share card's light grounds).
     color: Color? = null,
     showChangeMarks: Boolean = true,
     animateReveal: Boolean = false,
@@ -281,8 +281,9 @@ private fun DrawScope.drawInkLine(
     }
 }
 
-/** A single yin or yang line, for compact lists. */
+/** A single yin or yang line, for compact lists: the 3D piece, or flat ink in [color]. */
 @Composable
-fun LineGlyph(isYang: Boolean, modifier: Modifier = Modifier, color: Color = ZenColors.InkBlack) {
-    Canvas(modifier) { drawInkLine(isYang = isYang, color = color, progress = 1f) }
+fun LineGlyph(isYang: Boolean, modifier: Modifier = Modifier, color: Color? = null) {
+    val pieces = if (color == null) rememberHexPieces() else null
+    Canvas(modifier) { drawHexLine(isYang, changing = false, color = color, pieces = pieces, progress = 1f) }
 }

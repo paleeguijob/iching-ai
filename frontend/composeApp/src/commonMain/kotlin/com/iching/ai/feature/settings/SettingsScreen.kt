@@ -80,14 +80,12 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -110,6 +108,7 @@ import com.iching.ai.domain.model.currentOn
 import com.iching.ai.domain.oracle.bangkokEpochDay
 import com.iching.ai.ui.components.PaperBackground
 import com.iching.ai.ui.components.SectionLabel
+import com.iching.ai.ui.components.ZenDialog
 import com.iching.ai.ui.theme.ZenColors
 import com.iching.ai.ui.theme.paletteFor
 import com.iching.ai.ui.strings.LocalStrings
@@ -150,12 +149,13 @@ fun SettingsScreen(
     val current = settings ?: return
 
     if (pushBlocked) {
-        AlertDialog(
+        ZenDialog(
+            title = st.pushBlockedTitle,
+            body = st.pushBlockedBody,
+            confirmLabel = strings.divination.openSettings,
+            onConfirm = viewModel::openNotificationSettings,
+            dismissLabel = strings.divination.notNow,
             onDismissRequest = viewModel::dismissPushBlocked,
-            title = { Text(st.pushBlockedTitle) },
-            text = { Text(st.pushBlockedBody) },
-            confirmButton = { TextButton(onClick = viewModel::openNotificationSettings) { Text(strings.divination.openSettings) } },
-            dismissButton = { TextButton(onClick = viewModel::dismissPushBlocked) { Text(strings.divination.notNow) } },
         )
     }
 
@@ -398,39 +398,32 @@ fun SettingsScreen(
     }
 
     if (confirmSignOut) {
-        AlertDialog(
-            onDismissRequest = { confirmSignOut = false },
-            containerColor = ZenColors.PaperCream,
-            title = { Text(st.signOutTitle, style = MaterialTheme.typography.titleMedium) },
-            text = { Text(st.signOutBody, style = MaterialTheme.typography.bodySmall) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmSignOut = false
-                    viewModel.signOut()
-                }) { Text(st.signOut, color = ZenColors.CinnabarRed) }
+        ZenDialog(
+            title = st.signOutTitle,
+            body = st.signOutBody,
+            confirmLabel = st.signOut,
+            onConfirm = {
+                confirmSignOut = false
+                viewModel.signOut()
             },
-            dismissButton = { TextButton(onClick = { confirmSignOut = false }) { Text(strings.common.cancel, color = ZenColors.InkSoft) } },
+            destructive = true,
+            dismissLabel = strings.common.cancel,
+            onDismissRequest = { confirmSignOut = false },
         )
     }
 
     if (confirmDelete) {
-        AlertDialog(
+        ZenDialog(
+            title = st.deleteTitle,
+            body = st.deleteBody,
+            confirmLabel = st.deleteConfirm,
+            onConfirm = {
+                confirmDelete = false
+                viewModel.deleteAccount(onDone = onAccountDeleted)
+            },
+            destructive = true,
+            dismissLabel = strings.common.cancel,
             onDismissRequest = { confirmDelete = false },
-            containerColor = ZenColors.PaperCream,
-            title = { Text(st.deleteTitle, style = MaterialTheme.typography.titleMedium) },
-            text = {
-                Text(
-                    st.deleteBody,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmDelete = false
-                    viewModel.deleteAccount(onDone = onAccountDeleted)
-                }) { Text(st.deleteConfirm, color = ZenColors.CinnabarRed) }
-            },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(strings.common.cancel, color = ZenColors.InkSoft) } },
         )
     }
 }

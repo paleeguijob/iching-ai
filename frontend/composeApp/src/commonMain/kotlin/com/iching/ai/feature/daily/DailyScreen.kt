@@ -3,8 +3,6 @@ package com.iching.ai.feature.daily
 import com.iching.ai.ui.components.sheetEdge
 import com.iching.ai.ui.components.sheetBackdrop
 import com.iching.ai.ui.components.SheetEdge
-import androidx.compose.foundation.layout.size
-import com.iching.ai.ui.components.Illustration
 import com.iching.ai.ui.components.ArtPaths
 import com.iching.ai.ui.strings.meaning
 import com.iching.ai.ui.strings.shortName
@@ -22,11 +20,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,6 +52,7 @@ import com.iching.ai.domain.model.PosterLink
 import com.iching.ai.feature.poster.PosterCardRow
 import com.iching.ai.ui.components.ZenPrimaryButton
 import com.iching.ai.ui.components.ZenSecondaryButton
+import com.iching.ai.ui.components.ZenDialog
 import com.iching.ai.ui.theme.ZenColors
 
 @Composable
@@ -184,20 +181,22 @@ fun DailyScreen(
 
     val unlocked = state.newlyUnlocked.firstOrNull()
     when {
-        unlocked != null -> AlertDialog(
+        unlocked != null -> ZenDialog(
+            title = strings.unlockTitle(LocalStrings.current.common.theme(unlocked)),
+            body = strings.unlockBody(unlocked.unlockDays),
+            art = ArtPaths.SAGE_CHEER,
+            confirmLabel = strings.acknowledge,
+            onConfirm = viewModel::unlockNoticeShown,
             onDismissRequest = viewModel::unlockNoticeShown,
-            icon = { Illustration(ArtPaths.SAGE_CHEER, contentDescription = null, modifier = Modifier.size(104.dp)) {} },
-            title = { Text(strings.unlockTitle(LocalStrings.current.common.theme(unlocked))) },
-            text = { Text(strings.unlockBody(unlocked.unlockDays)) },
-            confirmButton = { TextButton(onClick = viewModel::unlockNoticeShown) { Text(strings.acknowledge) } },
         )
-        state.showPushPrompt -> AlertDialog(
+        state.showPushPrompt -> ZenDialog(
+            title = strings.pushTitle,
+            body = strings.pushBody,
+            art = ArtPaths.DAILY_HERO,
+            confirmLabel = strings.pushAccept,
+            onConfirm = viewModel::acceptPushPrompt,
+            dismissLabel = strings.pushLater,
             onDismissRequest = viewModel::dismissPushPrompt,
-            icon = { Illustration(ArtPaths.DAILY_HERO, contentDescription = null, modifier = Modifier.size(104.dp)) {} },
-            title = { Text(strings.pushTitle) },
-            text = { Text(strings.pushBody) },
-            confirmButton = { TextButton(onClick = viewModel::acceptPushPrompt) { Text(strings.pushAccept) } },
-            dismissButton = { TextButton(onClick = viewModel::dismissPushPrompt) { Text(strings.pushLater) } },
         )
     }
 }

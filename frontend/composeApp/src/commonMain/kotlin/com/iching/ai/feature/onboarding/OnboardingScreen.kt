@@ -79,6 +79,7 @@ import com.iching.ai.ui.components.ZenCard
 import com.iching.ai.ui.components.ZenPrimaryButton
 import com.iching.ai.ui.theme.ZenColors
 import com.iching.ai.ui.theme.ZenSpacing
+import com.iching.ai.ui.theme.ZenMotion
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.random.Random
@@ -112,7 +113,7 @@ private fun IntroFlow(withDisclaimer: Boolean, onFinish: () -> Unit, onClose: ((
     val scope = rememberCoroutineScope()
     val page = pager.currentPage
     val last = page == pageCount - 1
-    val goTo = { target: Int -> scope.launch { pager.animateScrollToPage(target) } }
+    val goTo = { target: Int -> scope.launch { pager.animateScrollToPage(target, animationSpec = ZenMotion.push()) } }
 
     // System Back walks back through the pages; on the first page it leaves (settings) or does nothing special.
     NavigationBackHandler(
@@ -304,7 +305,7 @@ private fun AskVisual(active: Boolean) {
             // The last step of the cycle is the empty box: asking without words is allowed.
             AnimatedContent(
                 targetState = index,
-                transitionSpec = { fadeIn(tween(400)) togetherWith fadeOut(tween(300)) },
+                transitionSpec = { fadeIn(ZenMotion.fadeIn()) togetherWith fadeOut(ZenMotion.fadeOut()) },
                 label = "sample",
             ) { i ->
                 val sample = samples.getOrNull(i)
@@ -320,7 +321,7 @@ private fun AskVisual(active: Boolean) {
         Spacer(Modifier.height(ZenSpacing.sm))
         AnimatedContent(
             targetState = samples.getOrNull(index)?.let(LocalStrings.current.common::category),
-            transitionSpec = { fadeIn(tween(400)) togetherWith fadeOut(tween(300)) },
+            transitionSpec = { fadeIn(ZenMotion.fadeIn()) togetherWith fadeOut(ZenMotion.fadeOut()) },
             label = "category",
         ) { label ->
             Text(

@@ -33,7 +33,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -44,8 +43,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -81,6 +78,7 @@ import com.iching.ai.ui.components.WarmTopBar
 import com.iching.ai.ui.components.warmColors
 import com.iching.ai.ui.theme.ZenSpacing
 import com.iching.ai.ui.components.ZenSecondaryButton
+import com.iching.ai.ui.components.ZenDialog
 import com.iching.ai.ui.theme.ZenColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -439,20 +437,13 @@ private fun JudgmentLine(judgment: String, modifier: Modifier = Modifier) {
 @Composable
 private fun LeaveReadingDialog(savedInJournal: Boolean, onStay: () -> Unit, onLeave: () -> Unit) {
     val strings = LocalStrings.current.divination
-    AlertDialog(
+    ZenDialog(
+        title = strings.leaveTitle,
+        body = if (savedInJournal) strings.leaveSaved else strings.leaveUnsaved,
+        confirmLabel = strings.stay,
+        onConfirm = onStay,
+        dismissLabel = strings.leave,
+        onDismiss = onLeave,
         onDismissRequest = onStay,
-        title = { Text(strings.leaveTitle, style = MaterialTheme.typography.titleMedium) },
-        text = {
-            Text(
-                if (savedInJournal) {
-                    strings.leaveSaved
-                } else {
-                    strings.leaveUnsaved
-                },
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        },
-        confirmButton = { TextButton(onClick = onStay) { Text(strings.stay, color = ZenColors.BambooDeep) } },
-        dismissButton = { TextButton(onClick = onLeave) { Text(strings.leave, color = ZenColors.InkSoft) } },
     )
 }

@@ -35,10 +35,8 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,6 +54,7 @@ import com.iching.ai.domain.siamsi.SiamSiSet
 import com.iching.ai.feature.prayer.PrayerDialog
 import com.iching.ai.navigation.SiamSiRoute
 import com.iching.ai.ui.components.ZenPrimaryButton
+import com.iching.ai.ui.components.ZenDialog
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.theme.ZenColors
 import com.iching.ai.ui.theme.ZenSpacing
@@ -106,17 +105,17 @@ fun SiamSiPickScreen(
         )
     }
     if (limitReached) {
-        AlertDialog(
-            onDismissRequest = viewModel::onLimitDismissed,
-            title = { Text(strings.gateLimit, style = MaterialTheme.typography.titleMedium) },
-            text = { Text(strings.limitBody, style = MaterialTheme.typography.bodyMedium) },
-            confirmButton = { TextButton(onClick = viewModel::onLimitDismissed) { Text(strings.limitOk, color = ZenColors.BambooDeep) } },
-            dismissButton = {
-                TextButton(onClick = {
-                    viewModel.onLimitDismissed()
-                    onOpenPaywall()
-                }) { Text(strings.limitPremium, color = ZenColors.InkSoft) }
+        ZenDialog(
+            title = strings.gateLimit,
+            body = strings.limitBody,
+            confirmLabel = strings.limitOk,
+            onConfirm = viewModel::onLimitDismissed,
+            dismissLabel = strings.limitPremium,
+            onDismiss = {
+                viewModel.onLimitDismissed()
+                onOpenPaywall()
             },
+            onDismissRequest = viewModel::onLimitDismissed,
         )
     }
 
