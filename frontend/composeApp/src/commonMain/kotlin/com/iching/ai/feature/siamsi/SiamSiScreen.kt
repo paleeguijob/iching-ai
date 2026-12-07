@@ -79,7 +79,15 @@ private const val SHAKE_VISIBLE_MILLIS = 300L
 
 /** One Siam Si draw: shake the cylinder, see the stick, toss the pua, open the slip. */
 @Composable
-fun SiamSiScreen(viewModel: SiamSiViewModel, onBack: () -> Unit, onOpenPaywall: () -> Unit, onHome: () -> Unit = onBack) {
+fun SiamSiScreen(
+    viewModel: SiamSiViewModel,
+    onBack: () -> Unit,
+    onOpenPaywall: () -> Unit,
+    onHome: () -> Unit = onBack,
+    // Closing the slip's card ends the draw: a new one goes Home rather than back to the cylinder, one
+    // reopened from the journal goes back to the journal.
+    onCloseCard: () -> Unit = onHome,
+) {
     val stage by viewModel.stage.collectAsStateWithLifecycle()
     val interpret by viewModel.interpret.collectAsStateWithLifecycle()
     val status by viewModel.status.collectAsStateWithLifecycle()
@@ -156,7 +164,7 @@ fun SiamSiScreen(viewModel: SiamSiViewModel, onBack: () -> Unit, onOpenPaywall: 
             onStay = { confirmClose = false },
             onClose = {
                 confirmClose = false
-                onBack()
+                onCloseCard()
             },
         )
     }

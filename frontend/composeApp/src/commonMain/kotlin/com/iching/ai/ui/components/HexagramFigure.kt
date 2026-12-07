@@ -202,15 +202,26 @@ private fun DrawScope.drawHexLine(
     }
     val moving = if (changing) pieces?.piece(isYang, moving = true) else null
     val image = moving ?: pieces?.piece(isYang, moving = false)
-    when {
-        image == null -> drawBronzeLine(isYang, progress, left, top, width, height)
-        isYang -> drawPiece(image, left, top, width, height, progress)
-        else -> {
-            val gap = width * 0.16f
-            val segment = (width - gap) / 2
-            drawPiece(image, left, top, segment, height, progress)
-            drawPiece(image, left + segment + gap, top, segment, height, progress)
-        }
+    if (image == null) {
+        drawBronzeLine(isYang, progress, left, top, width, height)
+        return false
+    }
+    // Every piece, red or brass, yang or yin, fills the same box: one length and one thickness for the whole
+    // line, so the six lines stand flush and even whichever renders they are built from.
+    var lineW = width
+    var lineH = lineW * PIECE_THICKNESS
+    if (lineH > height * 1.8f) {
+        lineH = height * 1.8f
+        lineW = lineH / PIECE_THICKNESS
+    }
+    val lineLeft = left + (width - lineW) / 2
+    if (isYang) {
+        drawPiece(image, lineLeft, top, lineW, height, lineH, progress)
+    } else {
+        val gap = lineW * 0.16f
+        val segment = (lineW - gap) / 2
+        drawPiece(image, lineLeft, top, segment, height, lineH, progress)
+        drawPiece(image, lineLeft + segment + gap, top, segment, height, lineH, progress)
     }
     return moving != null
 }

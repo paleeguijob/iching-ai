@@ -319,6 +319,7 @@ private fun MainNavigation() {
                         onBack = { nav.popFrom(entry) },
                         onOpenPaywall = { nav.navigate(PaywallRoute) },
                         onHome = { nav.homeFrom(entry) },
+                        onCloseCard = { if (route.journalId != null) nav.popFrom(entry) else nav.homeFrom(entry) },
                     )
                 }
                 screen<DailyRoute> { entry ->
@@ -372,7 +373,7 @@ private fun MainNavigation() {
                         viewModel = koinViewModel(),
                         onBack = { nav.popFrom(entry) },
                         onCast = { question ->
-                            // Replaces the question screen: back from the reading leads to the year hexagram.
+                            // Replaces the question screen. Closing the reading's card goes Home, like any new reading.
                             nav.navigate(DivinationRoute(question, QuestionCategory.NEWYEAR.wire, yearOf = year)) {
                                 popUpTo<YearAskRoute> { inclusive = true }
                             }
@@ -390,6 +391,8 @@ private fun MainNavigation() {
                         onOpenHexagram = { nav.navigate(HexagramRoute(it)) },
                         onOpenPaywall = { nav.navigate(PaywallRoute) },
                         onDone = { nav.homeFrom(entry) },
+                        // A reading reopened from the journal closes back to the journal; a new one closes to Home.
+                        onCloseCard = { if (route.resumeId != null) nav.popFrom(entry) else nav.homeFrom(entry) },
                     )
                 }
                 screen<LibraryRoute> {
