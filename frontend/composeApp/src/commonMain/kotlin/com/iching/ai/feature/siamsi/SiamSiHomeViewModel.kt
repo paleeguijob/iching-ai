@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
@@ -41,8 +42,8 @@ private val OFFLINE_STATUS = SiamSiStatus(enabled = true, sets = BUNDLED_SIAMSI_
 private val AccountStatus.answered: Boolean get() = this !== AccountStatus.UNKNOWN_FREE
 
 /**
- * Siam Si before the draw: whether Home shows it, and the page where the seeker picks a set (anew on every visit,
- * with none chosen to begin with), prays, and starts the draw.
+ * Siam Si before the draw: whether Home shows it, and the page where the seeker picks a set (starting on the one
+ * drawn from last time), prays, and starts the draw.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SiamSiHomeViewModel(
@@ -98,9 +99,19 @@ class SiamSiHomeViewModel(
 
     private val selectedId = MutableStateFlow<String?>(null)
 
-    /** The set picked on this visit; null until the seeker picks one. There is no default. */
+    /** The set picked on this visit: the one drawn from last time until the seeker picks another; null before any draw. */
     val selectedSet: StateFlow<SiamSiSet?> = combine(selectedId, siamsiSets) { id, sets -> sets.firstOrNull { it.id == id } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** The set drawn from last time, which the page marks as such; null before any draw. */
+    val lastSetId: StateFlow<String?> = settings.map { it.siamsiSetId }.distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** The sets that carry a "new" badge: recently added, and not drawn from yet. */
+    val newSetIds: StateFlow<Set<String>> = combine(siamsiSets, settings.map { it.siamsiDrawnSetIds }.distinctUntilChanged()) { sets, drawn ->
+        val today = gate.currentDay()
+        sets.filter { it.isNew(today, drawn) }.mapTo(mutableSetOf()) { it.id }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
 
     private val _prayer = MutableStateFlow<SiamSiRoute?>(null)
 
@@ -132,12 +143,17 @@ class SiamSiHomeViewModel(
         log("siamsi_mode_selected", mapOf("mode" to DivinationMode.SIAMSI.wire))
     }
 
-    /** The page opened afresh: no set is chosen, whatever was picked last time. */
+    /** The page opened afresh: it starts on the set drawn from last time, unless one is picked first. */
     fun onPageOpened() {
         selectedId.value = null
         _prayer.value = null
         _limitReached.value = false
         starting = false
+        viewModelScope.launch {
+            val last = settings.first().siamsiSetId
+            // A set handed in by the caller (the journal's "draw again") wins over the remembered one.
+            if (selectedId.value == null) selectedId.value = last
+        }
     }
 
     /** The page is in front again; the draw screen a prayer opened has closed. */
@@ -175,7 +191,12 @@ class SiamSiHomeViewModel(
         val route = _prayer.value ?: return
         _prayer.value = null
         log("prayer_done", mapOf("placement" to "siamsi"))
-        viewModelScope.launch { nav.send(SiamSiNav.Draw(route)) }
+        viewModelScope.launch {
+            updateSettings {
+                it.copy(siamsiSetId = route.setId, siamsiDrawnSetIds = (it.siamsiDrawnSetIds + route.setId).distinct())
+            }
+            nav.send(SiamSiNav.Draw(route))
+        }
     }
 
     /** Not ready yet: the draw stays counted and pending, so the next start hands it back. */

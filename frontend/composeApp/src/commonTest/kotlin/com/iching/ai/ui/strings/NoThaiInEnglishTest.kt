@@ -121,7 +121,7 @@ class NoThaiInEnglishTest {
         val s = EnSiamSiStrings
         val results = PuaResult.entries
         check("siamsi", listOf(
-            s.gateLimit, s.setSheetTitle, s.setSheetSubtitle, s.setSource("Guanyin Oracle", 100),
+            s.gateLimit, s.setSheetSubtitle, s.setSource("Guanyin Oracle", 100), s.lastDrawn, s.newBadge,
             s.titleSiamsi, s.titleSlip, s.titlePua, s.shareSlipDescription, s.stickLabel(17), s.confirmByPua, s.tossPua,
             s.shakeAgain, s.openSlip, s.leaveDrawTitle, s.leaveDrawBody, s.leaveInterpretTitle, s.leaveInterpretBody,
             s.leaveResumableBody, s.stay, s.leave, s.prayInHeart, s.holdToShake, s.shakeHint, s.cylinderDescription,

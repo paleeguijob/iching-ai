@@ -53,8 +53,40 @@ data class SiamSiSet(
     val sticks: List<SiamSiStick>,
     /** The file's version; the server lists the current one, and a newer one replaces a bundled copy. */
     val version: Int = 1,
+    /** What the set is, in a sentence or two, in the chosen language; empty when the file has none. */
+    val about: String = "",
+    /** The Chinese characters on the set's tile, e.g. 觀音; empty when the file has none. */
+    val emblem: String = "",
+    /** The day the set came to the app, as days since 1970-01-01; null when the file does not say. */
+    val addedOn: Long? = null,
 ) {
     fun stick(number: Int): SiamSiStick = sticks.first { it.number == number }
+
+    /** Marked new for [NEW_SET_DAYS] days after it came, until the seeker has drawn from it once. */
+    fun isNew(today: Long, drawnSetIds: Collection<String>): Boolean {
+        val added = addedOn ?: return false
+        return today - added in 0 until NEW_SET_DAYS && id !in drawnSetIds
+    }
+
+    companion object {
+        const val NEW_SET_DAYS = 30L
+    }
+}
+
+/** Days since 1970-01-01 for an ISO date such as "2026-11-21", or null when [iso] is not one. */
+fun epochDayOf(iso: String): Long? {
+    val parts = iso.split('-')
+    if (parts.size != 3) return null
+    val y = parts[0].toIntOrNull() ?: return null
+    val m = parts[1].toIntOrNull()?.takeIf { it in 1..12 } ?: return null
+    val d = parts[2].toIntOrNull()?.takeIf { it in 1..31 } ?: return null
+    // Howard Hinnant's days-from-civil.
+    val yy = if (m <= 2) y - 1 else y
+    val era = (if (yy >= 0) yy else yy - 399) / 400
+    val yoe = yy - era * 400
+    val doy = (153 * (if (m > 2) m - 3 else m + 9) + 2) / 5 + d - 1
+    val doe = yoe * 365 + yoe / 4 - yoe / 100 + doy
+    return era * 146097L + doe - 719468L
 }
 
 /** One stick drawn from one set. */

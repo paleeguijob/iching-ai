@@ -43,6 +43,9 @@ class SiamSiDrawGate(
 ) {
     private val mutex = Mutex()
 
+    /** Today as the quota counts it, in days since 1970-01-01. */
+    fun currentDay(): Long = today()
+
     /** Counts a draw for today, or says today's are used up. A draw already pending is handed back as is. */
     suspend fun requestDraw(): DrawOutcome = mutex.withLock {
         val day = today()

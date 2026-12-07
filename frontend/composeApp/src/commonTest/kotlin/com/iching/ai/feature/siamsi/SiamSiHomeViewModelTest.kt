@@ -154,16 +154,33 @@ class SiamSiHomeViewModelTest {
     }
 
     @Test
-    fun noSetIsPickedUntilTheSeekerPicksOne() {
+    fun thePageStartsOnTheSetDrawnLastTime() {
         val vm = viewModel(stored = AppSettings(siamsiSetId = "jiazi60"))
-        assertNull(vm.selectedSet.value)
-        vm.onSetSelected("jiazi60")
+        vm.onPageOpened()
         scheduler.advanceUntilIdle()
         assertEquals("jiazi60", vm.selectedSet.value?.id)
-        assertEquals("siamsi_set_selected" to mapOf("set" to "jiazi60"), events.last())
+        assertEquals("jiazi60", vm.lastSetId.value)
+        vm.onSetSelected("guanyin100")
+        scheduler.advanceUntilIdle()
+        assertEquals("guanyin100", vm.selectedSet.value?.id)
+        assertEquals("siamsi_set_selected" to mapOf("set" to "guanyin100"), events.last())
+    }
+
+    @Test
+    fun noSetIsPickedBeforeAFirstDraw() {
+        val vm = viewModel()
         vm.onPageOpened()
         scheduler.advanceUntilIdle()
         assertNull(vm.selectedSet.value)
+    }
+
+    @Test
+    fun aSetHandedInWinsOverTheRememberedOne() {
+        val vm = viewModel(stored = AppSettings(siamsiSetId = "jiazi60"))
+        vm.onPageOpened()
+        vm.onSetSelected("guanyin100")
+        scheduler.advanceUntilIdle()
+        assertEquals("guanyin100", vm.selectedSet.value?.id)
     }
 
     @Test
@@ -200,6 +217,28 @@ class SiamSiHomeViewModelTest {
         assertNull(vm.prayer.value)
         assertEquals(listOf<SiamSiNav>(SiamSiNav.Draw(SiamSiRoute("guanyin100", question = ""))), navigation)
         assertEquals("prayer_done", events.last().first)
+    }
+
+    @Test
+    fun aDrawIsRememberedAndTakesTheNewBadgeAway() {
+        val fresh = object : SiamSiRepository {
+            override suspend fun available(refs: List<SiamSiSetRef>) = refs.map { sampleSet(it.id).copy(addedOn = today - 3) }
+            override suspend fun set(id: String) = sampleSet(id).copy(addedOn = today - 3)
+        }
+        val vm = viewModel(repository = fresh)
+        listOf(vm.newSetIds, vm.lastSetId).forEach { it.launchIn(scope) }
+        scheduler.advanceUntilIdle()
+        assertEquals(setOf("guanyin100", "jiazi60"), vm.newSetIds.value)
+        vm.onSetSelected("jiazi60")
+        scheduler.advanceUntilIdle()
+        vm.onStart()
+        scheduler.advanceUntilIdle()
+        vm.onPrayed()
+        scheduler.advanceUntilIdle()
+        assertEquals("jiazi60", settings.flow.value.siamsiSetId)
+        assertEquals(listOf("jiazi60"), settings.flow.value.siamsiDrawnSetIds)
+        assertEquals(setOf("guanyin100"), vm.newSetIds.value)
+        assertEquals("jiazi60", vm.lastSetId.value)
     }
 
     @Test
