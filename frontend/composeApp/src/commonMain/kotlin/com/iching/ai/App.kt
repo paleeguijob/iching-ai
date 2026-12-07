@@ -390,6 +390,8 @@ private fun MainNavigation() {
                         onOpenHexagram = { nav.navigate(HexagramRoute(it)) },
                         onOpenPaywall = { nav.navigate(PaywallRoute) },
                         onDone = { nav.homeFrom(entry) },
+                        // A reading reopened from the journal closes back to the journal; a new one closes to Home.
+                        onCloseCard = { if (route.resumeId != null) nav.popFrom(entry) else nav.homeFrom(entry) },
                     )
                 }
                 screen<LibraryRoute> {

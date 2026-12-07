@@ -90,6 +90,7 @@ fun DivinationScreen(
     onOpenHexagram: (Int) -> Unit,
     onOpenPaywall: () -> Unit,
     onDone: () -> Unit,
+    onCloseCard: () -> Unit = onDone,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val guides = rememberFirstReadingGuides(castDone = state.tossesDone == 6)
@@ -125,10 +126,16 @@ fun DivinationScreen(
             confirmLeave = false
             onBack()
         }
+        // Closing the card ends the reading: a new one goes back to Home rather than to the question screen,
+        // and one reopened from the journal goes back to the journal (see [onCloseCard] at the call site).
+        val closeCard = {
+            confirmLeave = false
+            onCloseCard()
+        }
         if (state.leavingInterrupts) {
             LeaveReadingDialog(savedInJournal = savedInJournal, onStay = { confirmLeave = false }, onLeave = leave)
         } else {
-            CloseCardPageDialog(saved = state.savedReadingId != null, onStay = { confirmLeave = false }, onClose = leave)
+            CloseCardPageDialog(saved = state.savedReadingId != null, onStay = { confirmLeave = false }, onClose = closeCard)
         }
     }
     val haptics = LocalHapticFeedback.current
