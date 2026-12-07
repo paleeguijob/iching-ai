@@ -1,0 +1,10 @@
+<th-TH>
+ปรับให้ใช้งานลื่นขึ้น
+• ปิดการ์ดคำทำนายแล้วกลับหน้าแรกทันที ทั้งอี้จิงและเซียมซี (ถ้าเปิดจากบันทึกชะตา จะกลับไปที่บันทึกชะตา)
+• แท่งกวาทุกเส้นยาวและหนาเท่ากัน ดูสมมาตรเรียบร้อยขึ้น
+</th-TH>
+<en-US>
+Smoother, tidier readings.
+• Closing a reading card now takes you straight Home, for both the I Ching and fortune sticks (or back to your journal if you opened it from there).
+• Every hexagram line is now the same length and thickness, so each figure looks even and balanced.
+</en-US>
