@@ -490,11 +490,8 @@ settings.version(text)	เวอร์ชัน ‹x›	Version ‹x›
 settings.yearRow(1)	กวาประจำปี ๕๔๔	Year hexagram 1
 settings.yearRow(3)	กวาประจำปี ๕๔๖	Year hexagram 3
 share.aiLabel	เนื้อหาสร้างโดย AI · เพื่อการสะท้อนคิด	AI-generated content · for reflection
-share.backgroundDawn	รุ่งอรุณ	Dawn
-share.backgroundNight	ราตรี	Night
 share.brand	อี้จิง	I Ching
 share.brandSiamsi	อี้จิง AI · เซียมซี	I Ching AI · Siam Si
-share.cardGround	พื้นการ์ด	Background
 share.close	ปิด	Close
 share.closeSaved	คำทำนายนี้เก็บไว้ในบันทึกชะตาแล้ว กลับไปอ่านได้ทุกเมื่อ	This reading is kept in your journal. You can read it again any time.
 share.closeTitle	ปิดหน้าคำทำนาย?	Close your reading?

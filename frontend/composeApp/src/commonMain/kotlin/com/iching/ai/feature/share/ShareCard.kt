@@ -73,16 +73,103 @@ enum class ShareBackground(
         ink = Color(0xFFF6DE97), inkSoft = Color(0xFFE6C27E), accent = Color(0xFFFFE6B0),
         pill = Color(0xD98E1B16), pillInk = Color(0xFFF6DE97), seal = Color(0xFFF2D488), sealGlyph = Color(0xFF8E1B16),
     ),
+
+    // Light skies: dark inks.
+    SPRING(
+        "files/art/share_bg_spring.jpg",
+        ink = Color(0xFF3E2A2C), inkSoft = Color(0xFF6A4E50), accent = Color(0xFFA8402F),
+        pill = Color(0xC8FFF8F4), pillInk = Color(0xFF3E2A2C), seal = Color(0xFFA8402F), sealGlyph = Color(0xFFFFF6EA),
+    ),
+    LOTUS(
+        "files/art/share_bg_lotus.jpg",
+        ink = Color(0xFF26372B), inkSoft = Color(0xFF4F6155), accent = Color(0xFFA0402A),
+        pill = Color(0xC8FBFCF5), pillInk = Color(0xFF26372B), seal = Color(0xFFA0402A), sealGlyph = Color(0xFFFFF6EA),
+    ),
+    BAMBOO(
+        "files/art/share_bg_bamboo.jpg",
+        ink = Color(0xFF1C2825), inkSoft = Color(0xFF34443F), accent = Color(0xFF7E3220),
+        pill = Color(0xC8F4F7F5), pillInk = Color(0xFF1C2825), seal = Color(0xFF8E3A24), sealGlyph = Color(0xFFF4F7F5),
+    ),
+    AUTUMN(
+        "files/art/share_bg_autumn.jpg",
+        ink = Color(0xFF3B2A1E), inkSoft = Color(0xFF654B3B), accent = Color(0xFF9E3D1D),
+        pill = Color(0xC8FFFAF2), pillInk = Color(0xFF3B2A1E), seal = Color(0xFF9E3D1D), sealGlyph = Color(0xFFFFF6EA),
+    ),
+    WATERFALL(
+        "files/art/share_bg_waterfall.jpg",
+        ink = Color(0xFF1D303C), inkSoft = Color(0xFF445A68), accent = Color(0xFF9C3F28),
+        pill = Color(0xC8F7FBFD), pillInk = Color(0xFF1D303C), seal = Color(0xFF9C3F28), sealGlyph = Color(0xFFF7FBFD),
+    ),
+    WINTER(
+        "files/art/share_bg_winter.jpg",
+        ink = Color(0xFF2A2C44), inkSoft = Color(0xFF4D5068), accent = Color(0xFF983629),
+        pill = Color(0xC8FBFAFF), pillInk = Color(0xFF2A2C44), seal = Color(0xFF983629), sealGlyph = Color(0xFFFBFAFF),
+    ),
+
+    // The sunset sky is a mid amber, too light for pale text: it takes dark inks too.
+    SUNSET(
+        "files/art/share_bg_sunset.jpg",
+        ink = Color(0xFF2E170C), inkSoft = Color(0xFF4A2818), accent = Color(0xFF6E1A0E),
+        pill = Color(0xC8FFF3E6), pillInk = Color(0xFF2E170C), seal = Color(0xFF7E2214), sealGlyph = Color(0xFFFFF1DE),
+    ),
+
+    // Night skies: pale inks.
+    MOONFEST(
+        "files/art/share_bg_moonfest.jpg",
+        ink = Color(0xFFF5EDDC), inkSoft = Color(0xFFCFCBDD), accent = Color(0xFFF2CB8A),
+        pill = Color(0x99202348), pillInk = Color(0xFFF5EDDC), seal = Color(0xFFC8553A), sealGlyph = Color(0xFFF5EDDC),
+    ),
+    KRATHONG(
+        "files/art/share_bg_krathong.jpg",
+        ink = Color(0xFFF5EDDC), inkSoft = Color(0xFFCCCAE0), accent = Color(0xFFF5C98A),
+        pill = Color(0x991A1E48), pillInk = Color(0xFFF5EDDC), seal = Color(0xFFC8553A), sealGlyph = Color(0xFFF5EDDC),
+    ),
+    INK_NIGHT(
+        "files/art/share_bg_inknight.jpg",
+        ink = Color(0xFFEDF2EA), inkSoft = Color(0xFFBCCBC4), accent = Color(0xFFE9C68C),
+        pill = Color(0x990F1D24), pillInk = Color(0xFFEDF2EA), seal = Color(0xFFB8503A), sealGlyph = Color(0xFFEDF2EA),
+    ),
     ;
 
     companion object {
         /** The Siam Si card's ground: the cylinder and the incense under an ivory sky. */
         const val SIAMSI = "files/art/share_bg_siamsi.jpg"
+
+        /** The grounds a hexagram card is dealt from; the new-year ground belongs to its own card. */
+        val everyday: List<ShareBackground> get() = entries.filter { it != NEW_YEAR }
+
+        /**
+         * The everyday ground for the card named by [key]. Spread over them as if at random, but the same key always
+         * gets the same ground, so a card opened again looks as it did the first time.
+         */
+        fun forCard(key: String): ShareBackground {
+            val grounds = everyday
+            return grounds[(spread(key) % grounds.size.toUInt()).toInt()]
+        }
+
+        /**
+         * FNV-1a over the key, then a Murmur3 finish, so keys that differ by a character still land far apart.
+         * String.hashCode taken modulo a small even count bunches them onto a few grounds.
+         */
+        private fun spread(key: String): UInt {
+            var h = 2166136261u
+            for (c in key) {
+                h = (h xor c.code.toUInt()) * 16777619u
+            }
+            h = h xor (h shr 16)
+            h *= 0x85EBCA6Bu
+            h = h xor (h shr 13)
+            h *= 0xC2B2AE35u
+            return h xor (h shr 16)
+        }
     }
 }
 
 /** The 3D emblem of a trigram, shown in pairs (upper over lower) on the card. */
 fun trigramArt(trigram: Trigram): String = ArtPaths.trigram(trigram)
+
+/** What names a card for its ground: the same reading or day's card gives the same key every time it opens. */
+val ShareCardContent.groundKey: String get() = "$source|${hexagram.id}|$body"
 
 /** Which ground [content] stands on: the new-year card always on its own, the others on [chosen]. */
 fun ShareCardContent.backgroundFor(chosen: ShareBackground): ShareBackground =

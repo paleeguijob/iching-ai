@@ -17,10 +17,6 @@ interface ShareStrings {
     val close: String
     val share: String
 
-    /** The two grounds a card can stand on, picked under the preview. */
-    val backgroundDawn: String
-    val backgroundNight: String
-
     /** The reading card that opens over a new reading. */
     val waiting: String
     val save: String
@@ -31,7 +27,6 @@ interface ShareStrings {
     val pageTitle: String
     val writing: String
     val waitingHint: String
-    val cardGround: String
     val readInFull: String
     val readSlipInFull: String
     val closeTitle: String
@@ -61,14 +56,11 @@ object ThShareStrings : ShareStrings {
     override val pageTitle = "คำทำนายของท่าน"
     override val writing = "นักพรตกำลังเขียนคำทำนายให้ท่าน"
     override val waitingHint = "ออกไปก่อนได้ กลับมาฟังคำทำนายต่อได้ที่บันทึกชะตา"
-    override val cardGround = "พื้นการ์ด"
     override val readInFull = "ดูคำทำนายฉบับเต็ม"
     override val readSlipInFull = "อ่านใบเซียมซีฉบับเต็ม"
     override val closeTitle = "ปิดหน้าคำทำนาย?"
     override val closeSaved = "คำทำนายนี้เก็บไว้ในบันทึกชะตาแล้ว กลับไปอ่านได้ทุกเมื่อ"
     override val closeUnsaved = "คำทำนายนี้ไม่ได้บันทึกไว้ ปิดแล้วจะเปิดดูอีกไม่ได้"
-    override val backgroundDawn = "รุ่งอรุณ"
-    override val backgroundNight = "ราตรี"
     override fun trigramPair(upper: String, lower: String) = "${upper}เหนือ$lower"
 }
 
@@ -91,13 +83,10 @@ object EnShareStrings : ShareStrings {
     override val pageTitle = "Your reading"
     override val writing = "The hermit is writing your reading"
     override val waitingHint = "You can leave now and hear the reading later from your journal."
-    override val cardGround = "Background"
     override val readInFull = "Read in full"
     override val readSlipInFull = "Read the full slip"
     override val closeTitle = "Close your reading?"
     override val closeSaved = "This reading is kept in your journal. You can read it again any time."
     override val closeUnsaved = "This reading was not saved. Once closed, it cannot be opened again."
-    override val backgroundDawn = "Dawn"
-    override val backgroundNight = "Night"
     override fun trigramPair(upper: String, lower: String) = "$upper over $lower"
 }
