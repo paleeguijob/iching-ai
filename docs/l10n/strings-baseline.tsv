@@ -533,6 +533,7 @@ siamsi.hermitConsidering	นักพรตกำลังพิจารณา�
 siamsi.hermitInterpretation	คำแปลจากนักพรต	The hermit's interpretation
 siamsi.holdToShake	แตะเพื่อเขย่า	Tap to shake
 siamsi.interpret	แปลความหมาย	Interpret
+siamsi.lastDrawn	เสี่ยงล่าสุด	Last drawn
 siamsi.leave	ออก	Leave
 siamsi.leaveDrawBody	ไม้ที่เสี่ยงได้และผลไม้ปัวจะไม่ถูกเก็บไว้ สิทธิ์เสี่ยงครั้งนี้ยังอยู่ แต่เมื่อกลับมาจะต้องเขย่าใหม่และได้ไม้ใหม่	Your stick and the block results will not be kept. Your draw is not lost, but you will shake again and get a new stick when you return.
 siamsi.leaveDrawTitle	ยังเสี่ยงไม่จบ ออกตอนนี้?	The draw is not finished. Leave now?
@@ -544,6 +545,7 @@ siamsi.limitBody	สมาชิก Premium เสี่ยงเซียมซ
 siamsi.limitDone	คำแปลจากนักพรตสำหรับวันนี้ครบแล้ว ท่านยังอ่านใบเซียมซีด้านบนได้เสมอ	Today's hermit interpretations are used up. You can always read the slip above.
 siamsi.limitOk	ตกลง	OK
 siamsi.limitPremium	ดู Premium	See Premium
+siamsi.newBadge	ใหม่	New
 siamsi.offlineInterpret	ต้องเชื่อมต่ออินเทอร์เน็ตเพื่อแปลความหมาย	An internet connection is needed to interpret the slip.
 siamsi.openSlip	เปิดใบเซียมซี	Open the slip
 siamsi.openSlipWithAd	ชมโฆษณาสั้น แล้วเปิดใบเซียมซี	Watch a short ad, then open the slip
@@ -553,7 +555,6 @@ siamsi.prayInHeart	อธิษฐานในใจ	Hold your question in mind
 siamsi.puaRules	ศักดิ์ = ยืนยัน · หัวเราะ / ไม่ = เขย่าใหม่ (ไม่นับโควตา)\nรอบที่ ๓ ยืนยันใบสุดท้ายให้อัตโนมัติ	Sacred = confirmed · Laughing / No = shake again (not counted against your quota)\nOn the 3rd round the last slip is confirmed automatically
 siamsi.reflection	เซียมซีเพื่อการไตร่ตรองและความบันเทิง โปรดใช้วิจารณญาณ	Siam Si slips are for reflection and entertainment. Please use your own judgment.
 siamsi.setSheetSubtitle	กลอนจากตำราดั้งเดิม · คำแปลโดยทีมอี้จิง AI	Verses from the original book · translated by the I Ching AI team
-siamsi.setSheetTitle	เลือกตำราเซียมซี	Choose a slip book
 siamsi.shakeAgain	เขย่าใหม่	Shake again
 siamsi.shakeHint	เขย่าโทรศัพท์ หรือแตะที่กระบอก	Shake your phone, or tap the cylinder
 siamsi.shareSlip	แชร์ใบ	Share slip
@@ -582,8 +583,8 @@ siamsi.puaHeadline(NO, true)	(ครบสามรอบ · รับใบน�
 siamsi.puaLabel(SAK)	ศักดิ์ — คว่ำหนึ่ง หงายหนึ่ง ฟ้ายืนยันใบนี้	Sacred: one up, one down. Heaven confirms this slip
 siamsi.puaLabel(LAUGH)	หัวเราะ — หงายทั้งคู่ เขย่าใหม่อีกครั้ง	Laughing: both up. Shake again
 siamsi.puaLabel(NO)	ไม่ — คว่ำทั้งคู่ เขย่าใหม่อีกครั้ง	No: both down. Shake again
-siamsi.setSource(text, 1)	‹x› · ๑ ใบ	‹x› · 1 slip
-siamsi.setSource(text, 3)	‹x› · ๓ ใบ	‹x› · 3 slips
+siamsi.setSource(text, 1)	๑ ใบ · ‹x›	1 slip · ‹x›
+siamsi.setSource(text, 3)	๓ ใบ · ‹x›	3 slips · ‹x›
 siamsi.slipHeader(text, 1)	‹x› · ใบที่ ๑	‹x› · Slip 1
 siamsi.slipHeader(text, 3)	‹x› · ใบที่ ๓	‹x› · Slip 3
 siamsi.sourceLine(text)	ตำรา ‹x› · คำแปลโดยทีมอี้จิง AI	Source: ‹x› · translated by the I Ching AI team

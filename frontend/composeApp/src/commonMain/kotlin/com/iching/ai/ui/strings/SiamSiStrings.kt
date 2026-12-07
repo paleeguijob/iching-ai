@@ -14,10 +14,14 @@ interface SiamSiStrings {
     val pickFirst: String
     val startDraw: String
 
-    // The set sheet and row
-    val setSheetTitle: String
+    // The set cards
     val setSheetSubtitle: String
+    /** The card's second line: how many slips, then the book's original title. */
     fun setSource(source: String, count: Int): String
+    /** Beside the set drawn from last time. */
+    val lastDrawn: String
+    /** The badge on a set that is new to the app and not drawn from yet. */
+    val newBadge: String
 
     // The screen
     val titleSiamsi: String
@@ -97,9 +101,10 @@ object ThSiamSiStrings : SiamSiStrings {
     override val pickFirst = "เลือกตำราก่อนเริ่มเสี่ยง"
     override val startDraw = "เริ่มเสี่ยงเซียมซี"
 
-    override val setSheetTitle = "เลือกตำราเซียมซี"
     override val setSheetSubtitle = "กลอนจากตำราดั้งเดิม · คำแปลโดยทีมอี้จิง AI"
-    override fun setSource(source: String, count: Int) = "$source · ${formatNumber(count, lang)} ใบ"
+    override fun setSource(source: String, count: Int) = "${formatNumber(count, lang)} ใบ · $source"
+    override val lastDrawn = "เสี่ยงล่าสุด"
+    override val newBadge = "ใหม่"
 
     override val titleSiamsi = "เซียมซี"
     override val titleSlip = "ใบเซียมซี"
@@ -182,9 +187,10 @@ object EnSiamSiStrings : SiamSiStrings {
     override val pickFirst = "Choose a set to begin"
     override val startDraw = "Begin the draw"
 
-    override val setSheetTitle = "Choose a slip book"
     override val setSheetSubtitle = "Verses from the original book · translated by the I Ching AI team"
-    override fun setSource(source: String, count: Int) = "$source · $count ${if (count == 1) "slip" else "slips"}"
+    override fun setSource(source: String, count: Int) = "$count ${if (count == 1) "slip" else "slips"} · $source"
+    override val lastDrawn = "Last drawn"
+    override val newBadge = "New"
 
     override val titleSiamsi = "Siam Si"
     override val titleSlip = "Siam Si slip"

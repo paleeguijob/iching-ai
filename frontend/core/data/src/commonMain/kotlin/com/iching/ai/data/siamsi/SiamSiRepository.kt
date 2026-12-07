@@ -7,6 +7,7 @@ import com.iching.ai.domain.siamsi.SiamSiSet
 import com.iching.ai.domain.siamsi.SiamSiSetRef
 import com.iching.ai.domain.siamsi.SiamSiStick
 import com.iching.ai.domain.siamsi.SiamSiTopic
+import com.iching.ai.domain.siamsi.epochDayOf
 import com.iching.ai.domain.siamsi.gradeToLevel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -44,6 +45,9 @@ internal data class SiamSiSetDto(
     val version: Int = 1,
     val count: Int,
     val source: SiamSiSourceDto,
+    val about: String = "",
+    val emblem: String = "",
+    @SerialName("added_on") val addedOn: String? = null,
     val sticks: List<SiamSiStickDto>,
 )
 
@@ -59,7 +63,10 @@ internal object SiamSiParser {
         check(numbers.all { it in 1..dto.count }) { "${dto.id}: stick numbers must be 1..${dto.count}" }
         if (strict) check(numbers.size == dto.count) { "${dto.id}: needs ${dto.count} sticks, found ${numbers.size}" }
         val sticks = dto.sticks.map { it.toDomain(dto.id) }.sortedBy { it.number }
-        return SiamSiSet(dto.id, dto.name, dto.count, dto.source.title, dto.source.note, sticks, dto.version)
+        return SiamSiSet(
+            dto.id, dto.name, dto.count, dto.source.title, dto.source.note, sticks, dto.version,
+            about = dto.about, emblem = dto.emblem, addedOn = dto.addedOn?.let(::epochDayOf),
+        )
     }
 
     private fun SiamSiStickDto.toDomain(setId: String): SiamSiStick {

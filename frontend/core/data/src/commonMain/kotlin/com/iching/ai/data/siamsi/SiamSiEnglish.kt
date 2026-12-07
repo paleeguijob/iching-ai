@@ -26,6 +26,7 @@ internal data class SiamSiEnglishDto(
     val version: Int = 1,
     val name: String = "",
     val source: SiamSiEnglishSourceDto? = null,
+    val about: String = "",
     val sticks: List<SiamSiEnglishStickDto> = emptyList(),
 )
 
@@ -68,6 +69,8 @@ fun applyEnglish(th: SiamSiSet, en: SiamSiEnglish): SiamSiSet? {
     return th.copy(
         name = dto.name,
         sourceNote = dto.source?.note?.takeIf { it.isNotBlank() } ?: th.sourceNote,
+        // Never the Thai text under an English name: an English file without one shows none.
+        about = dto.about,
         sticks = sticks,
     )
 }
