@@ -113,6 +113,12 @@ suspend fun loadIllustration(path: String): ImageBitmap? {
     return bitmap
 }
 
+/** Drops [path] from this run's cache, for a large picture no screen needs any more. Main thread only. */
+fun forgetIllustration(path: String) {
+    illustrationCache.remove(path)
+    illustrationLoads.remove(path)
+}
+
 /** Decodes [paths] side by side, so a screen can be held back until its art is ready to draw. */
 suspend fun preloadIllustrations(vararg paths: String) = coroutineScope {
     paths.map { async { loadIllustration(it) } }.awaitAll()

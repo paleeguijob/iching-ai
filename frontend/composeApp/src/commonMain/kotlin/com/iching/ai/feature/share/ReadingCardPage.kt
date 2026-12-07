@@ -122,7 +122,6 @@ fun SiamSiCardPage(
             art = listOf(ShareBackground.SIAMSI),
             fileName = { "siamsi-${content.setId}-${content.number}-${Clock.System.now().toEpochMilliseconds()}" },
             aiLabel = false,
-            options = null,
             onShared = { log("siamsi_share", mapOf("set" to content.setId)) },
             onSaved = { log("siamsi_card_saved", mapOf("set" to content.setId)) },
             readInFull = LocalStrings.current.share.readSlipInFull,
@@ -227,18 +226,17 @@ private fun WaitingForReading(content: ShareCardContent, savedInJournal: Boolean
     }
 }
 
-/** The finished reading card, with its dawn or night ground to choose. */
+/** The finished reading card, on a ground dealt at random. */
 @Composable
 private fun CardReady(content: ShareCardContent, log: (String, Map<String, String>) -> Unit, onReadInFull: () -> Unit) {
-    var background by rememberCardBackground()
-    val art = remember(content.hexagram.id) { cardArt(content) }
-    val ground = { content.backgroundFor(background).name.lowercase() }
+    val background = rememberCardBackground(content)
+    val art = remember(content.hexagram.id, background) { cardArt(content, background) }
+    val ground = { background.name.lowercase() }
     LaunchedEffect(Unit) { log("reading_card_shown", mapOf("source" to content.source)) }
     CardWithActions(
         art = art,
         fileName = { "iching-${content.hexagram.id}-${Clock.System.now().toEpochMilliseconds()}" },
         aiLabel = content.aiLabel,
-        options = backgroundChoice(content, background) { background = it },
         onShared = { log("share_card", mapOf("source" to content.source, "background" to ground())) },
         onSaved = { log("reading_card_saved", mapOf("background" to ground())) },
         readInFull = LocalStrings.current.share.readInFull,
@@ -248,7 +246,7 @@ private fun CardReady(content: ShareCardContent, log: (String, Map<String, Strin
 }
 
 /**
- * A card with Share and Save under it, [options] beside them (the ground chips), and [readInFull] below.
+ * A card with Share and Save under it, and [readInFull] below.
  * A note on what Save or Share did floats over the foot of the card for a moment. The image carries no AI
  * label; with [aiLabel] the page says it under the card.
  */
@@ -257,7 +255,6 @@ private fun CardWithActions(
     art: List<String>,
     fileName: () -> String,
     aiLabel: Boolean,
-    options: (@Composable () -> Unit)?,
     onShared: () -> Unit,
     onSaved: () -> Unit,
     readInFull: String,
@@ -342,18 +339,6 @@ private fun CardWithActions(
                     val saved = layer.cardPng()?.let { saver.save(it, fileName()) } ?: false
                     if (saved) onSaved()
                     note = (if (saved) strings.saved else strings.saveFailed) to saved
-                }
-            }
-            options?.let { chips ->
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    // As tall as the round buttons, so the three labels share one line.
-                    Box(Modifier.height(52.dp), contentAlignment = Alignment.Center) { chips() }
-                    Text(
-                        strings.cardGround,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = ZenColors.InkSoft,
-                        modifier = Modifier.padding(top = 6.dp),
-                    )
                 }
             }
         }

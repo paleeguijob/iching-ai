@@ -9,12 +9,12 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.Animatable
 import com.iching.ai.ui.components.preloadIllustrations
+import com.iching.ai.ui.components.forgetIllustration
+import androidx.compose.runtime.DisposableEffect
 import com.iching.ai.ui.components.ArtPaths
-import com.iching.ai.ui.components.ZenChip
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -64,40 +64,29 @@ private const val CARD_HEIGHT_PX = 1920f
 /** Full-screen preview of the card, with the button that opens the system share sheet. */
 @Composable
 fun ShareCardSheet(content: ShareCardContent, log: (String, Map<String, String>) -> Unit, onDismiss: () -> Unit) {
-    var background by rememberCardBackground()
-    val strings = LocalStrings.current.share
+    val background = rememberCardBackground(content)
     ShareImageSheet(
-        art = cardArt(content),
-        onShared = { log("share_card", mapOf("source" to content.source, "background" to content.backgroundFor(background).name.lowercase())) },
+        art = cardArt(content, background),
+        onShared = { log("share_card", mapOf("source" to content.source, "background" to background.name.lowercase())) },
         onDismiss = onDismiss,
-        options = backgroundChoice(content, background) { background = it },
     ) { ShareCard(content, background) }
 }
 
-/** The ground a hexagram card starts on: the one that suits the reader's theme. */
+/**
+ * The ground a hexagram card stands on: picked from the everyday ones by the card itself, so the first look
+ * feels random but the same card opened again keeps its ground. The new-year card always stands on its own.
+ */
 @Composable
-internal fun rememberCardBackground() = ZenColors.current.isDark.let { dark ->
-    remember { mutableStateOf(if (dark) ShareBackground.NIGHT else ShareBackground.DAWN) }
+internal fun rememberCardBackground(content: ShareCardContent): ShareBackground {
+    val background = remember(content.groundKey, content.style) { content.backgroundFor(ShareBackground.forCard(content.groundKey)) }
+    // A ground is a full-size picture; once its card closes it leaves the cache, so a session never holds all of them.
+    DisposableEffect(background) { onDispose { forgetIllustration(background.path) } }
+    return background
 }
 
-/** Dawn or night under the card; none for the new-year card, which has only its own ground. */
-internal fun backgroundChoice(
-    content: ShareCardContent,
-    background: ShareBackground,
-    onChoose: (ShareBackground) -> Unit,
-): (@Composable () -> Unit)? = if (content.style == CardStyle.NEW_YEAR) null else ({
-    val strings = LocalStrings.current.share
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        // On a card-coloured pill, so the unchosen one still reads on the warm field.
-        val pill = Modifier.clip(CircleShape).background(ZenColors.Card)
-        ZenChip(strings.backgroundDawn, selected = background == ShareBackground.DAWN, onClick = { onChoose(ShareBackground.DAWN) }, modifier = pill)
-        ZenChip(strings.backgroundNight, selected = background == ShareBackground.NIGHT, onClick = { onChoose(ShareBackground.NIGHT) }, modifier = pill)
-    }
-})
-
-/** Everything a hexagram card draws from files: both grounds, its two trigrams and the hexagram pieces. */
-internal fun cardArt(content: ShareCardContent): List<String> =
-    ShareBackground.entries.map { it.path } +
+/** Everything a hexagram card draws from files: its one ground, its two trigrams and the hexagram pieces. */
+internal fun cardArt(content: ShareCardContent, background: ShareBackground): List<String> =
+    listOf(background.path) +
         listOf(trigramArt(content.hexagram.upperTrigram), trigramArt(content.hexagram.lowerTrigram)) +
         listOf(ArtPaths.HEX_YANG, ArtPaths.HEX_YIN, ArtPaths.HEX_YANG_MOVING, ArtPaths.HEX_YIN_MOVING)
 
@@ -114,7 +103,6 @@ private fun ShareImageSheet(
     art: List<String>,
     onShared: () -> Unit,
     onDismiss: () -> Unit,
-    options: (@Composable () -> Unit)? = null,
     card: @Composable () -> Unit,
 ) {
     val sharer = rememberImageSharer()
@@ -126,7 +114,6 @@ private fun ShareImageSheet(
         art = art,
         onDismiss = onDismiss,
         note = if (failed) strings.failed to false else null,
-        options = options,
         actions = { layer, ready ->
             ZenSecondaryButton(strings.close, onClick = onDismiss, modifier = Modifier.weight(1f))
             ZenPrimaryButton(
@@ -158,14 +145,13 @@ private fun ShareImageSheet(
 
 /**
  * A full-screen dialog showing [card] through [CardCanvas]. [note] is a line under the card, green when it
- * reports something done and red when something failed; [options] sit under that, then [actions].
+ * reports something done and red when something failed; [actions] sit under that.
  */
 @Composable
 private fun CardDialog(
     art: List<String>,
     onDismiss: () -> Unit,
     note: Pair<String, Boolean>?,
-    options: (@Composable () -> Unit)?,
     actions: @Composable RowScope.(layer: GraphicsLayer, ready: Boolean) -> Unit,
     card: @Composable () -> Unit,
 ) {
@@ -182,9 +168,6 @@ private fun CardDialog(
         ) {
             CardCanvas(layer, ready, pop = false, modifier = Modifier.weight(1f).fillMaxWidth(), card = card)
             CardNote(note, Modifier.align(Alignment.CenterHorizontally))
-            options?.let {
-                Box(Modifier.fillMaxWidth().padding(top = 12.dp), contentAlignment = Alignment.Center) { it() }
-            }
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 actions(layer, ready)
             }
