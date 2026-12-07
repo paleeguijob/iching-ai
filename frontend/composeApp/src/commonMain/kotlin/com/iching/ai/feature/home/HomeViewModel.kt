@@ -68,6 +68,8 @@ class HomeViewModel(
     private val images: PosterImages,
     private val languageHolder: AppLanguageHolder,
     private val nowMillis: () -> Long = { Clock.System.now().toEpochMilliseconds() },
+    /** The account's year hexagram, or null while it has none (or the server cannot be reached). */
+    private val loadYearHexagram: suspend () -> Hexagram? = { null },
 ) : ViewModel() {
 
     private val _dailyHexagram = MutableStateFlow<Hexagram?>(null)
@@ -75,6 +77,11 @@ class HomeViewModel(
 
     /** A contemplation for today, the same for everyone on a given date. */
     val dailyHexagram: StateFlow<Hexagram?> = _dailyHexagram.asStateFlow()
+
+    private val _yearHexagram = MutableStateFlow<Hexagram?>(null)
+
+    /** Once cast, the year hexagram takes the sage's speech cloud in place of today's. */
+    val yearHexagram: StateFlow<Hexagram?> = _yearHexagram.asStateFlow()
 
     /** The last seven days of opening the daily hexagram, shown under today's card. */
     val streakWeek: StateFlow<StreakWeek> = combine(observeSettings(), today, languageHolder.language) { settings, day, _ ->
@@ -350,9 +357,31 @@ class HomeViewModel(
         send(request)
     }
 
-    private suspend fun send(request: CastRequest) {
+    private val _prayer = MutableStateFlow<CastRequest?>(null)
+
+    /** The cast waiting on the prayer dialog, or null when it is closed. The prayer comes after any ad. */
+    val prayer: StateFlow<CastRequest?> = _prayer.asStateFlow()
+
+    private fun send(request: CastRequest) {
         castSent = true
-        casts.send(request)
+        _prayer.value = request
+        session.log("prayer_shown", mapOf("placement" to "iching"))
+    }
+
+    /** Prayed: the cast opens. */
+    fun onPrayed() {
+        val request = _prayer.value ?: return
+        _prayer.value = null
+        session.log("prayer_done", mapOf("placement" to "iching"))
+        viewModelScope.launch { casts.send(request) }
+    }
+
+    /** Not ready yet: nothing is spent, and Start works again. An ad already watched stays as a credit. */
+    fun onPrayerDismissed() {
+        if (_prayer.value == null) return
+        _prayer.value = null
+        castSent = false
+        session.log("prayer_dismissed", mapOf("placement" to "iching"))
     }
 
     /** Runs on every resume too: the app may have stayed open past midnight. */
@@ -362,6 +391,19 @@ class HomeViewModel(
             now.value = millis
             today.value = bangkokEpochDay(millis)
             _dailyHexagram.value = getDaily(millis)
+        }
+        // A cast year hexagram never changes, so ask only until there is one (e.g. back from casting it).
+        if (_yearHexagram.value == null) {
+            viewModelScope.launch {
+                val year = try {
+                    loadYearHexagram()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    null
+                }
+                if (year != null) _yearHexagram.value = year
+            }
         }
     }
 

@@ -25,6 +25,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
@@ -46,6 +47,11 @@ private object OneHexagram : HexagramRepository {
     override suspend fun byId(id: Int) = hexagram
     override suspend fun byPattern(pattern: String) = hexagram
 }
+
+private val YEAR = Hexagram(
+    id = 11, nameCn = "泰", pinyin = "", nameTh = "", pattern = "111000",
+    keywords = emptyList(), judgment = "", image = "", description = "", lines = List(6) { "" },
+)
 
 private const val OFFERINGS = """[
   {"packageId":"coins","productId":"iching_coins_10","kind":"coins","price":"฿29"},
@@ -83,7 +89,12 @@ class HomeViewModelPreCastTest {
     }
 
     /** [serverStatus] is what GET /status answers; null means the server cannot be reached. */
-    private fun viewModel(serverStatus: AccountStatus?, start: Boolean = true): HomeViewModel {
+    private fun viewModel(
+        serverStatus: AccountStatus?,
+        start: Boolean = true,
+        pray: Boolean = true,
+        year: suspend () -> Hexagram? = { null },
+    ): HomeViewModel {
         api.statusNow = serverStatus
         val auth = FakeAuth()
         session = AppSession(
@@ -95,8 +106,10 @@ class HomeViewModelPreCastTest {
             scope,
         )
         if (start) session.start()
-        val vm = HomeViewModel(GetDailyHexagramUseCase(OneHexagram), ObserveSettingsUseCase(NoSettings), session, UpdateSettingsUseCase(NoSettings), NoPosterImages, thaiLanguageHolder())
+        val vm = HomeViewModel(GetDailyHexagramUseCase(OneHexagram), ObserveSettingsUseCase(NoSettings), session, UpdateSettingsUseCase(NoSettings), NoPosterImages, thaiLanguageHolder(), loadYearHexagram = year)
         scope.launch { vm.castRequests.collect { casts += it } }
+        // Every cast waits on the prayer dialog; these tests pray straight away unless they are about the prayer.
+        if (pray) scope.launch { vm.prayer.filterNotNull().collect { vm.onPrayed() } }
         scheduler.runCurrent()
         return vm
     }
@@ -287,6 +300,56 @@ class HomeViewModelPreCastTest {
     fun startButtonSaysItIsWaiting() {
         assertEquals("เริ่มเสี่ยงทาย", startButtonText(deciding = false, TH_STRINGS.home))
         assertEquals("กำลังตั้งจิต...", startButtonText(deciding = true, TH_STRINGS.home))
+    }
+
+    @Test
+    fun theYearHexagramTakesTheSpeechCloudOnceCast() {
+        var cast: Hexagram? = null
+        var asked = 0
+        val vm = viewModel(status(readingsLeft = 1), year = { asked++; cast })
+        vm.refreshDay()
+        scheduler.runCurrent()
+        assertNull(vm.yearHexagram.value)
+        cast = YEAR
+        vm.onResumed()
+        scheduler.runCurrent()
+        assertEquals(YEAR, vm.yearHexagram.value)
+        // Cast once, it never changes: no more asking the server.
+        val before = asked
+        vm.onResumed()
+        scheduler.runCurrent()
+        assertEquals(before, asked)
+    }
+
+    @Test
+    fun aFailedYearLookupLeavesTodaysHexagram() {
+        val vm = viewModel(status(readingsLeft = 1), year = { error("offline") })
+        vm.refreshDay()
+        scheduler.runCurrent()
+        assertNull(vm.yearHexagram.value)
+    }
+
+    @Test
+    fun theCastWaitsForThePrayer() {
+        val vm = viewModel(status(readingsLeft = 1), pray = false).started(category = QuestionCategory.WORK)
+        assertEquals(CastRequest("ถาม", QuestionCategory.WORK), vm.prayer.value)
+        assertTrue(casts.isEmpty())
+        vm.onPrayed()
+        scheduler.runCurrent()
+        assertNull(vm.prayer.value)
+        assertEquals(listOf(CastRequest("ถาม", QuestionCategory.WORK)), casts)
+        assertEquals(listOf("prayer_shown", "prayer_done"), analytics.events.map { it.first }.filter { it.startsWith("prayer_") })
+    }
+
+    @Test
+    fun notReadyCastsNothingAndStartWorksAgain() {
+        val vm = viewModel(status(readingsLeft = 1), pray = false).started()
+        vm.onPrayerDismissed()
+        scheduler.runCurrent()
+        assertNull(vm.prayer.value)
+        assertTrue(casts.isEmpty())
+        vm.started("อีกครั้ง")
+        assertEquals(CastRequest("อีกครั้ง", null), vm.prayer.value)
     }
 
     @Test

@@ -192,16 +192,16 @@ describe("share summary", () => {
     assert.equal(run([`สายน้ำ${SUMMARY_MARKER}${"ก".repeat(MAX_SUMMARY_CHARS.th + 1)}`]).summary, null);
   });
 
-  it("keeps Thai at 100 characters and lets English run to 140", () => {
-    assert.deepEqual(MAX_SUMMARY_CHARS, { th: 100, en: 140 });
+  it("keeps Thai at 160 characters and lets English run to 220", () => {
+    assert.deepEqual(MAX_SUMMARY_CHARS, { th: 160, en: 220 });
     const en = (body: string) => {
       const splitter = new SummarySplitter("en");
       splitter.push(`The river runs.${SUMMARY_MARKER} ${body}`);
       return splitter.finish().summary;
     };
-    assert.equal(en("a".repeat(140)), "a".repeat(140));
-    assert.equal(en("a".repeat(141)), null);
-    assert.equal(run([`น้ำ${SUMMARY_MARKER}${"a".repeat(120)}`]).summary, null);
+    assert.equal(en("a".repeat(220)), "a".repeat(220));
+    assert.equal(en("a".repeat(221)), null);
+    assert.equal(run([`น้ำ${SUMMARY_MARKER}${"a".repeat(200)}`]).summary, null);
   });
 
   it("cleans markup and line breaks from the summary", () => {
@@ -1115,7 +1115,7 @@ describe("prompts in English", () => {
     assert.ok(all.includes(`Relating hexagram`));
     assert.ok(all.includes("[Question category] Work"));
     assert.ok(all.includes("Is the new job good?"));
-    assert.ok(all.includes(`no more than 120 characters`));
+    assert.ok(all.includes(`no more than 200 characters`));
     assertNoThaiOutsideMarkers(all);
   });
 

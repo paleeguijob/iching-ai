@@ -16,6 +16,25 @@ interface ShareStrings {
     val failed: String
     val close: String
     val share: String
+
+    /** The reading card that opens over a new reading. */
+    val waiting: String
+    val save: String
+    val saved: String
+    val saveFailed: String
+
+    /** The page a new reading opens on: the hermit writing, then the card. */
+    val pageTitle: String
+    val writing: String
+    val waitingHint: String
+    val readInFull: String
+    val readSlipInFull: String
+    val closeTitle: String
+    val closeSaved: String
+    val closeUnsaved: String
+
+    /** The hexagram's two trigrams by nature, upper first: "ดินเหนือไฟ", "Earth over Fire". */
+    fun trigramPair(upper: String, lower: String): String
 }
 
 object ThShareStrings : ShareStrings {
@@ -30,6 +49,19 @@ object ThShareStrings : ShareStrings {
     override val failed = "แชร์ไม่สำเร็จ โปรดลองใหม่"
     override val close = "ปิด"
     override val share = "แชร์"
+    override val waiting = "นักพรตกำลังพิจารณากวาของท่าน…"
+    override val save = "บันทึกรูป"
+    override val saved = "บันทึกรูปลงคลังภาพแล้ว"
+    override val saveFailed = "บันทึกรูปไม่สำเร็จ โปรดลองใหม่"
+    override val pageTitle = "คำทำนายของท่าน"
+    override val writing = "นักพรตกำลังเขียนคำทำนายให้ท่าน"
+    override val waitingHint = "ออกไปก่อนได้ กลับมาฟังคำทำนายต่อได้ที่บันทึกชะตา"
+    override val readInFull = "ดูคำทำนายฉบับเต็ม"
+    override val readSlipInFull = "อ่านใบเซียมซีฉบับเต็ม"
+    override val closeTitle = "ปิดหน้าคำทำนาย?"
+    override val closeSaved = "คำทำนายนี้เก็บไว้ในบันทึกชะตาแล้ว กลับไปอ่านได้ทุกเมื่อ"
+    override val closeUnsaved = "คำทำนายนี้ไม่ได้บันทึกไว้ ปิดแล้วจะเปิดดูอีกไม่ได้"
+    override fun trigramPair(upper: String, lower: String) = "${upper}เหนือ$lower"
 }
 
 object EnShareStrings : ShareStrings {
@@ -44,4 +76,17 @@ object EnShareStrings : ShareStrings {
     override val failed = "Sharing did not work. Please try again."
     override val close = "Close"
     override val share = "Share"
+    override val waiting = "The hermit is reading your hexagram…"
+    override val save = "Save image"
+    override val saved = "Saved to your photos"
+    override val saveFailed = "Could not save the image. Please try again."
+    override val pageTitle = "Your reading"
+    override val writing = "The hermit is writing your reading"
+    override val waitingHint = "You can leave now and hear the reading later from your journal."
+    override val readInFull = "Read in full"
+    override val readSlipInFull = "Read the full slip"
+    override val closeTitle = "Close your reading?"
+    override val closeSaved = "This reading is kept in your journal. You can read it again any time."
+    override val closeUnsaved = "This reading was not saved. Once closed, it cannot be opened again."
+    override fun trigramPair(upper: String, lower: String) = "$upper over $lower"
 }

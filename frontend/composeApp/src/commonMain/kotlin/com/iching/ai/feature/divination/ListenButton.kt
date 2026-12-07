@@ -2,9 +2,7 @@ package com.iching.ai.feature.divination
 
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.strings.DivinationStrings
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -18,6 +16,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.iching.ai.platform.SpeechState
 import com.iching.ai.platform.rememberSpeechPlayer
 import com.iching.ai.ui.components.ZenSecondaryButton
+import com.iching.ai.ui.components.ZenDialog
 
 enum class ListenAction { OPEN_PAYWALL, SPEAK, STOP }
 
@@ -69,17 +68,16 @@ fun ListenButton(
     )
 
     if (noVoice) {
-        AlertDialog(
-            onDismissRequest = { noVoice = false },
-            title = { Text(strings.noVoiceTitle) },
-            text = { Text(strings.noVoiceBody) },
-            confirmButton = {
-                TextButton(onClick = {
-                    noVoice = false
-                    player.openVoiceSettings()
-                }) { Text(strings.openSettings) }
+        ZenDialog(
+            title = strings.noVoiceTitle,
+            body = strings.noVoiceBody,
+            confirmLabel = strings.openSettings,
+            onConfirm = {
+                noVoice = false
+                player.openVoiceSettings()
             },
-            dismissButton = { TextButton(onClick = { noVoice = false }) { Text(strings.notNow) } },
+            dismissLabel = strings.notNow,
+            onDismissRequest = { noVoice = false },
         )
     }
 }

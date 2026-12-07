@@ -1,5 +1,8 @@
 package com.iching.ai.feature.onboarding
 
+import com.iching.ai.ui.components.FloatingArt
+import com.iching.ai.ui.components.Illustration
+import com.iching.ai.ui.components.ArtPaths
 import com.iching.ai.ui.strings.LocalStrings
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
@@ -56,7 +59,6 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -77,6 +79,7 @@ import com.iching.ai.ui.components.ZenCard
 import com.iching.ai.ui.components.ZenPrimaryButton
 import com.iching.ai.ui.theme.ZenColors
 import com.iching.ai.ui.theme.ZenSpacing
+import com.iching.ai.ui.theme.ZenMotion
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.random.Random
@@ -110,7 +113,7 @@ private fun IntroFlow(withDisclaimer: Boolean, onFinish: () -> Unit, onClose: ((
     val scope = rememberCoroutineScope()
     val page = pager.currentPage
     val last = page == pageCount - 1
-    val goTo = { target: Int -> scope.launch { pager.animateScrollToPage(target) } }
+    val goTo = { target: Int -> scope.launch { pager.animateScrollToPage(target, animationSpec = ZenMotion.push()) } }
 
     // System Back walks back through the pages; on the first page it leaves (settings) or does nothing special.
     NavigationBackHandler(
@@ -281,8 +284,12 @@ private fun AskVisual(active: Boolean) {
         }
     }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        CinnabarSeal(text = "易經", size = 72.dp)
-        Spacer(Modifier.height(ZenSpacing.xl))
+        FloatingArt(Modifier.size(150.dp), shadow = false) {
+            Illustration(ArtPaths.ONB_WELCOME, contentDescription = null, modifier = Modifier.fillMaxSize()) {
+                CinnabarSeal(text = "易經", size = 72.dp)
+            }
+        }
+        Spacer(Modifier.height(ZenSpacing.lg))
         val shape = RoundedCornerShape(26.dp)
         Box(
             Modifier
@@ -298,7 +305,7 @@ private fun AskVisual(active: Boolean) {
             // The last step of the cycle is the empty box: asking without words is allowed.
             AnimatedContent(
                 targetState = index,
-                transitionSpec = { fadeIn(tween(400)) togetherWith fadeOut(tween(300)) },
+                transitionSpec = { fadeIn(ZenMotion.fadeIn()) togetherWith fadeOut(ZenMotion.fadeOut()) },
                 label = "sample",
             ) { i ->
                 val sample = samples.getOrNull(i)
@@ -314,7 +321,7 @@ private fun AskVisual(active: Boolean) {
         Spacer(Modifier.height(ZenSpacing.sm))
         AnimatedContent(
             targetState = samples.getOrNull(index)?.let(LocalStrings.current.common::category),
-            transitionSpec = { fadeIn(tween(400)) togetherWith fadeOut(tween(300)) },
+            transitionSpec = { fadeIn(ZenMotion.fadeIn()) togetherWith fadeOut(ZenMotion.fadeOut()) },
             label = "category",
         ) { label ->
             Text(
@@ -417,7 +424,7 @@ private fun ReadVisual() {
             Spacer(Modifier.height(ZenSpacing.md))
             Text(
                 strings.sampleJudgment,
-                style = MaterialTheme.typography.bodyMedium.copy(fontStyle = FontStyle.Italic),
+                style = MaterialTheme.typography.bodyMedium,
                 color = ZenColors.InkSoft,
                 textAlign = TextAlign.Center,
             )

@@ -45,14 +45,10 @@ class NoThaiInEnglishTest {
     fun home() {
         val s = EnHomeStrings
         check("home", listOf(
-            s.tabAsk, s.tabLibrary, s.tabJournal, s.appName, s.modeIching, s.modeSiamsi, s.settings, s.askPlaceholderSiamsi,
-            s.askPlaceholder, s.yearPlaceholder, s.askYearTitle, s.dailyHexagram, s.dailyHexagramPending, s.ritualPrompt,
-            s.ritualCaption, s.setButton("Set A"), s.siamsiWatchAd, s.siamsiShake, s.siamsiPaywall, s.artHintWatchAd,
-            s.artHintPaywall, s.startButton, s.startButtonDeciding, s.premiumPrefix, s.quotaPaused, s.quotaToday,
-            s.quotaCoins, s.quotaAds, s.coinsNote, s.quotaAdsNote, s.premiumOutNote, s.freeOutNote, s.quotaUnit,
-            s.quotaPlusCoins(1), s.quotaPlusCoins(3), s.quotaSpoken("Label", 3), s.preCastBlankQuestion, s.preCastAdTitle,
+            s.tabAsk, s.tabLibrary, s.tabJournal, s.appName, s.modeIching, s.modeSiamsi, s.tabMore, s.askPlaceholder, s.yearPlaceholder, s.askYearTitle, s.ritualPrompt,
+            s.ritualCaption, s.startButton, s.startButtonDeciding, s.preCastBlankQuestion, s.preCastAdTitle,
             s.preCastAdBody, s.preCastWatchAd, s.preCastWithoutWords, s.preCastReady, s.siamsiPreCastWatchAd,
-            s.siamsiPreCastWithoutWords, s.siamsiPreCastReady, s.adsLeftSuffix(3), s.preCastUpsellTitle, s.preCastUpsellBody,
+            s.siamsiPreCastWithoutWords, s.siamsiPreCastReady, s.preCastUpsellTitle, s.preCastUpsellBody,
             s.preCastReadyTitle, s.productsFailed, s.adUnavailableOrScripture, s.streakStart, s.streakDayLabel(3),
             s.streakRun(3), s.streakKeep(s.streakRun(3)), s.streakBest(s.streakRun(3), 9),
             s.streakNextTheme(s.streakRun(3), 1, "Bamboo"), s.streakNextTheme(s.streakRun(3), 4, "Bamboo"),
@@ -125,15 +121,13 @@ class NoThaiInEnglishTest {
         val s = EnSiamSiStrings
         val results = PuaResult.entries
         check("siamsi", listOf(
-            s.gateLeft(3), s.gateLimit, s.gateAdWatched, s.gateNoAd, s.gateAdDismissed, s.gateWatchAd(3),
-            s.setRow("Guanyin", 100), s.setSheetTitle, s.setSheetSubtitle, s.setSource("Guanyin Oracle", 100),
+            s.gateLimit, s.setSheetSubtitle, s.setSource("Guanyin Oracle", 100), s.lastDrawn, s.newBadge,
             s.titleSiamsi, s.titleSlip, s.titlePua, s.shareSlipDescription, s.stickLabel(17), s.confirmByPua, s.tossPua,
             s.shakeAgain, s.openSlip, s.leaveDrawTitle, s.leaveDrawBody, s.leaveInterpretTitle, s.leaveInterpretBody,
             s.leaveResumableBody, s.stay, s.leave, s.prayInHeart, s.holdToShake, s.shakeHint, s.cylinderDescription,
             s.stickDrawn, s.stickDrawnDescription(17), s.stickTitle(17), s.tossPrompt, s.puaRules, s.blockUp, s.blockDown,
             s.tossLabel, s.blocksDescription, s.reflection, s.slipHeader("Guanyin", 17), s.askMore, s.shareSlip,
-            s.sourceLine("Guanyin Oracle"), s.storyTitle, s.storyHide, s.storyShow, s.askHermit, s.costOne, s.costLeft(3),
-            s.interpret, s.hermitInterpretation, s.hermitConsidering, s.aiLabel, s.offlineInterpret,
+            s.sourceLine("Guanyin Oracle"), s.storyTitle, s.storyHide, s.storyShow, s.askHermit, s.costOne, s.interpret, s.hermitInterpretation, s.hermitConsidering, s.aiLabel, s.offlineInterpret,
             s.limitRateLimited(3), s.limitRateLimited(null), s.limitAiDisabled, s.limitDone, s.failNetwork, s.failBlocked,
             s.failUnauthenticated, s.failOther, s.followUpLimit,
         ) + results.map { s.puaLabel(it) } +
@@ -204,7 +198,7 @@ class NoThaiInEnglishTest {
         val until = 1795194000000L
         check("settings", listOf(
             s.pageMain, s.pageAccount, s.pageFeedback, s.pageAbout, s.pushBlockedTitle, s.pushBlockedBody, s.planPremium,
-            s.planFree, s.readingsLeftToday(3), s.readingsLeftToday(1), s.coinsNote(10), s.until(until), s.details, s.upgrade,
+            s.planFree, s.readingsLeftToday(3), s.readingsLeftToday(1), s.until(until), s.details, s.upgrade,
             s.sound, s.dailyPush, s.dailyPushSubtitle, s.yearRow(2027), s.theme, s.streak(3, 9), s.streak(1, 1),
             s.lockedStreak(7), s.lockedStreak(1), s.lockedCampaign, s.lockedSpecial, s.lockedSuffix, s.linkedApple,
             s.linkedGoogle, s.notLinked, s.localAccount, s.accountId("abcd1234"), s.linkHint, s.signInApple, s.signInGoogle,
@@ -226,7 +220,7 @@ class NoThaiInEnglishTest {
         check("paywall", listOf(
             s.pending, s.awaitingPayment, s.coinsReceived, s.welcomePremium, s.restoredPremium, s.restoredCoins(10),
             s.restoreNothing, s.restoreFailed, s.productsFailed, s.title, s.tagline, s.memberLine(null), s.memberLine(1795194000000L),
-            s.reload, s.coinsHeading, s.coinsNote(10), s.restore, s.manage, s.terms, s.privacy, s.planYearly, s.planMonthly,
+            s.reload, s.coinsHeading, s.restore, s.manage, s.terms, s.privacy, s.planYearly, s.planMonthly,
             s.bestValue, s.startTrial(s.trialLabel(yearly)!!), s.subscribe(monthly), s.subscribe(coins),
             s.pricePerPeriod(yearly), s.pricePerPeriod(coins), s.renewalTerms(yearly), s.renewalTerms(monthly), s.renewalTerms(coins),
         ) + s.benefits)

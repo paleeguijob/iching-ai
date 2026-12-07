@@ -26,7 +26,6 @@ import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -47,7 +46,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.iching.ai.domain.model.AccountStatus
@@ -57,6 +55,7 @@ import com.iching.ai.ui.components.CinnabarSeal
 import com.iching.ai.ui.components.SectionLabel
 import com.iching.ai.ui.components.ZenPrimaryButton
 import com.iching.ai.ui.components.ZenSecondaryButton
+import com.iching.ai.ui.components.ZenDialog
 import com.iching.ai.ui.theme.ZenColors
 
 /** Explains why the scroll shows raw scripture, with the ways to get the hermit's words. */
@@ -198,7 +197,7 @@ private fun FollowUpThread(state: DivinationUiState, onSend: (String) -> Unit) {
         state.followUps.forEach { turn ->
             Text(
                 "“${turn.question}”",
-                style = MaterialTheme.typography.bodyMedium.copy(fontStyle = FontStyle.Italic),
+                style = MaterialTheme.typography.bodyMedium,
                 color = ZenColors.InkSoft,
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.End,
@@ -253,25 +252,25 @@ private val REPORT_REASON_IDS = listOf("harmful", "offensive", "wrong", "other")
 fun ReportDialog(onDismiss: () -> Unit, onSubmit: (String) -> Unit) {
     val strings = LocalStrings.current.divination
     var selected by rememberSaveable { mutableStateOf(REPORT_REASON_IDS.first()) }
-    AlertDialog(
+    ZenDialog(
+        title = strings.reportTitle,
+        confirmLabel = strings.reportSubmit,
+        onConfirm = { onSubmit(selected) },
+        dismissLabel = LocalStrings.current.common.cancel,
         onDismissRequest = onDismiss,
-        containerColor = ZenColors.PaperCream,
-        title = { Text(strings.reportTitle, style = MaterialTheme.typography.titleMedium) },
-        text = {
+        content = {
             Column {
                 REPORT_REASON_IDS.forEach { id ->
                     Row(
                         Modifier.fillMaxWidth().clickable { selected = id },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        RadioButton(selected = selected == id, onClick = { selected = id }, colors = RadioButtonDefaults.colors(selectedColor = ZenColors.CinnabarRed))
-                        Text(strings.reportReason(id), style = MaterialTheme.typography.bodyMedium)
+                        RadioButton(selected = selected == id, onClick = { selected = id }, colors = RadioButtonDefaults.colors(selectedColor = ZenColors.BambooDeep))
+                        Text(strings.reportReason(id), style = MaterialTheme.typography.bodyMedium, color = ZenColors.InkBlack)
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onSubmit(selected) }) { Text(strings.reportSubmit, color = ZenColors.CinnabarRed) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(LocalStrings.current.common.cancel, color = ZenColors.InkSoft) } },
     )
 }
 

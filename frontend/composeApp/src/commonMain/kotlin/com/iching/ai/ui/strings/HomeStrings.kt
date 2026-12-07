@@ -2,7 +2,7 @@ package com.iching.ai.ui.strings
 
 import com.iching.ai.domain.model.AppLanguage
 
-/** Home, its quota panel, the pre-cast sheet, the streak line and the year campaign line; also the tab names. */
+/** Home and its method cards, the I Ching page, the pre-cast sheet, the streak line and the year campaign line; also the tab names. */
 interface HomeStrings {
     val tabAsk: String
     val tabLibrary: String
@@ -11,39 +11,30 @@ interface HomeStrings {
     val appName: String
     val modeIching: String
     val modeSiamsi: String
-    val settings: String
-    val askPlaceholderSiamsi: String
+    val hubQuestion: String
+    /** Home: the sage's speech bubble that opens today's hexagram. */
+    val dailyBubbleLabel: String
+    val dailyBubbleCta: String
+    fun dailyBubbleDescription(name: String): String
+    val yearBubbleLabel: String
+    fun yearBubbleDescription(name: String): String
+    val ichingCardBody: String
+    val siamsiCardBody: String
+    /** Short line under the method's name on its Home card; the full body stays for screen readers. */
+    val ichingCardTagline: String
+    val siamsiCardTagline: String
+    val tabMore: String
     val askPlaceholder: String
     val yearPlaceholder: String
     val askYearTitle: String
 
-    val dailyHexagram: String
-    val dailyHexagramPending: String
     val ritualPrompt: String
     val ritualCaption: String
-    fun setButton(label: String): String
 
-    val siamsiWatchAd: String
-    val siamsiShake: String
-    val siamsiPaywall: String
-    val artHintWatchAd: String
-    val artHintPaywall: String
 
     val startButton: String
     val startButtonDeciding: String
 
-    val premiumPrefix: String
-    val quotaPaused: String
-    val quotaToday: String
-    val quotaCoins: String
-    val quotaAds: String
-    val coinsNote: String
-    val quotaAdsNote: String
-    val premiumOutNote: String
-    val freeOutNote: String
-    val quotaUnit: String
-    fun quotaPlusCoins(coins: Int): String
-    fun quotaSpoken(label: String, count: Int): String
 
     val preCastBlankQuestion: String
     val preCastAdTitle: String
@@ -54,7 +45,6 @@ interface HomeStrings {
     val siamsiPreCastWatchAd: String
     val siamsiPreCastWithoutWords: String
     val siamsiPreCastReady: String
-    fun adsLeftSuffix(n: Int): String
     val preCastUpsellTitle: String
     val preCastUpsellBody: String
     val preCastReadyTitle: String
@@ -77,46 +67,35 @@ interface HomeStrings {
 object ThHomeStrings : HomeStrings {
     private val lang = AppLanguage.TH
 
-    override val tabAsk = "ถามเต๋า"
+    override val tabAsk = "หน้าแรก"
     override val tabLibrary = "คัมภีร์"
     override val tabJournal = "บันทึกชะตา"
 
     override val appName = "อี้จิง"
     override val modeIching = "อี้จิง"
     override val modeSiamsi = "เซียมซี"
-    override val settings = "ตั้งค่า"
-    override val askPlaceholderSiamsi = "เรื่องที่อยากถาม (ไม่บังคับ)…"
+    override val hubQuestion = "วันนี้จะเสี่ยงทาย\nด้วยวิธีใด"
+    override val dailyBubbleLabel = "กวาวันนี้"
+    override val dailyBubbleCta = "แตะดูคำทำนาย"
+    override fun dailyBubbleDescription(name: String) = "กวาวันนี้ $name แตะเพื่ออ่านคำทำนายประจำวัน"
+    override val yearBubbleLabel = "กวาปีนี้ของท่าน"
+    override fun yearBubbleDescription(name: String) = "กวาประจำปีของท่าน $name แตะเพื่ออ่านคำทำนายประจำปี"
+    override val ichingCardBody = "ถามคำถาม โยนเหรียญ ๖ ครั้ง อ่านคัมภีร์และคำชี้แนะจากนักพรต"
+    override val siamsiCardBody = "เลือกตำรา อธิษฐาน เขย่ากระบอก รับใบเซียมซีพร้อมคำแปล"
+    override val ichingCardTagline = "โยนเหรียญ ๖ ครั้ง\nฟังคำชี้แนะจากนักพรต"
+    override val siamsiCardTagline = "เขย่ากระบอกเซียมซี\nรับใบพร้อมคำแปล"
+    override val tabMore = "อื่นๆ"
     override val askPlaceholder = "พิมพ์คำถาม หรือเว้นว่างไว้อธิษฐานในใจ"
     override val yearPlaceholder = "พิมพ์สิ่งที่ค้างคาใจ หรือเว้นว่างไว้เพื่ออธิษฐานในใจ..."
     override val askYearTitle = "ถามนักพรตเรื่องปีนี้"
 
-    override val dailyHexagram = "กวาประจำวัน"
-    override val dailyHexagramPending = "กวาประจำวัน · ยังไม่ได้เปิดดู"
     override val ritualPrompt = "มีเรื่องใดค้างใจ"
     override val ritualCaption = "ตั้งจิตถึงเรื่องนั้น แล้วแตะเหรียญเพื่อโยน ๖ ครั้ง"
-    override fun setButton(label: String) = "ชุด: $label"
 
-    override val siamsiWatchAd = "▶ ดูโฆษณาแล้วเขย่าเซียมซี"
-    override val siamsiShake = "เขย่าเซียมซี"
-    override val siamsiPaywall = "สมัคร Premium เสี่ยงได้ ๓ ครั้ง/วัน ไม่มีโฆษณา"
-    override val artHintWatchAd = "กดปุ่มด้านล่างเพื่อดูโฆษณาแล้วเขย่า"
-    override val artHintPaywall = "วันนี้เสี่ยงครบแล้ว กลับมาใหม่พรุ่งนี้"
 
     override val startButton = "เริ่มเสี่ยงทาย"
     override val startButtonDeciding = "กำลังตั้งจิต..."
 
-    override val premiumPrefix = "Premium · "
-    override val quotaPaused = "นักพรตปลีกวิเวกชั่วคราว — ยังเสี่ยงทายและอ่านตัวบทคัมภีร์ได้"
-    override val quotaToday = "วันนี้เหลือคำชี้แนะจากนักพรต"
-    override val quotaCoins = "เหรียญอี้จิงใช้ทำนายได้อีก"
-    override val quotaAds = "ชมโฆษณา รับคำชี้แนะเพิ่มได้อีก"
-    override val coinsNote = "ใช้ได้ทุกวัน ไม่มีวันหมดอายุ"
-    override val quotaAdsNote = "กดเริ่มเสี่ยงทาย แล้วชมโฆษณาสั้นก่อนโยนเหรียญ"
-    override val premiumOutNote = "ยังเสี่ยงทายและอ่านตัวบทได้"
-    override val freeOutNote = "สมัคร Premium หรือใช้เหรียญอี้จิงเพื่อรับคำชี้แนะต่อ · ยังเสี่ยงทายและอ่านตัวบทได้"
-    override val quotaUnit = "ครั้ง"
-    override fun quotaPlusCoins(coins: Int) = "และมีเหรียญอี้จิงอีก ${formatNumber(coins, lang)} เหรียญ ใช้ได้ทุกวัน ไม่มีวันหมดอายุ"
-    override fun quotaSpoken(label: String, count: Int) = "$label ${formatNumber(count, lang)} ครั้ง"
 
     override val preCastBlankQuestion = "อธิษฐานในใจ"
     override val preCastAdTitle = "รับคำชี้แนะจากนักพรต"
@@ -127,7 +106,6 @@ object ThHomeStrings : HomeStrings {
     override val siamsiPreCastWatchAd = "ชมโฆษณาสั้น แล้วแปลความหมาย"
     override val siamsiPreCastWithoutWords = "อ่านใบเซียมซีอย่างเดียว"
     override val siamsiPreCastReady = "แปลความหมาย"
-    override fun adsLeftSuffix(n: Int) = "(เหลือ ${formatNumber(n, lang)})"
     override val preCastUpsellTitle = "คำชี้แนะจากโฆษณาของวันนี้ครบแล้ว"
     override val preCastUpsellBody = "ท่านยังรับคำชี้แนะจากนักพรตสำหรับการเสี่ยงทายครั้งนี้ได้"
     override val preCastReadyTitle = "พร้อมรับคำชี้แนะแล้ว"
@@ -151,47 +129,35 @@ object ThHomeStrings : HomeStrings {
 object EnHomeStrings : HomeStrings {
     private val lang = AppLanguage.EN
 
-    override val tabAsk = "Ask"
+    override val tabAsk = "Home"
     override val tabLibrary = "Library"
     override val tabJournal = "Journal"
 
     override val appName = "I Ching"
     override val modeIching = "I Ching"
     override val modeSiamsi = "Siam Si"
-    override val settings = "Settings"
-    override val askPlaceholderSiamsi = "Your question (optional)…"
+    override val hubQuestion = "How will you\nask today?"
+    override val dailyBubbleLabel = "Today's hexagram"
+    override val dailyBubbleCta = "Tap to read"
+    override fun dailyBubbleDescription(name: String) = "Today's hexagram, $name. Tap to read today's message"
+    override val yearBubbleLabel = "Your year"
+    override fun yearBubbleDescription(name: String) = "Your year's hexagram, $name. Tap to read it"
+    override val ichingCardBody = "Ask a question, toss the coins six times, read the scripture and the hermit's guidance"
+    override val siamsiCardBody = "Choose a set, pray, shake the cylinder and receive a slip with its meaning"
+    override val ichingCardTagline = "Toss the coins six times,\nhear the hermit's guidance"
+    override val siamsiCardTagline = "Shake the cylinder,\ndraw a slip and its meaning"
+    override val tabMore = "More"
     override val askPlaceholder = "Type a question, or ask in silence"
     override val yearPlaceholder = "Type what is on your mind, or leave it blank and ask silently..."
     override val askYearTitle = "Ask the hermit about this year"
 
-    override val dailyHexagram = "Daily hexagram"
-    override val dailyHexagramPending = "Daily hexagram · not opened yet"
     override val ritualPrompt = "What is on your mind?"
     override val ritualCaption = "Hold the question in mind, then tap the coins to toss six times"
-    override fun setButton(label: String) = "Set: $label"
 
-    override val siamsiWatchAd = "▶ Watch an ad, then shake"
-    override val siamsiShake = "Shake the sticks"
-    override val siamsiPaywall = "Go Premium: 3 draws a day, no ads"
-    override val artHintWatchAd = "Use the button below to watch an ad and shake"
-    override val artHintPaywall = "You have drawn enough for today. Come back tomorrow."
 
     override val startButton = "Begin casting"
     override val startButtonDeciding = "Settling your mind..."
 
-    override val premiumPrefix = "Premium · "
-    override val quotaPaused = "The hermit is away for now — you can still cast and read the scripture"
-    override val quotaToday = "Hermit's guidance today"
-    override val quotaCoins = "I Ching coins for readings"
-    override val quotaAds = "Watch ads for extra guidance"
-    override val coinsNote = "Usable any day, never expire"
-    override val quotaAdsNote = "Tap Begin casting, then watch a short ad before the toss"
-    override val premiumOutNote = "You can still cast and read the scripture"
-    override val freeOutNote = "Go Premium or use I Ching coins for more guidance · you can still cast and read the scripture"
-    override val quotaUnit = "left"
-    override fun quotaPlusCoins(coins: Int) =
-        "Plus $coins I Ching ${if (coins == 1) "coin" else "coins"}, usable any day, never expire"
-    override fun quotaSpoken(label: String, count: Int) = "$label: $count left"
 
     override val preCastBlankQuestion = "Silent prayer"
     override val preCastAdTitle = "Get the hermit's guidance"
@@ -202,7 +168,6 @@ object EnHomeStrings : HomeStrings {
     override val siamsiPreCastWatchAd = "Watch a short ad, then interpret"
     override val siamsiPreCastWithoutWords = "Read the slip only"
     override val siamsiPreCastReady = "Interpret"
-    override fun adsLeftSuffix(n: Int) = "($n left)"
     override val preCastUpsellTitle = "Today's ad-supported guidance is used up"
     override val preCastUpsellBody = "You can still receive the hermit's guidance for this cast."
     override val preCastReadyTitle = "Guidance is ready"

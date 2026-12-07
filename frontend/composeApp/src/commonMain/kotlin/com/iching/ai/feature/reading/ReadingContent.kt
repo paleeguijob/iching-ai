@@ -1,6 +1,8 @@
 package com.iching.ai.feature.reading
 
+import com.iching.ai.ui.components.SageAvatar
 import com.iching.ai.ui.theme.ZenSpacing
+import com.iching.ai.ui.components.TermLabel
 import com.iching.ai.ui.components.ZenCard
 import com.iching.ai.ui.components.ZenCardDivider
 import androidx.compose.foundation.border
@@ -44,7 +46,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.iching.ai.domain.model.Hexagram
@@ -63,6 +64,7 @@ import com.iching.ai.ui.strings.LocalAppLanguage
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.strings.ReadingStrings
 import com.iching.ai.ui.strings.formatDate
+import com.iching.ai.ui.strings.formatNumber
 import com.iching.ai.ui.strings.formatTime
 import com.iching.ai.ui.theme.ZenColors
 
@@ -90,7 +92,7 @@ fun CastSummary(
         }
         Text(
             if (question.isBlank()) strings.unspokenQuestion else "“$question”",
-            style = MaterialTheme.typography.titleMedium.copy(fontStyle = FontStyle.Italic),
+            style = MaterialTheme.typography.titleMedium,
             color = ZenColors.InkSoft,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(horizontal = 12.dp),
@@ -98,7 +100,7 @@ fun CastSummary(
         Spacer(Modifier.height(ZenSpacing.lg))
         ZenCard(contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.Center) {
-                HexagramCard(primary, lines, label = strings.primaryLabel, onClick = onHexagramClick)
+                HexagramCard(primary, lines, label = strings.primaryLabel, explanation = LocalStrings.current.divination.termPrimaryMeaning, onClick = onHexagramClick)
                 if (relating != null) {
                     Icon(
                         Icons.AutoMirrored.Outlined.ArrowForward,
@@ -107,7 +109,7 @@ fun CastSummary(
                         // Level with the middle of the hexagram figures.
                         modifier = Modifier.padding(start = 2.dp, end = 2.dp, top = 64.dp).size(20.dp),
                     )
-                    HexagramCard(relating, null, label = strings.relatingLabel, onClick = onHexagramClick)
+                    HexagramCard(relating, null, label = strings.relatingLabel, explanation = LocalStrings.current.divination.termRelatingMeaning, onClick = onHexagramClick)
                 }
             }
         }
@@ -115,7 +117,7 @@ fun CastSummary(
 }
 
 @Composable
-private fun HexagramCard(hexagram: Hexagram, lines: List<LineType>?, label: String, onClick: ((Int) -> Unit)?) {
+private fun HexagramCard(hexagram: Hexagram, lines: List<LineType>?, label: String, explanation: String, onClick: ((Int) -> Unit)?) {
     val lang = LocalAppLanguage.current
     Column(
         Modifier
@@ -125,19 +127,19 @@ private fun HexagramCard(hexagram: Hexagram, lines: List<LineType>?, label: Stri
             .padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(label, style = MaterialTheme.typography.labelSmall, color = ZenColors.BambooDeep)
-        Spacer(Modifier.height(10.dp))
+        TermLabel(label, explanation, style = MaterialTheme.typography.labelSmall, color = ZenColors.BambooDeep)
+        Spacer(Modifier.height(6.dp))
         HexagramFigure(
             pattern = hexagram.pattern,
             lines = lines,
             lineWidth = 74.dp,
             lineHeight = 9.dp,
-            gap = 6.dp,
+            gap = 8.dp,
         )
         Spacer(Modifier.height(12.dp))
         Text(hexagram.nameCn, style = MaterialTheme.typography.headlineMedium, color = ZenColors.InkBlack)
         Text(
-            "${hexagram.id}. ${hexagram.shortName(lang)}",
+            "${formatNumber(hexagram.id, lang)} · ${hexagram.shortName(lang)}",
             style = MaterialTheme.typography.titleSmall,
             color = ZenColors.InkBlack,
         )
@@ -187,6 +189,10 @@ fun OracleSheet(
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 18.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            if (header.showAiBadge) {
+                SageAvatar()
+                Spacer(Modifier.width(10.dp))
+            }
             SectionLabel(header.label, color = ZenColors.CinnabarRed, modifier = Modifier.weight(1f))
             if (header.showAiBadge) {
                 Text(
@@ -203,7 +209,7 @@ fun OracleSheet(
         if (text.isEmpty()) {
             Text(
                 strings.hermitStudying,
-                style = MaterialTheme.typography.bodyLarge.copy(fontStyle = FontStyle.Italic),
+                style = MaterialTheme.typography.bodyLarge,
                 color = ZenColors.InkFaint,
             )
         } else {

@@ -38,12 +38,19 @@ class FormattersTest {
     @Test
     fun time() {
         assertEquals("14:05", formatTime(millis(), EN, bangkok))
-        assertEquals("14:05 น.", formatTime(millis(), TH, bangkok))
+        assertEquals("๑๔:๐๕ น.", formatTime(millis(), TH, bangkok))
+        assertEquals("๐๘:๐๐ น.", formatTime(millis(8, 0), TH, bangkok))
+    }
+
+    @Test
+    fun date() {
+        assertEquals("๒๐ พฤศจิกายน ๒๕๖๙", formatDate(millis(), TH, bangkok))
+        assertEquals("20 Nov 2026", formatDate(millis(), EN, bangkok))
     }
 
     @Test
     fun month() {
-        assertEquals("พฤศจิกายน 2569", formatMonth(millis(), TH, bangkok))
+        assertEquals("พฤศจิกายน ๒๕๖๙", formatMonth(millis(), TH, bangkok))
         assertEquals("November 2026", formatMonth(millis(), EN, bangkok))
     }
 

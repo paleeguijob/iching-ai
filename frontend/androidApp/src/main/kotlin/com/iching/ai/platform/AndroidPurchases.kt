@@ -58,7 +58,8 @@ class AndroidPurchases(
                             .put("price", product.price.formatted)
                             .put("period", if (kind == "monthly") "เดือน" else if (kind == "yearly") "ปี" else JSONObject.NULL)
                             .put("trial", trialDays?.let { "ทดลองฟรี $it วัน" } ?: JSONObject.NULL)
-                            .put("trialDays", trialDays ?: JSONObject.NULL),
+                            .put("trialDays", trialDays ?: JSONObject.NULL)
+                            .put("priceMicros", product.price.amountMicros),
                     )
                 }
                 callback.onResult(out.toString(), null)

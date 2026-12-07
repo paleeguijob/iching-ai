@@ -101,6 +101,7 @@ private data class ProductJson(
     val period: String? = null,
     val trial: String? = null,
     val trialDays: Int? = null,
+    val priceMicros: Long? = null,
 )
 
 enum class DailyPushResult { ENABLED, DISABLED, PERMISSION_DENIED }
@@ -421,7 +422,7 @@ class AppSession(
                 "coins" -> ProductKind.COINS
                 else -> return@mapNotNull null
             }
-            StoreProduct(p.packageId, p.productId, kind, p.title, p.price, p.period, p.trial, p.trialDays)
+            StoreProduct(p.packageId, p.productId, kind, p.title, p.price, p.period, p.trial, p.trialDays, p.priceMicros)
         }.sortedBy { it.kind.ordinal }
     }
 
@@ -544,6 +545,29 @@ class AppSession(
     } catch (e: Exception) {
         bridges.analytics.recordError("$label: ${e.message}")
         false
+    }
+
+    /**
+     * Leaves the Apple/Google account and starts a fresh anonymous session. The journal on this device
+     * belongs to that account (the server keeps it), so it is cleared here and comes back on the next sign-in;
+     * settings such as theme and language stay.
+     */
+    suspend fun signOut(): Result<Unit> = try {
+        attempt("sign_out_purchases") { bridges.purchases.logOut() }
+        purchaserUid = null
+        unmergedToken = null
+        bridges.auth.signOut()
+        journal.clear()
+        _account.value = null
+        _status.value = AccountStatus.UNKNOWN_FREE
+        _online.value = false
+        log("signed_out")
+        attempt("restart_after_sign_out") { onSignedIn(apiSession.ensureSignedIn()) }
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
     }
 
     /** Deletes server data and the auth user, wipes this device, then starts a fresh anonymous session. */

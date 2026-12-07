@@ -125,8 +125,10 @@ data class AppSettings(
     val dailyPushSynced: Boolean = true,
     val pushPromptShown: Boolean = false,
     val divinationMode: DivinationMode = DivinationMode.ICHING,
-    /** The Siam Si set last chosen on Home; null until one is picked. */
+    /** The Siam Si set last drawn from; the set page starts on it. Null until a first draw. */
     val siamsiSetId: String? = null,
+    /** Every Siam Si set drawn from at least once, so a new set loses its badge once tried. */
+    val siamsiDrawnSetIds: List<String> = emptyList(),
     val siamsiUsage: SiamSiUsage = SiamSiUsage(),
     /** Whether the server last said Siam Si is on, so an offline launch can still offer it. */
     val siamsiLastEnabled: Boolean = false,
@@ -144,6 +146,8 @@ data class AppSettings(
     val completedReadings: Int = 0,
     /** The Bangkok epoch day the store rating sheet was last asked for; null until it first is. */
     val lastReviewRequestEpochDay: Long? = null,
+    /** Debug builds only: the daily limits are lifted while this is on. Release builds ignore it. */
+    val debugUnlimitedQuota: Boolean = true,
 )
 
 const val MAX_REMEMBERED_POSTERS = 20

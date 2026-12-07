@@ -1,5 +1,19 @@
 package com.iching.ai.feature.paywall
 
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.AnimatedVisibility
+import com.iching.ai.ui.components.FloatingArt
+import com.iching.ai.ui.components.Illustration
+import com.iching.ai.ui.components.ArtPaths
 import com.iching.ai.ui.theme.ZenSpacing
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -40,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.iching.ai.data.BuildConfig
 import com.iching.ai.domain.model.ProductKind
+import com.iching.ai.domain.model.yearlySavingPercent
 import com.iching.ai.domain.model.StoreProduct
 import com.iching.ai.ui.components.CinnabarSeal
 import com.iching.ai.ui.components.PaperBackground
@@ -76,8 +91,12 @@ fun PaywallScreen(viewModel: PaywallViewModel, onClose: () -> Unit) {
                     .padding(horizontal = ZenSpacing.screen),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                CinnabarSeal(text = "道", size = 56.dp)
-                Spacer(Modifier.height(14.dp))
+                FloatingArt(Modifier.size(156.dp), shadow = false) {
+                    Illustration(ArtPaths.PAYWALL_HERO, contentDescription = null, modifier = Modifier.fillMaxSize()) {
+                        CinnabarSeal(text = "道", size = 56.dp)
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
                 Text(paywall.title, style = MaterialTheme.typography.headlineMedium, color = ZenColors.InkBlack)
                 Text(
                     paywall.tagline,
@@ -111,8 +130,12 @@ fun PaywallScreen(viewModel: PaywallViewModel, onClose: () -> Unit) {
                     state.products.isEmpty() -> ZenSecondaryButton(paywall.reload, onClick = viewModel::load)
                     else -> {
                         if (!state.status.premium) {
+                            val saving = yearlySavingPercent(
+                                state.subscriptions.firstOrNull { it.kind == ProductKind.MONTHLY },
+                                state.subscriptions.firstOrNull { it.kind == ProductKind.YEARLY },
+                            )
                             state.subscriptions.forEach { product ->
-                                PlanCard(product, selected = product == state.selected, onClick = { viewModel.select(product) })
+                                PlanCard(product, selected = product == state.selected, saving = saving, onClick = { viewModel.select(product) })
                                 Spacer(Modifier.height(10.dp))
                             }
                             val selected = state.selected
@@ -187,11 +210,42 @@ fun PaywallScreen(viewModel: PaywallViewModel, onClose: () -> Unit) {
                 Spacer(Modifier.height(24.dp))
             }
         }
+        PurchaseDone(visible = state.purchased, message = state.message)
+    }
+}
+
+/** Shown over the plans for the moment between a purchase and the page closing: the sage cheers. */
+@Composable
+private fun PurchaseDone(visible: Boolean, message: String?) {
+    AnimatedVisibility(visible, enter = fadeIn(tween(220)), exit = fadeOut(tween(160))) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .background(ZenColors.Card.copy(alpha = 0.97f))
+                .pointerInput(Unit) { detectTapGestures { } }
+                .padding(32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            val scale = remember { Animatable(0.7f) }
+            LaunchedEffect(Unit) { scale.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessLow)) }
+            Illustration(
+                ArtPaths.SAGE_CHEER,
+                contentDescription = null,
+                modifier = Modifier.size(200.dp).graphicsLayer { scaleX = scale.value; scaleY = scale.value },
+            ) {
+                CinnabarSeal(text = "道", size = 64.dp)
+            }
+            if (message != null) {
+                Spacer(Modifier.height(16.dp))
+                Text(message, style = MaterialTheme.typography.titleMedium, color = ZenColors.InkBlack, textAlign = TextAlign.Center)
+            }
+        }
     }
 }
 
 @Composable
-private fun PlanCard(product: StoreProduct, selected: Boolean, onClick: () -> Unit) {
+private fun PlanCard(product: StoreProduct, selected: Boolean, saving: Int?, onClick: () -> Unit) {
     val paywall = LocalStrings.current.paywall
     val border = if (selected) ZenColors.InkBlack else ZenColors.current.outlineVariant
     Row(
@@ -210,7 +264,8 @@ private fun PlanCard(product: StoreProduct, selected: Boolean, onClick: () -> Un
                 if (product.kind == ProductKind.YEARLY) {
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        paywall.bestValue,
+                        // How much it saves, when the store gave both prices; else the plain claim.
+                        saving?.let(paywall::savePercent) ?: paywall.bestValue,
                         style = MaterialTheme.typography.labelSmall,
                         color = ZenColors.PaperCream,
                         modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(ZenColors.CinnabarRed).padding(horizontal = 8.dp, vertical = 2.dp),

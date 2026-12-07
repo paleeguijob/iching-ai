@@ -12,6 +12,14 @@ import androidx.lifecycle.lifecycleScope
 import com.iching.ai.navigation.PendingNavigation
 import com.iching.ai.widget.DailyHexagramWidget
 import kotlinx.coroutines.launch
+import android.os.SystemClock
+import android.view.View
+import android.view.ViewTreeObserver
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
+
+/** The longest the launch logo waits for the first screen before drawing it as it is. */
+private const val MAX_LOGO_MILLIS = 3_000L
 
 class MainActivity : ComponentActivity() {
     private val app get() = application as IChingApplication
@@ -33,6 +41,29 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) openFromPush(intent)
         setContent {
             App()
+        }
+        holdFirstFrameUntilReady()
+    }
+
+    /**
+     * Keeps the launch logo on screen while the first screen loads (settings, Home's art, whether Siam Si shows),
+     * so Home appears whole instead of filling in. The system splash stays until the first frame is drawn; this
+     * skips drawing until [StartupGate] says ready, or [MAX_LOGO_MILLIS] passes so a slow device never hangs.
+     */
+    private fun holdFirstFrameUntilReady() {
+        val content = findViewById<View>(android.R.id.content)
+        val deadline = SystemClock.uptimeMillis() + MAX_LOGO_MILLIS
+        content.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                if (!StartupGate.ready.value && SystemClock.uptimeMillis() < deadline) return false
+                content.viewTreeObserver.removeOnPreDrawListener(this)
+                return true
+            }
+        })
+        // Make sure a frame is asked for the moment the gate opens or the wait runs out.
+        lifecycleScope.launch {
+            withTimeoutOrNull(MAX_LOGO_MILLIS) { StartupGate.ready.first { it } }
+            content.invalidate()
         }
     }
 

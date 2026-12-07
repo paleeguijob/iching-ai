@@ -20,10 +20,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import com.iching.ai.domain.model.AppTheme
 import com.iching.ai.resources.Res
 import com.iching.ai.resources.charm_400
+import com.iching.ai.resources.plex_thai_looped_400
+import com.iching.ai.resources.plex_thai_looped_500
+import com.iching.ai.resources.plex_thai_looped_600
 import com.iching.ai.resources.charm_700
-import com.iching.ai.resources.noto_serif_thai_400
-import com.iching.ai.resources.noto_serif_thai_600
-import com.iching.ai.resources.noto_serif_thai_700
 import org.jetbrains.compose.resources.Font
 
 /** The selected theme's colours. Backed by snapshot state, so screens recompose when the theme changes. */
@@ -57,9 +57,11 @@ object ZenColors {
 
 @Composable
 fun bodyFontFamily() = FontFamily(
-    Font(Res.font.noto_serif_thai_400, FontWeight.Normal),
-    Font(Res.font.noto_serif_thai_600, FontWeight.SemiBold),
-    Font(Res.font.noto_serif_thai_700, FontWeight.Bold),
+    Font(Res.font.plex_thai_looped_400, FontWeight.Normal),
+    Font(Res.font.plex_thai_looped_500, FontWeight.Medium),
+    Font(Res.font.plex_thai_looped_600, FontWeight.SemiBold),
+    // Plex has no bold of its own; SemiBold stands in, so Bold never synthesises a smudged weight.
+    Font(Res.font.plex_thai_looped_600, FontWeight.Bold),
 )
 
 @Composable
@@ -87,7 +89,7 @@ private fun zenTypography(): Typography {
         bodySmall = TextStyle(fontFamily = body, fontWeight = FontWeight.Normal, fontSize = 13.sp, lineHeight = 21.sp),
         labelLarge = TextStyle(fontFamily = body, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 22.sp),
         labelMedium = TextStyle(fontFamily = body, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, lineHeight = 19.sp),
-        labelSmall = TextStyle(fontFamily = body, fontWeight = FontWeight.Normal, fontSize = 11.sp, lineHeight = 16.sp, letterSpacing = 0.8.sp),
+        labelSmall = TextStyle(fontFamily = body, fontWeight = FontWeight.Normal, fontSize = 11.5.sp, lineHeight = 17.sp),
     )
 }
 

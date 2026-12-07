@@ -102,4 +102,18 @@ data class StoreProduct(
     val trialTh: String?,
     /** The free trial's length in days, for wording it in a language other than Thai; null when none. */
     val trialDays: Int? = null,
+    /** The price in millionths of its currency, for comparing plans; null when the store did not say. */
+    val priceMicros: Long? = null,
 )
+
+/**
+ * How much less [yearly] costs than twelve months of [monthly], in whole percent rounded down; null when
+ * either price is unknown, they are in different currencies, or the saving is too small to be worth saying.
+ */
+fun yearlySavingPercent(monthly: StoreProduct?, yearly: StoreProduct?): Int? {
+    val month = monthly?.priceMicros ?: return null
+    val year = yearly?.priceMicros ?: return null
+    if (month <= 0 || year <= 0) return null
+    val percent = ((1.0 - year.toDouble() / (month * 12.0)) * 100).toInt()
+    return percent.takeIf { it >= 5 }
+}

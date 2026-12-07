@@ -1,5 +1,11 @@
 package com.iching.ai.feature.library
 
+import com.iching.ai.ui.components.TermLabel
+import com.iching.ai.ui.components.ArtPaths
+import com.iching.ai.ui.components.Illustration
+import com.iching.ai.ui.components.WarmTopBar
+import com.iching.ai.ui.components.WarmTabHeader
+import com.iching.ai.ui.components.warmColors
 import com.iching.ai.ui.components.ZenCardRow
 import com.iching.ai.ui.theme.tabContentBottomPadding
 import com.iching.ai.ui.theme.LocalTabBarHeight
@@ -83,16 +89,14 @@ fun LibraryScreen(viewModel: LibraryViewModel, onOpenHexagram: (Int) -> Unit) {
     val strings = LocalStrings.current
     val library = strings.library
     val bottom = tabContentBottomPadding(LocalTabBarHeight.current)
-    PaperBackground(showMountains = false) {
+    Box(Modifier.fillMaxSize().background(warmColors().sheet)) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize().statusBarsPadding().imePadding(),
-            contentPadding = PaddingValues(start = ZenSpacing.screen, end = ZenSpacing.screen, top = ZenSpacing.md, bottom = bottom),
+            modifier = Modifier.fillMaxSize().imePadding(),
+            contentPadding = PaddingValues(start = ZenSpacing.screen, end = ZenSpacing.screen, bottom = bottom),
         ) {
             item(contentType = "header") {
                 Column {
-                    Text(library.title, style = MaterialTheme.typography.displaySmall, color = ZenColors.InkBlack)
-                    Text(library.subtitle, style = MaterialTheme.typography.bodyMedium, color = ZenColors.InkSoft)
-                    Spacer(Modifier.height(ZenSpacing.lg))
+                    WarmTabHeader(library.title, library.subtitle)
                     TextField(
                         value = state.query,
                         onValueChange = viewModel::onQueryChange,
@@ -106,7 +110,7 @@ fun LibraryScreen(viewModel: LibraryViewModel, onOpenHexagram: (Int) -> Unit) {
                                 }
                             }
                         },
-                        placeholder = { Text(library.searchPlaceholder, color = ZenColors.InkFaint) },
+                        placeholder = { Text(library.searchPlaceholder, color = ZenColors.InkFaint, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         shape = RoundedCornerShape(12.dp),
                         colors = TextFieldDefaults.colors(
                             focusedContainerColor = ZenColors.Card,
@@ -195,10 +199,13 @@ fun HexagramDetailScreen(viewModel: HexagramDetailViewModel, onBack: () -> Unit)
     val library = strings.library
     PaperBackground(showMountains = false) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            IconButton(onClick = onBack, modifier = Modifier.padding(start = 4.dp)) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = strings.common.back, tint = ZenColors.InkBlack)
-            }
-            val h = hexagram ?: return@Column
+            val h = hexagram
+            WarmTopBar(
+                h?.let { "${it.nameCn} · ${it.shortName(lang)}" }.orEmpty(),
+                onBack = onBack,
+                modifier = Modifier.padding(horizontal = ZenSpacing.screen).padding(bottom = 8.dp),
+            )
+            if (h == null) return@Column
             Column(
                 Modifier
                     .fillMaxSize()
@@ -210,7 +217,7 @@ fun HexagramDetailScreen(viewModel: HexagramDetailViewModel, onBack: () -> Unit)
                 Text(library.hexagramNumber(h.id), style = MaterialTheme.typography.labelLarge, color = ZenColors.CinnabarRed)
                 Spacer(Modifier.height(16.dp))
                 Box(contentAlignment = Alignment.TopEnd) {
-                    HexagramFigure(h.pattern, lineWidth = 132.dp, lineHeight = 15.dp, gap = 11.dp, modifier = Modifier.padding(12.dp))
+                    HexagramFigure(h.pattern, lineWidth = 132.dp, lineHeight = 15.dp, gap = 14.dp, modifier = Modifier.padding(12.dp))
                 }
                 Spacer(Modifier.height(16.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -225,8 +232,8 @@ fun HexagramDetailScreen(viewModel: HexagramDetailViewModel, onBack: () -> Unit)
                 }
                 Spacer(Modifier.height(14.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    TrigramChip(library.upperTrigram, h.upperTrigram)
-                    TrigramChip(library.lowerTrigram, h.lowerTrigram)
+                    TrigramChip(library.upperTrigram, library.upperTrigramMeaning, h.upperTrigram)
+                    TrigramChip(library.lowerTrigram, library.lowerTrigramMeaning, h.lowerTrigram)
                 }
                 if (h.keywords.isNotEmpty()) {
                     Spacer(Modifier.height(14.dp))
@@ -257,7 +264,7 @@ fun HexagramDetailScreen(viewModel: HexagramDetailViewModel, onBack: () -> Unit)
 }
 
 @Composable
-private fun TrigramChip(label: String, trigram: Trigram) {
+private fun TrigramChip(label: String, explanation: String, trigram: Trigram) {
     Row(
         Modifier
             .clip(RoundedCornerShape(12.dp))
@@ -265,10 +272,12 @@ private fun TrigramChip(label: String, trigram: Trigram) {
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(trigram.symbol, style = MaterialTheme.typography.titleLarge, color = ZenColors.BambooDeep)
-        Spacer(Modifier.width(6.dp))
+        Illustration(ArtPaths.trigram(trigram), contentDescription = null, modifier = Modifier.size(36.dp)) {
+            Text(trigram.symbol, style = MaterialTheme.typography.titleLarge, color = ZenColors.BambooDeep)
+        }
+        Spacer(Modifier.width(8.dp))
         Column {
-            Text(label, style = MaterialTheme.typography.labelSmall, color = ZenColors.InkFaint)
+            TermLabel(label, explanation, style = MaterialTheme.typography.labelSmall, color = ZenColors.InkSoft)
             Text("${LocalStrings.current.common.trigramNature(trigram)} ${trigram.nameCn}", style = MaterialTheme.typography.labelLarge, color = ZenColors.InkBlack)
         }
     }
@@ -279,7 +288,7 @@ private fun LineRow(position: Int, isYang: Boolean, text: String) {
     val library = LocalStrings.current.library
     Row(verticalAlignment = Alignment.Top) {
         Column(Modifier.width(56.dp).padding(top = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            LineGlyph(isYang, Modifier.size(width = 34.dp, height = 5.dp))
+            LineGlyph(isYang, Modifier.size(width = 34.dp, height = 6.dp))
         }
         Spacer(Modifier.width(8.dp))
         Column(Modifier.weight(1f)) {

@@ -1,5 +1,8 @@
 package com.iching.ai.feature.home
 
+import com.iching.ai.ui.components.WarmTopBar
+import com.iching.ai.feature.prayer.PrayerDialog
+
 import com.iching.ai.ui.theme.ZenSpacing
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.components.ZenChip
@@ -52,9 +55,17 @@ fun AskYearScreen(
 ) {
     val sheet by viewModel.sheet.collectAsStateWithLifecycle()
     val deciding by viewModel.deciding.collectAsStateWithLifecycle()
-    val status by viewModel.status.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel) {
         viewModel.castRequests.collect { onCast(it.question) }
+    }
+    val prayer by viewModel.prayer.collectAsStateWithLifecycle()
+    prayer?.let { request ->
+        PrayerDialog(
+            prayer = LocalStrings.current.prayer.iching(request.question),
+            confirm = LocalStrings.current.prayer.prayedIching,
+            onPrayed = viewModel::onPrayed,
+            onDismiss = viewModel::onPrayerDismissed,
+        )
     }
     sheet?.let { ui ->
         PreCastSheet(
@@ -75,20 +86,13 @@ fun AskYearScreen(
 
     PaperBackground {
         Column(Modifier.fillMaxSize().statusBarsPadding().imePadding().verticalScroll(rememberScrollState())) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = LocalStrings.current.common.back, tint = ZenColors.InkBlack)
-                }
-                Text(LocalStrings.current.home.askYearTitle, style = MaterialTheme.typography.headlineSmall, color = ZenColors.InkBlack)
-            }
+            WarmTopBar(LocalStrings.current.home.askYearTitle, onBack = onBack, modifier = Modifier.padding(horizontal = ZenSpacing.screen).padding(bottom = 8.dp))
             Column(Modifier.padding(horizontal = ZenSpacing.screen)) {
                 Spacer(Modifier.height(24.dp))
                 QuestionField(question, onChange = { question = it })
                 Spacer(Modifier.height(12.dp))
                 ZenChip(LocalStrings.current.common.category(QuestionCategory.NEWYEAR), selected = true, onClick = {})
                 Spacer(Modifier.height(24.dp))
-                GuidanceQuotaBar(guidanceQuota(status, LocalStrings.current.home))
-                Spacer(Modifier.height(12.dp))
                 ZenPrimaryButton(
                     text = startButtonText(deciding, LocalStrings.current.home),
                     onClick = { viewModel.onStart(question.trim(), QuestionCategory.NEWYEAR) },

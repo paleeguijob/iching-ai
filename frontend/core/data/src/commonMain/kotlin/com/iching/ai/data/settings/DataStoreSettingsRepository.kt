@@ -44,8 +44,10 @@ class DataStoreSettingsRepository(
             prefs[SIAMSI_USED] = next.siamsiUsage.used
             prefs[SIAMSI_PENDING] = next.siamsiUsage.pendingDraw
             prefs[SIAMSI_LAST_ENABLED] = next.siamsiLastEnabled
+            prefs[SIAMSI_DRAWN_SETS] = next.siamsiDrawnSetIds.joinToString("\n")
             next.language?.let { prefs[LANGUAGE] = it.wire } ?: prefs.remove(LANGUAGE)
             prefs[LAST_ENGLISH_ENABLED] = next.lastEnglishEnabled
+            prefs[DEBUG_UNLIMITED_QUOTA] = next.debugUnlimitedQuota
             // One string, newline-joined: a string-set key would lose the order that decides which ids drop first.
             prefs[SEEN_POSTERS] = next.seenPosterIds.joinToString("\n")
             prefs[DISMISSED_POSTER_CARDS] = next.dismissedPosterCardIds.joinToString("\n")
@@ -98,8 +100,10 @@ class DataStoreSettingsRepository(
             pendingDraw = this[SIAMSI_PENDING] ?: false,
         ),
         siamsiLastEnabled = this[SIAMSI_LAST_ENABLED] ?: false,
+        siamsiDrawnSetIds = this[SIAMSI_DRAWN_SETS].lines(),
         language = this[LANGUAGE]?.takeIf { it.isNotEmpty() }?.let(AppLanguage::fromWire),
         lastEnglishEnabled = this[LAST_ENGLISH_ENABLED] ?: true,
+        debugUnlimitedQuota = this[DEBUG_UNLIMITED_QUOTA] ?: true,
         seenPosterIds = this[SEEN_POSTERS].lines(),
         dismissedPosterCardIds = this[DISMISSED_POSTER_CARDS].lines(),
         firstOpenEpochDay = this[FIRST_OPEN_DAY],
@@ -130,6 +134,7 @@ class DataStoreSettingsRepository(
         val PUSH_PROMPT_SHOWN = booleanPreferencesKey("push_prompt_shown")
         val DIVINATION_MODE = stringPreferencesKey("divination_mode")
         val SIAMSI_SET = stringPreferencesKey("siamsi_set")
+        val SIAMSI_DRAWN_SETS = stringPreferencesKey("siamsi_drawn_sets")
         val SEEN_POSTERS = stringPreferencesKey("seen_posters")
         val DISMISSED_POSTER_CARDS = stringPreferencesKey("dismissed_poster_cards")
         val FIRST_OPEN_DAY = longPreferencesKey("first_open_day")
@@ -141,6 +146,7 @@ class DataStoreSettingsRepository(
         val SIAMSI_LAST_ENABLED = booleanPreferencesKey("siamsi_last_enabled")
         val LANGUAGE = stringPreferencesKey("language")
         val LAST_ENGLISH_ENABLED = booleanPreferencesKey("last_english_enabled")
+        val DEBUG_UNLIMITED_QUOTA = booleanPreferencesKey("debug_unlimited_quota")
 
         // Left over from builds that called Gemini directly; dropped on the next settings write.
         val LEGACY_API_KEY = stringPreferencesKey("gemini_api_key")

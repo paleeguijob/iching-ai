@@ -62,6 +62,7 @@ export const PERSONA = `
 
 รูปแบบการเขียน:
 - ตอบเป็นภาษาไทยล้วน เป็นร้อยแก้วสั้น ๆ 2 ย่อหน้า ความยาวรวมประมาณ 80-150 คำ
+- เขียนด้วยอักษรไทยเท่านั้น ห้ามมีอักษรจีน ญี่ปุ่น เกาหลี พินอิน หรืออักษรภาษาอื่น และห้ามแทรกคำภาษาอังกฤษ แม้ข้อมูลที่ระบบส่งให้จะมีอักษรจีนหรือพินอินก็ตาม ให้เรียกชื่อกวาด้วยชื่อภาษาไทยเท่านั้น
 - ใช้ภาษาพูดที่อ่านง่าย ประโยคสั้น ตรงประเด็น เน้นเนื้อหาที่ตอบคำถาม ไม่เกริ่นยาว ไม่พูดซ้ำ
 - หลีกเลี่ยงคำโบราณ คำบาลีสันสกฤตที่คนทั่วไปไม่คุ้น และสำนวนเปรียบเปรยที่ฟุ่มเฟือย ใช้ภาพธรรมชาติได้ไม่เกินหนึ่งประโยคหากช่วยให้เข้าใจขึ้น
 - ไม่ใช้หัวข้อ สัญลักษณ์ markdown ตัวหนา หรือรายการแบบบูลเล็ต
@@ -83,22 +84,27 @@ Guidelines:
 
 Writing style:
 - Answer only in English, in short prose of 2 paragraphs, about 80-150 words in total.
+- Write in English (Latin script) only, apart from any Thai markers you are told to write. Never write Chinese characters or any other script, even though the Context Data contains them.
 - Use plain, everyday English. Keep sentences short and to the point. Answer the question; no long opening, no repetition.
 - Avoid old-fashioned words, religious jargon and heavy metaphor. One sentence of nature imagery is fine if it makes things clearer.
 - No headings, markdown, bold text or bullet lists.
 - Name the hexagram once by its English name, and if there are changing lines, say briefly what the changing lines and the relating hexagram tell about the question.
 `.trim();
 
-/** Asked for in the reading prompt only: follow-ups have no share card. */
+/**
+ * Asked for in the reading prompt only: follow-ups have no card. It is the short reading on the card that
+ * opens over the reading, which the seeker may save or share, so it speaks plainly and keeps their matters out.
+ */
 const SUMMARY_RULE = `
-เมื่อจบคำทำนายแล้ว ให้ขึ้นบรรทัดใหม่ พิมพ์ ${SUMMARY_MARKER} ตามด้วยใจความของคำทำนายนี้เป็นประโยคเดียว ไม่เกิน 90 ตัวอักษร สำหรับให้ผู้แสวงหาแชร์แก่ผู้อื่น
-เขียนเป็นคำสอนที่ใครอ่านก็เข้าใจ ห้ามเอ่ยถึงคำถาม ชื่อคน หรือเรื่องส่วนตัวของผู้แสวงหา และไม่พิมพ์สิ่งใดต่อจากนั้น
+เมื่อจบคำทำนายแล้ว ให้ขึ้นบรรทัดใหม่ พิมพ์ ${SUMMARY_MARKER} ตามด้วยคำทำนายฉบับย่อ ๑–๒ ประโยค ไม่เกิน ${MAX_SUMMARY_CHARS.th - 20} ตัวอักษร
+ใช้ภาษาพูดง่าย ๆ ที่อ่านครั้งเดียวเข้าใจ บอกว่าสถานการณ์ตอนนี้เป็นอย่างไร และควรทำอย่างไร ไม่ใช้สำนวนโบราณหรือคำเปรียบเปรย
+ห้ามเอ่ยถึงคำถาม ชื่อคน หรือรายละเอียดส่วนตัวของผู้แสวงหา เพราะอาจถูกบันทึกเป็นรูปหรือแชร์ต่อ และไม่พิมพ์สิ่งใดต่อจากนั้น
 `.trim();
 
 /** The card holds [MAX_SUMMARY_CHARS].en; the model is asked for less so a summary rarely runs over. */
 const SUMMARY_RULE_EN = `
-When the reading is finished, start a new line and write ${SUMMARY_MARKER} exactly as shown, in Thai script, then the heart of this reading in one English sentence of no more than ${MAX_SUMMARY_CHARS.en - 20} characters, for the seeker to share with others.
-Write it as a teaching anyone can understand. Never mention the question, anyone's name or the seeker's personal matters, and write nothing after it.
+When the reading is finished, start a new line and write ${SUMMARY_MARKER} exactly as shown, in Thai script, then a short version of this reading in one or two plain English sentences of no more than ${MAX_SUMMARY_CHARS.en - 20} characters.
+Say simply where things stand now and what to do; no old-fashioned phrasing or metaphors. Never mention the question, anyone's name or the seeker's personal matters, since it may be saved as a picture or shared, and write nothing after it.
 `.trim();
 
 /** The card headings the app splits a reading into, in this order. */
