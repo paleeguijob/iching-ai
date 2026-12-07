@@ -1,0 +1,35 @@
+<template>
+  <style>
+    @font-face { font-family: Charm; src: url('assets/fonts/charm_700.ttf'); font-weight: 700; }
+    @font-face { font-family: PlexThai; src: url('assets/fonts/plex_thai_looped_400.ttf'); font-weight: 400; }
+    @font-face { font-family: PlexThai; src: url('assets/fonts/plex_thai_looped_600.ttf'); font-weight: 600; }
+    #siamsi { position: absolute; inset: 0; }
+    #siamsi-title { position: absolute; left: 0; width: 1080px; top: 310px; text-align: center; font: 700 150px Charm; color: #FFF4DA;
+      line-height: 1.2; text-shadow: 0 8px 30px rgba(40, 0, 0, 0.6); }
+    #siamsi-cyl { position: absolute; left: 400px; top: 560px; width: 280px; height: 580px; transform-origin: 50% 90%; }
+    #siamsi-cyl img { width: 280px; height: 580px; object-fit: contain; filter: drop-shadow(0 20px 30px rgba(40, 0, 0, 0.5)); }
+    #siamsi-stick { position: absolute; left: 500px; top: 470px; width: 80px; height: 400px; object-fit: contain; }
+    #siamsi-q { position: absolute; left: 0; width: 1080px; top: 520px; text-align: center; font: 700 420px Charm; color: #F2C35B;
+      line-height: 1; text-shadow: 0 10px 40px rgba(40, 0, 0, 0.6); }
+  </style>
+  <div id="siamsi" data-composition-id="siamsi" data-width="1080" data-height="1920">
+    <div id="siamsi-title">เซียมซี</div>
+    <img id="siamsi-stick" src="assets/art/siamsi_stick.png" alt="" />
+    <div id="siamsi-cyl"><img src="assets/art/siamsi_cylinder.png" alt="" /></div>
+    <div id="siamsi-q">?</div>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      const p = "#siamsi";
+      tl.set(p + "-q", { opacity: 0 }, 0);
+      tl.fromTo(p + "-cyl", { rotation: 0 }, { rotation: 8, duration: 0.12, ease: "sine.inOut", yoyo: true, repeat: 9 }, 0.2);
+      tl.fromTo(p + "-stick", { y: 200, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, ease: "back.out(2)" }, 1.4);
+      // "แต่รู้ไหม...": siam si steps aside, a question mark takes the frame.
+      tl.to([p + "-cyl", p + "-stick"], { x: -700, rotation: -20, duration: 0.5, ease: "power3.in" }, 2.685);
+      tl.to(p + "-title", { opacity: 0.25, scale: 0.7, y: -40, duration: 0.4, ease: "power2.out" }, 2.685);
+      tl.fromTo(p + "-q", { opacity: 0, scale: 0.3, rotation: -20 }, { opacity: 1, scale: 1, rotation: 0, duration: 0.5, ease: "back.out(2)" }, 2.685 + 0.35);
+      window.__timelines["siamsi"] = tl;
+    })();
+  </script>
+</template>

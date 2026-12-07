@@ -1,0 +1,38 @@
+<template>
+  <style>
+    @font-face { font-family: Charm; src: url('assets/fonts/charm_700.ttf'); font-weight: 700; }
+    @font-face { font-family: PlexThai; src: url('assets/fonts/plex_thai_looped_400.ttf'); font-weight: 400; }
+    @font-face { font-family: PlexThai; src: url('assets/fonts/plex_thai_looped_600.ttf'); font-weight: 600; }
+    #pick { position: absolute; inset: 0; }
+    #pick-kicker { position: absolute; left: 0; width: 1080px; top: 290px; text-align: center; font: 600 46px PlexThai; color: #FBE7B5; }
+    #pick-title { position: absolute; left: 0; width: 1080px; top: 380px; text-align: center; font: 700 120px Charm; color: #FFF4DA;
+      line-height: 1.05; text-shadow: 0 8px 30px rgba(40, 0, 0, 0.6); }
+    .pick-coin { position: absolute; top: 560px; width: 220px; height: 320px; }
+    .pick-coin img { position: absolute; left: 0; top: 95px; width: 220px; height: 220px; filter: drop-shadow(0 18px 24px rgba(40, 0, 0, 0.5)); }
+    .pick-coin div { position: absolute; left: 70px; top: 0; width: 80px; height: 80px; border-radius: 40px; background: #FFF4DA;
+      color: #A8322A; font: 600 50px PlexThai; display: flex; align-items: center; justify-content: center; }
+    #pick-c1 { left: 150px; } #pick-c2 { left: 430px; } #pick-c3 { left: 690px; }
+  </style>
+  <div id="pick" data-composition-id="pick" data-width="1080" data-height="1920">
+    <div id="pick-kicker">ดวงปีใหม่ 2570</div>
+    <div id="pick-title">เลือก 1 เหรียญ</div>
+    <div class="pick-coin" id="pick-c1"><img id="pick-c1-img" src="assets/art/coin_heads.png" alt="" /><div>๑</div></div>
+    <div class="pick-coin" id="pick-c2"><img id="pick-c2-img" src="assets/art/coin_heads.png" alt="" /><div>๒</div></div>
+    <div class="pick-coin" id="pick-c3"><img id="pick-c3-img" src="assets/art/coin_heads.png" alt="" /><div>๓</div></div>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      const p = "#pick";
+      // Frame 0 is the thumbnail: everything already on screen, then it breathes.
+      ["-c1", "-c2", "-c3"].forEach((c, i) => {
+        tl.fromTo(p + c + " img", { y: 0 }, { y: -26, duration: 0.6, ease: "sine.inOut", yoyo: true, repeat: Math.max(1, Math.floor(7.956 / 0.6) - 1) }, i * 0.2);
+      });
+      tl.fromTo(p + "-title", { scale: 1 }, { scale: 1.06, duration: 0.5, ease: "power2.out", yoyo: true, repeat: 1 }, 0.2);
+      // "เลือกแล้วนะ": the coins spin and glow.
+      tl.fromTo("." + "pick-coin img", { rotationY: 0 }, { rotationY: 720, duration: 0.9, ease: "power2.inOut", stagger: 0.1 }, 7.956);
+      tl.fromTo("." + "pick-coin", { scale: 1 }, { scale: 1.12, duration: 0.3, ease: "power2.out", yoyo: true, repeat: 1, stagger: 0.1 }, 7.956 + 0.3);
+      window.__timelines["pick"] = tl;
+    })();
+  </script>
+</template>
