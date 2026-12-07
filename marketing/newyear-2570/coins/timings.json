@@ -1,0 +1,37 @@
+{
+  "source": "Gemini TTS gemini-3.8-flash-tts, voice Sulafat",
+  "lines": {
+    "c1": {
+      "start": 0.3,
+      "end": 3.285
+    },
+    "c2": {
+      "start": 3.565,
+      "end": 7.676
+    },
+    "c3": {
+      "start": 7.956,
+      "end": 8.881
+    },
+    "c4": {
+      "start": 9.161,
+      "end": 16.194
+    },
+    "c5": {
+      "start": 16.474,
+      "end": 23.213
+    },
+    "c6": {
+      "start": 23.493,
+      "end": 29.591
+    },
+    "c7": {
+      "start": 29.871,
+      "end": 31.522
+    },
+    "c8": {
+      "start": 31.802,
+      "end": 35.328
+    }
+  }
+}
