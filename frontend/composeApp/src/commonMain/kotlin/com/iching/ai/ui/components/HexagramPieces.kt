@@ -50,19 +50,28 @@ internal fun rememberHexPieces(): HexPieces? {
 }
 
 /**
- * Draws [image] across [width], centred on the line at [top]..[top]+[height], keeping its proportions
- * (never taller than 1.8 lines, so a chunky render cannot crowd its neighbours), over a soft contact shadow.
+ * How thick a drawn line is for its length: the red yang render's own proportions (764 × 128 once trimmed to
+ * the bar). Every piece is drawn to this, so brass and red, whole and half, come out the same size.
+ */
+internal const val PIECE_THICKNESS = 128f / 764f
+
+/**
+ * Draws [image] exactly across [width] and [pieceHeight], centred on the line at [top]..[top]+[height], over a
+ * soft contact shadow. The renders are trimmed to the bar, so this box is the bar itself.
  * [progress] fades it in and grows it from 70 % for the cast animation.
  */
-internal fun DrawScope.drawPiece(image: ImageBitmap, left: Float, top: Float, width: Float, height: Float, progress: Float = 1f) {
+internal fun DrawScope.drawPiece(
+    image: ImageBitmap,
+    left: Float,
+    top: Float,
+    width: Float,
+    height: Float,
+    pieceHeight: Float,
+    progress: Float = 1f,
+) {
     if (progress <= 0f) return
-    val aspect = image.width.toFloat() / image.height
     var w = width
-    var h = w / aspect
-    if (h > height * 1.8f) {
-        h = height * 1.8f
-        w = h * aspect
-    }
+    var h = pieceHeight
     val grow = 0.7f + 0.3f * progress
     w *= grow
     h *= grow
