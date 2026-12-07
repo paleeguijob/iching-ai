@@ -152,7 +152,6 @@ fun IChingScreen(
     val imeUp by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
     // Typing while the keyboard is up; a keyboard closed with Back leaves the field focused but brings the coins back.
     val typing = focused && imeUp
-    val showChips = typing || category != null
 
     val (field, sheetColor) = warmColors()
     // The warm band holds the ritual; the sheet below holds the question and the button, and rides up with the
@@ -167,7 +166,8 @@ fun IChingScreen(
             Modifier.weight(1f).fillMaxWidth().padding(horizontal = ZenSpacing.screen).padding(bottom = ZenSpacing.lg),
             contentAlignment = Alignment.Center,
         ) {
-            if (!typing) Ritual(label = startButtonText(deciding, strings), enabled = !deciding, onStart = start)
+            // While typing the ritual shrinks to its question and the coins, so the band above the keyboard never goes blank.
+            Ritual(label = startButtonText(deciding, strings), enabled = !deciding, onStart = start, compact = typing)
         }
         Column(
             Modifier
@@ -178,21 +178,20 @@ fun IChingScreen(
                 .padding(top = ZenSpacing.lg)
                 .bottomPaddingInLayout { max(ime.getBottom(this).toDp(), navBars.getBottom(this).toDp()) + ZenSpacing.md },
         ) {
-            if (showChips) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    val pickable = QuestionCategory.entries.filter { it.pickable }
-                    pickable.forEach { c ->
-                        val selected = category == c.wire
-                        TopicTile(c, common.category(c), selected, Modifier.weight(1f), onClick = {
-                            category = if (selected) null else c.wire
-                            if (!selected && (question.isBlank() || pickable.any { it.sampleTh == question || common.categorySample(it) == question })) {
-                                question = common.categorySample(c)
-                            }
-                        })
-                    }
+            // The topics stay in view from the start, so a seeker can pick one before tapping the box.
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                val pickable = QuestionCategory.entries.filter { it.pickable }
+                pickable.forEach { c ->
+                    val selected = category == c.wire
+                    TopicTile(c, common.category(c), selected, Modifier.weight(1f), onClick = {
+                        category = if (selected) null else c.wire
+                        if (!selected && (question.isBlank() || pickable.any { it.sampleTh == question || common.categorySample(it) == question })) {
+                            question = common.categorySample(c)
+                        }
+                    })
                 }
-                Spacer(Modifier.height(ZenSpacing.sm))
             }
+            Spacer(Modifier.height(ZenSpacing.sm))
             AskField(
                 question = question,
                 onQuestionChange = { question = it },
@@ -205,6 +204,8 @@ fun IChingScreen(
                 text = startButtonText(deciding, strings),
                 onClick = start,
                 enabled = !deciding,
+                // At this size the seal reads as a media "stop" mark next to the word, so this button goes without it.
+                showSeal = false,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -223,9 +224,13 @@ private fun Modifier.bottomPaddingInLayout(bottom: Density.() -> Dp): Modifier =
  * the button does. On a short screen the caption goes first, then the coins shrink.
  */
 @Composable
-private fun Ritual(label: String, enabled: Boolean, onStart: () -> Unit) {
+private fun Ritual(label: String, enabled: Boolean, onStart: () -> Unit, compact: Boolean = false) {
     val strings = LocalStrings.current.home
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        if (compact) {
+            CompactRitual(label = label, enabled = enabled, onStart = onStart, height = maxHeight)
+            return@BoxWithConstraints
+        }
         val roomy = maxHeight >= 250.dp
         val tight = maxHeight < 190.dp
         val spacious = maxHeight >= 420.dp
@@ -262,6 +267,43 @@ private fun Ritual(label: String, enabled: Boolean, onStart: () -> Unit) {
     }
 }
 
+/**
+ * The ritual while the keyboard is up: the question in a smaller size over the coins drawn small, which still start the
+ * cast. A band too short for both keeps only the question; one too short for that stays empty.
+ */
+@Composable
+private fun CompactRitual(label: String, enabled: Boolean, onStart: () -> Unit, height: Dp) {
+    val strings = LocalStrings.current.home
+    if (height < 48.dp) return
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(ZenSpacing.sm)) {
+        Text(
+            strings.ritualPrompt,
+            style = MaterialTheme.typography.headlineMedium,
+            color = ZenColors.CinnabarRed,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.semantics { heading() },
+        )
+        if (height >= 120.dp) {
+            Box(
+                Modifier
+                    .clip(RoundedCornerShape(20.dp))
+                    .clickable(enabled = enabled, role = Role.Button, onClick = onStart)
+                    .semantics {
+                        contentDescription = label
+                        role = Role.Button
+                    }
+                    .padding(horizontal = 12.dp, vertical = 2.dp),
+            ) {
+                // The same coins as the full ritual, only smaller, so the page keeps one picture as the keyboard comes and goes.
+                val art = 52.dp
+                Illustration(path = ArtPaths.ICHING, contentDescription = null, modifier = Modifier.size(width = art * 1.5f, height = art)) {
+                    CoinTrio(size = art * 0.46f, modifier = Modifier.clearAndSetSemantics { })
+                }
+            }
+        }
+    }
+}
+
 /** The same bronze coins the toss screen throws, resting at slightly different angles. */
 @Composable
 internal fun CoinTrio(size: Dp, modifier: Modifier = Modifier) {
@@ -272,7 +314,7 @@ internal fun CoinTrio(size: Dp, modifier: Modifier = Modifier) {
     }
 }
 
-/** The question box: one line at rest, a few lines while typing. */
+/** The question box: up to two lines at rest, a few more while typing. */
 @Composable
 private fun AskField(
     question: String,
@@ -287,7 +329,8 @@ private fun AskField(
             .fillMaxWidth()
             .clip(shape)
             .background(ZenColors.Card)
-            .border(if (expanded) 1.5.dp else 1.dp, if (expanded) ZenColors.InkBlack else ZenColors.current.outlineVariant, shape),
+            // Focus shows in cinnabar, like the cursor and a chosen topic, so the field never weighs as much as the button.
+            .border(1.dp, if (expanded) ZenColors.CinnabarRed.copy(alpha = 0.7f) else ZenColors.current.outlineVariant, shape),
     ) {
         TextField(
             value = question,
@@ -299,7 +342,9 @@ private fun AskField(
             placeholder = {
                 Text(placeholder, color = ZenColors.InkFaint, maxLines = 1, overflow = TextOverflow.Ellipsis)
             },
-            maxLines = if (expanded) 4 else 1,
+            // At rest the box still shows two lines: a topic's sample question is longer than one, and a single line
+            // cut it off mid-word with no sign there was more.
+            maxLines = if (expanded) 4 else 2,
             textStyle = MaterialTheme.typography.bodyLarge,
             colors = quietFieldColors(),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Default),

@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.theme.ZenColors
@@ -90,15 +91,20 @@ fun Modifier.sheetBackdrop(edge: SheetEdge, scroll: ScrollState, color: Color): 
 /** A 48dp round button sitting on the warm field: a frosted disc of card colour under the icon. */
 @Composable
 fun WarmCircleButton(icon: ImageVector, contentDescription: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    // The touch target stays 48dp; the drawn circle is smaller, so the button does not outweigh the page name beside it.
     Box(
         modifier
             .size(48.dp)
             .clip(CircleShape)
-            .background(ZenColors.Card.copy(alpha = 0.72f))
             .clickable(role = Role.Button, onClickLabel = contentDescription, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = contentDescription, tint = ZenColors.InkBlack)
+        Box(
+            Modifier.size(40.dp).clip(CircleShape).background(ZenColors.Card.copy(alpha = 0.72f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, contentDescription = contentDescription, tint = ZenColors.InkBlack, modifier = Modifier.size(22.dp))
+        }
     }
 }
 
@@ -115,8 +121,15 @@ fun WarmTopBar(
 ) {
     Row(modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         WarmCircleButton(backIcon, backLabel, onBack)
-        Spacer(Modifier.width(12.dp))
-        Text(title, style = MaterialTheme.typography.titleMedium, color = ZenColors.InkBlack, maxLines = 1, modifier = Modifier.weight(1f))
+        Spacer(Modifier.width(8.dp))
+        Text(
+            title,
+            style = MaterialTheme.typography.titleLarge,
+            color = ZenColors.InkBlack,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).semantics { heading() },
+        )
         trailing()
     }
 }
