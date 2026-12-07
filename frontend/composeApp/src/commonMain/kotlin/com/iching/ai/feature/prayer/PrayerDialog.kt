@@ -22,13 +22,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.Stop
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -55,6 +53,7 @@ import com.iching.ai.platform.SpeechState
 import com.iching.ai.platform.rememberSpeechPlayer
 import com.iching.ai.ui.components.ZenPrimaryButton
 import com.iching.ai.ui.components.ZenTextButton
+import com.iching.ai.ui.components.ZenDialog
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.strings.PrayerText
 import com.iching.ai.ui.theme.ZenColors
@@ -122,17 +121,16 @@ fun PrayerDialog(prayer: PrayerText, confirm: String, onPrayed: () -> Unit, onDi
 
     if (noVoice) {
         val divination = LocalStrings.current.divination
-        AlertDialog(
-            onDismissRequest = { noVoice = false },
-            title = { Text(divination.noVoiceTitle) },
-            text = { Text(divination.noVoiceBody) },
-            confirmButton = {
-                TextButton(onClick = {
-                    noVoice = false
-                    player.openVoiceSettings()
-                }) { Text(divination.openSettings) }
+        ZenDialog(
+            title = divination.noVoiceTitle,
+            body = divination.noVoiceBody,
+            confirmLabel = divination.openSettings,
+            onConfirm = {
+                noVoice = false
+                player.openVoiceSettings()
             },
-            dismissButton = { TextButton(onClick = { noVoice = false }) { Text(divination.notNow) } },
+            dismissLabel = divination.notNow,
+            onDismissRequest = { noVoice = false },
         )
     }
 }

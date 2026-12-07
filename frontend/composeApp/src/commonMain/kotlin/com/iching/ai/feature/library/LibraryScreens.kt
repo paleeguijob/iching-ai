@@ -1,6 +1,8 @@
 package com.iching.ai.feature.library
 
 import com.iching.ai.ui.components.TermLabel
+import com.iching.ai.ui.components.ArtPaths
+import com.iching.ai.ui.components.Illustration
 import com.iching.ai.ui.components.WarmTopBar
 import com.iching.ai.ui.components.WarmTabHeader
 import com.iching.ai.ui.components.warmColors
@@ -170,7 +172,7 @@ private fun HexagramRow(hexagram: Hexagram, first: Boolean, last: Boolean, onCli
                 color = ZenColors.CinnabarRed,
                 modifier = Modifier.width(24.dp),
             )
-            HexagramFigure(hexagram.pattern, lineWidth = 30.dp, lineHeight = 4.dp, gap = 3.dp, color = ZenColors.InkBlack)
+            HexagramFigure(hexagram.pattern, lineWidth = 30.dp, lineHeight = 4.dp, gap = 3.dp)
             Spacer(Modifier.width(ZenSpacing.md))
             Column(Modifier.weight(1f)) {
                 Text(hexagram.displayName(lang), style = MaterialTheme.typography.titleSmall, color = ZenColors.InkBlack)
@@ -270,8 +272,10 @@ private fun TrigramChip(label: String, explanation: String, trigram: Trigram) {
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(trigram.symbol, style = MaterialTheme.typography.titleLarge, color = ZenColors.BambooDeep)
-        Spacer(Modifier.width(6.dp))
+        Illustration(ArtPaths.trigram(trigram), contentDescription = null, modifier = Modifier.size(36.dp)) {
+            Text(trigram.symbol, style = MaterialTheme.typography.titleLarge, color = ZenColors.BambooDeep)
+        }
+        Spacer(Modifier.width(8.dp))
         Column {
             TermLabel(label, explanation, style = MaterialTheme.typography.labelSmall, color = ZenColors.InkSoft)
             Text("${LocalStrings.current.common.trigramNature(trigram)} ${trigram.nameCn}", style = MaterialTheme.typography.labelLarge, color = ZenColors.InkBlack)
@@ -284,7 +288,7 @@ private fun LineRow(position: Int, isYang: Boolean, text: String) {
     val library = LocalStrings.current.library
     Row(verticalAlignment = Alignment.Top) {
         Column(Modifier.width(56.dp).padding(top = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            LineGlyph(isYang, Modifier.size(width = 34.dp, height = 5.dp))
+            LineGlyph(isYang, Modifier.size(width = 34.dp, height = 6.dp))
         }
         Spacer(Modifier.width(8.dp))
         Column(Modifier.weight(1f)) {

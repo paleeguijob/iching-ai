@@ -52,7 +52,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -104,6 +103,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.graphics.graphicsLayer
 import com.iching.ai.ui.components.PaperBackground
 import com.iching.ai.ui.components.ZenPrimaryButton
+import com.iching.ai.ui.components.ZenDialog
 import com.iching.ai.ui.theme.ZenColors
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
@@ -520,7 +520,7 @@ private fun ActionPill(label: String, onClick: () -> Unit) {
     }
 }
 
-/** The art tile at the start of a row: the cast's hexagram in cinnabar, or a fortune stick. */
+/** The art tile at the start of a row: the cast's hexagram in the 3D pieces, or a fortune stick. */
 @Composable
 private fun RowArt(entry: JournalEntry) {
     val primary = entry.primary
@@ -535,10 +535,9 @@ private fun RowArt(entry: JournalEntry) {
             HexagramFigure(
                 pattern = primary.pattern,
                 lines = entry.reading.lines,
-                lineWidth = 22.dp,
-                lineHeight = 3.dp,
-                gap = 2.5.dp,
-                color = ZenColors.CinnabarRed,
+                lineWidth = 24.dp,
+                lineHeight = 3.5.dp,
+                gap = 2.dp,
             )
         } else {
             Box(Modifier.graphicsLayer { scaleX = 0.82f; scaleY = 0.82f }) { SiamSiStickIcon() }
@@ -675,18 +674,17 @@ fun JournalEntryScreen(
         }
     }
     if (confirmDelete) {
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            title = { Text(journal.deleteTitle) },
-            text = { Text(journal.deleteBody) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmDelete = false
-                    viewModel.delete(onBack)
-                }) { Text(journal.delete, color = ZenColors.CinnabarRed) }
+        ZenDialog(
+            title = journal.deleteTitle,
+            body = journal.deleteBody,
+            confirmLabel = journal.delete,
+            onConfirm = {
+                confirmDelete = false
+                viewModel.delete(onBack)
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(strings.common.cancel) } },
-            containerColor = ZenColors.PaperCream,
+            destructive = true,
+            dismissLabel = strings.common.cancel,
+            onDismissRequest = { confirmDelete = false },
         )
     }
 }
@@ -871,7 +869,7 @@ private fun OutcomeSection(outcome: Outcome?, note: String?, onChange: (Outcome?
             ),
         )
         if (draft != note.orEmpty()) {
-            TextButton(onClick = { onChange(outcome, draft) }) { Text(strings.save, color = ZenColors.CinnabarRed) }
+            TextButton(onClick = { onChange(outcome, draft) }) { Text(strings.save, color = ZenColors.BambooDeep) }
         }
     }
 }

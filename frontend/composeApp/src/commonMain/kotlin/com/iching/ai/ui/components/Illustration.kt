@@ -74,6 +74,17 @@ object ArtPaths {
     const val PREMIUM_BADGE = "files/art/premium_badge.png"
     const val DAILY_HERO = "files/art/daily_hero.png"
     const val ONB_WELCOME = "files/art/onb_welcome.png"
+    /** The eight trigrams, each a 3D render of its nature (heaven, earth, thunder…): the library and the share card. */
+    fun trigram(trigram: com.iching.ai.domain.model.Trigram): String = "files/art/tri_" + when (trigram) {
+        com.iching.ai.domain.model.Trigram.QIAN -> "heaven"
+        com.iching.ai.domain.model.Trigram.KUN -> "earth"
+        com.iching.ai.domain.model.Trigram.ZHEN -> "thunder"
+        com.iching.ai.domain.model.Trigram.KAN -> "water"
+        com.iching.ai.domain.model.Trigram.GEN -> "mountain"
+        com.iching.ai.domain.model.Trigram.XUN -> "wind"
+        com.iching.ai.domain.model.Trigram.LI -> "fire"
+        com.iching.ai.domain.model.Trigram.DUI -> "lake"
+    } + ".png"
     /** One icon per question topic, for the I Ching page's topic cards. */
     fun category(category: com.iching.ai.domain.model.QuestionCategory): String? =
         if (category.pickable) "files/art/cat_${category.wire}.png" else null

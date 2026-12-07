@@ -31,9 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.IosShare
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -63,6 +61,7 @@ import com.iching.ai.ui.components.Illustration
 import com.iching.ai.ui.components.WarmTopBar
 import com.iching.ai.ui.components.ZenPrimaryButton
 import com.iching.ai.ui.components.warmColors
+import com.iching.ai.ui.components.ZenDialog
 import com.iching.ai.ui.strings.LocalAppLanguage
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.strings.meaning
@@ -396,16 +395,13 @@ private fun RoundAction(icon: ImageVector, label: String, enabled: Boolean, onCl
 @Composable
 fun CloseCardPageDialog(saved: Boolean, onStay: () -> Unit, onClose: () -> Unit) {
     val strings = LocalStrings.current
-    AlertDialog(
+    ZenDialog(
+        title = strings.share.closeTitle,
+        body = if (saved) strings.share.closeSaved else strings.share.closeUnsaved,
+        confirmLabel = strings.divination.stay,
+        onConfirm = onStay,
+        dismissLabel = strings.share.close,
+        onDismiss = onClose,
         onDismissRequest = onStay,
-        title = { Text(strings.share.closeTitle, style = MaterialTheme.typography.titleMedium) },
-        text = {
-            Text(
-                if (saved) strings.share.closeSaved else strings.share.closeUnsaved,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        },
-        confirmButton = { TextButton(onClick = onStay) { Text(strings.divination.stay, color = ZenColors.BambooDeep) } },
-        dismissButton = { TextButton(onClick = onClose) { Text(strings.share.close, color = ZenColors.InkSoft) } },
     )
 }
