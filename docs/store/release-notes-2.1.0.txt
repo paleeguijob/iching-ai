@@ -1,0 +1,18 @@
+<th-TH>
+โฉมใหม่ทั้งแอป ภาพ 3D ทุกหน้า
+• การ์ดคำทำนาย: เสี่ยงเสร็จได้การ์ดสวยพร้อมแชร์หรือบันทึกรูป มีฉากหลังให้ลุ้น 12 แบบ
+• อธิษฐานก่อนเสี่ยง พร้อมเสียงอ่านคำอธิษฐาน
+• เซียมซี: บอกว่าแต่ละตำราคืออะไร จำตำราที่เสี่ยงล่าสุด และติดป้าย "ใหม่" ให้ตำราที่เพิ่มเข้ามา
+• หน้าถาม: แตะหมวดคำถามแล้วได้คำถามตั้งต้นทันที
+• เมนู "อื่นๆ" รวมโปรไฟล์ สถิติ และการตั้งค่าไว้ที่เดียว
+• ไอคอนแอปใหม่ และตัวอักษรอ่านง่ายขึ้น
+</th-TH>
+<en-US>
+A fresh look, with 3D art on every page.
+• Reading cards: each reading ends on a card to share or save, on one of 12 grounds.
+• A short prayer before you cast, read aloud if you like.
+• Fortune sticks: each set now says what it is, the last set you drew is remembered, and new sets get a "New" badge.
+• Ask page: tap a topic to start from a ready question.
+• A new "More" tab gathers your profile, stats and settings.
+• A new app icon and easier-to-read type.
+</en-US>
