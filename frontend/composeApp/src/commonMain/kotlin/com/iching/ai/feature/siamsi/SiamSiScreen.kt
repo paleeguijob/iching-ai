@@ -1,5 +1,7 @@
 package com.iching.ai.feature.siamsi
 
+import com.iching.ai.ui.components.WarmTopBar
+import com.iching.ai.ui.components.warmColors
 import com.iching.ai.ui.strings.LocalStrings
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
@@ -27,15 +29,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.IosShare
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -53,7 +49,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -61,7 +56,10 @@ import com.iching.ai.domain.siamsi.PuaResult
 import com.iching.ai.feature.divination.SafetyStage
 import com.iching.ai.feature.home.PreCastSheet
 import com.iching.ai.feature.home.siamsiPreCastCopy
-import com.iching.ai.feature.share.SiamSiShareSheet
+import com.iching.ai.feature.share.SiamSiCardPage
+import com.iching.ai.feature.share.CardPageHost
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.iching.ai.feature.share.CloseCardPageDialog
 import com.iching.ai.feature.share.siamsiShareContent
 import com.iching.ai.platform.ShakeAccumulator
 import com.iching.ai.platform.ZenSound
@@ -69,6 +67,8 @@ import com.iching.ai.platform.rememberShakeDetector
 import com.iching.ai.platform.rememberSoundPlayer
 import com.iching.ai.ui.components.PaperBackground
 import com.iching.ai.ui.components.ZenPrimaryButton
+import com.iching.ai.ui.components.ZenSecondaryButton
+import com.iching.ai.ui.components.ZenDialog
 import com.iching.ai.ui.theme.ZenColors
 import com.iching.ai.ui.theme.ZenSpacing
 import kotlinx.coroutines.delay
@@ -79,7 +79,7 @@ private const val SHAKE_VISIBLE_MILLIS = 300L
 
 /** One Siam Si draw: shake the cylinder, see the stick, toss the pua, open the slip. */
 @Composable
-fun SiamSiScreen(viewModel: SiamSiViewModel, onBack: () -> Unit, onOpenPaywall: () -> Unit) {
+fun SiamSiScreen(viewModel: SiamSiViewModel, onBack: () -> Unit, onOpenPaywall: () -> Unit, onHome: () -> Unit = onBack) {
     val stage by viewModel.stage.collectAsStateWithLifecycle()
     val interpret by viewModel.interpret.collectAsStateWithLifecycle()
     val status by viewModel.status.collectAsStateWithLifecycle()
@@ -109,14 +109,36 @@ fun SiamSiScreen(viewModel: SiamSiViewModel, onBack: () -> Unit, onOpenPaywall: 
         )
     }
 
+    val set = viewModel.set
+    val slip = stage as? SiamSiStage.Slip
+    // The slip opens on its card page, as the I Ching reading does. "Read the full slip" goes on to the slip;
+    // back from it returns to the card, and the card's cross asks before it leaves.
+    var cardShown by rememberSaveable { mutableStateOf(false) }
+    var cardOpen by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(slip != null && set != null) {
+        if (!cardShown && slip != null && set != null) {
+            cardShown = true
+            cardOpen = true
+        }
+    }
+    val onCardPage = cardOpen && slip != null && set != null
+
     // Ask before leaving only when something would be lost, as the I Ching cast does.
     val leaveWarning = siamsiLeaveWarning(stage, interpret)
     var confirmLeave by remember { mutableStateOf<SiamSiLeaveWarning?>(null) }
-    val requestBack = { if (leaveWarning != null) confirmLeave = leaveWarning else onBack() }
+    var confirmClose by remember { mutableStateOf(false) }
+    val requestBack = {
+        when {
+            cardShown && !cardOpen && slip != null -> cardOpen = true
+            leaveWarning != null -> confirmLeave = leaveWarning
+            onCardPage -> confirmClose = true
+            else -> onBack()
+        }
+    }
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = leaveWarning != null,
-        onBackCompleted = { confirmLeave = leaveWarning },
+        isBackEnabled = leaveWarning != null || (cardShown && slip != null),
+        onBackCompleted = { requestBack() },
     )
     confirmLeave?.let { warning ->
         LeaveDrawDialog(
@@ -128,102 +150,134 @@ fun SiamSiScreen(viewModel: SiamSiViewModel, onBack: () -> Unit, onOpenPaywall: 
             },
         )
     }
-
-    var sharing by remember { mutableStateOf(false) }
-    val set = viewModel.set
-    val slip = stage as? SiamSiStage.Slip
-    if (sharing && set != null && slip != null) {
-        SiamSiShareSheet(siamsiShareContent(set, slip.stick, LocalStrings.current.share, LocalStrings.current.common), log = viewModel::logEvent, onDismiss = { sharing = false })
+    if (confirmClose) {
+        CloseCardPageDialog(
+            saved = true,
+            onStay = { confirmClose = false },
+            onClose = {
+                confirmClose = false
+                onBack()
+            },
+        )
     }
 
-    PaperBackground(showMountains = stage !is SiamSiStage.Slip) {
-        Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            val puaNumber = when (val s = stage) {
-                is SiamSiStage.Tossing -> s.number
-                is SiamSiStage.Pua -> s.progress.rounds.last().stick
-                is SiamSiStage.Confirmed -> s.stick.number
-                else -> null
+    val warm = warmColors()
+    // The draw stands on the warm field like the I Ching toss; the slip reads on the sheet.
+    // The slip opens on its card; "Read the full slip" pushes the slip over it, and back pops it off.
+    CardPageHost(
+        cardOpen = onCardPage,
+        card = {
+            if (set != null && slip != null) {
+                SiamSiCardPage(
+                    content = siamsiShareContent(set, slip.stick, LocalStrings.current.share, LocalStrings.current.common),
+                    log = viewModel::logEvent,
+                    onClose = { requestBack() },
+                    onReadInFull = { cardOpen = false },
+                )
             }
-            TopBar(
-                title = when {
-                    slip != null -> strings.titleSlip
-                    puaNumber != null -> strings.titlePua
-                    else -> strings.titleSiamsi
-                },
-                onBack = requestBack,
-                trailing = {
-                    when {
-                        slip != null && set != null -> IconButton(onClick = { sharing = true }) {
-                            Icon(Icons.Outlined.IosShare, contentDescription = strings.shareSlipDescription, tint = ZenColors.InkSoft)
+        },
+        page = {
+            Box(Modifier.fillMaxSize().background(if (slip != null) warm.sheet else warm.field)) {
+                Column(Modifier.fillMaxSize().statusBarsPadding()) {
+                    val puaNumber = when (val s = stage) {
+                        is SiamSiStage.Tossing -> s.number
+                        is SiamSiStage.Pua -> s.progress.rounds.last().stick
+                        is SiamSiStage.Confirmed -> s.stick.number
+                        else -> null
+                    }
+                    TopBar(
+                        title = when {
+                            slip != null -> strings.titleSlip
+                            puaNumber != null -> strings.titlePua
+                            else -> strings.titleSiamsi
+                        },
+                        onBack = requestBack,
+                        trailing = {
+                            when {
+                                puaNumber != null -> Text(
+                                    strings.stickLabel(puaNumber),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = ZenColors.InkSoft,
+                                )
+                            }
+                        },
+                    )
+                    when (val s = stage) {
+                        SiamSiStage.Loading, SiamSiStage.Unpaid -> Unit
+                        is SiamSiStage.Safety -> SafetyStage(s.message, onDone = onBack)
+                        SiamSiStage.Shaking -> ShakeStage(viewModel, soundEnabled)
+                        is SiamSiStage.Fallen -> DrawStep(progress = 0.75f, button = strings.confirmByPua, onButton = viewModel::onStartPua) {
+                            Spacer(Modifier.weight(1f))
+                            FallenStage(s.number)
+                            Spacer(Modifier.weight(1f))
                         }
-                        puaNumber != null -> Text(
-                            strings.stickLabel(puaNumber),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = ZenColors.InkSoft,
-                            modifier = Modifier.padding(end = ZenSpacing.screen),
+                        is SiamSiStage.Tossing -> PuaStep(
+                            results = s.results,
+                            shown = null,
+                            autoConfirmed = false,
+                            button = strings.tossPua,
+                            onButton = viewModel::onTossPua,
+                            onToss = viewModel::onTossPua,
                         )
-                    }
-                },
-            )
-            when (val s = stage) {
-                SiamSiStage.Loading, SiamSiStage.Unpaid -> Unit
-                is SiamSiStage.Safety -> SafetyStage(s.message, onDone = onBack)
-                SiamSiStage.Shaking -> ShakeStage(viewModel, soundEnabled)
-                is SiamSiStage.Fallen -> DrawStep(progress = 0.75f, button = strings.confirmByPua, onButton = viewModel::onStartPua) {
-                    Spacer(Modifier.weight(1f))
-                    FallenStage(s.number)
-                    Spacer(Modifier.weight(1f))
-                }
-                is SiamSiStage.Tossing -> PuaStep(
-                    results = s.results,
-                    shown = null,
-                    autoConfirmed = false,
-                    button = strings.tossPua,
-                    onButton = viewModel::onTossPua,
-                    onToss = viewModel::onTossPua,
-                )
-                is SiamSiStage.Pua -> PuaStep(
-                    results = s.progress.rounds.mapNotNull { it.result },
-                    shown = s.progress.rounds.last().result,
-                    autoConfirmed = false,
-                    button = strings.shakeAgain,
-                    onButton = viewModel::onReshake,
-                    onToss = null,
-                )
-                is SiamSiStage.Confirmed -> PuaStep(
-                    results = s.progress.rounds.mapNotNull { it.result },
-                    shown = s.progress.rounds.last().result,
-                    autoConfirmed = s.autoConfirmed,
-                    button = strings.openSlip,
-                    onButton = viewModel::onOpenSlip,
-                    onToss = null,
-                )
-                is SiamSiStage.Slip -> if (set != null) {
-                    Column(
-                        Modifier
-                            .weight(1f)
-                            .verticalScroll(rememberScrollState())
-                            .navigationBarsPadding()
-                            .padding(horizontal = ZenSpacing.screen, vertical = ZenSpacing.sm),
-                    ) {
-                        SiamSiSlipContent(
-                            set = set,
-                            stick = s.stick,
-                            question = viewModel.question,
-                            category = viewModel.category,
-                            interpret = interpret,
-                            status = status,
-                            onInterpret = viewModel::onInterpret,
-                            onSendFollowUp = viewModel::onSendFollowUp,
-                            onOpenPaywall = onOpenPaywall,
-                            onReport = viewModel::onReport,
-                            onShare = { sharing = true },
+                        is SiamSiStage.Pua -> PuaStep(
+                            results = s.progress.rounds.mapNotNull { it.result },
+                            shown = s.progress.rounds.last().result,
+                            autoConfirmed = false,
+                            button = strings.shakeAgain,
+                            onButton = viewModel::onReshake,
+                            onToss = null,
                         )
+                        is SiamSiStage.Confirmed -> PuaStep(
+                            results = s.progress.rounds.mapNotNull { it.result },
+                            shown = s.progress.rounds.last().result,
+                            autoConfirmed = s.autoConfirmed,
+                            button = when {
+                                s.opening -> LocalStrings.current.common.openingAd
+                                viewModel.slipNeedsAd -> strings.openSlipWithAd
+                                else -> strings.openSlip
+                            },
+                            onButton = viewModel::onOpenSlip,
+                            onToss = null,
+                            notice = s.notice,
+                        )
+                        is SiamSiStage.Slip -> if (set != null) {
+                            Column(
+                                Modifier
+                                    .weight(1f)
+                                    .verticalScroll(rememberScrollState())
+                                    .navigationBarsPadding()
+                                    .padding(horizontal = ZenSpacing.screen, vertical = ZenSpacing.sm),
+                            ) {
+                                SiamSiSlipContent(
+                                    set = set,
+                                    stick = s.stick,
+                                    question = viewModel.question,
+                                    category = viewModel.category,
+                                    interpret = interpret,
+                                    status = status,
+                                    onInterpret = viewModel::onInterpret,
+                                    onSendFollowUp = viewModel::onSendFollowUp,
+                                    onOpenPaywall = onOpenPaywall,
+                                    onReport = viewModel::onReport,
+                                )
+                                // The slip's card, to share or save, whether or not the hermit has interpreted it.
+                                Spacer(Modifier.height(ZenSpacing.lg))
+                                ZenPrimaryButton(strings.shareSlip, onClick = { cardOpen = true }, modifier = Modifier.fillMaxWidth())
+                                // The end of the ritual, as on the I Ching reading.
+                                Spacer(Modifier.height(ZenSpacing.md))
+                                ZenSecondaryButton(
+                                    LocalStrings.current.divination.backToCalm,
+                                    onClick = onHome,
+                                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                                )
+                                Spacer(Modifier.height(ZenSpacing.md))
+                            }
+                        }
                     }
                 }
             }
-        }
-    }
+        },
+    )
 }
 
 @Composable
@@ -234,25 +288,20 @@ private fun LeaveDrawDialog(warning: SiamSiLeaveWarning, onStay: () -> Unit, onL
         SiamSiLeaveWarning.INTERPRETING -> strings.leaveInterpretTitle to strings.leaveInterpretBody
         SiamSiLeaveWarning.INTERPRETING_RESUMABLE -> strings.leaveInterpretTitle to strings.leaveResumableBody
     }
-    AlertDialog(
+    ZenDialog(
+        title = title,
+        body = body,
+        confirmLabel = strings.stay,
+        onConfirm = onStay,
+        dismissLabel = strings.leave,
+        onDismiss = onLeave,
         onDismissRequest = onStay,
-        title = { Text(title, style = MaterialTheme.typography.titleMedium) },
-        text = { Text(body, style = MaterialTheme.typography.bodyMedium) },
-        confirmButton = { TextButton(onClick = onStay) { Text(strings.stay, color = ZenColors.BambooDeep) } },
-        dismissButton = { TextButton(onClick = onLeave) { Text(strings.leave, color = ZenColors.InkSoft) } },
     )
 }
 
 @Composable
 private fun TopBar(title: String, onBack: () -> Unit, trailing: @Composable () -> Unit) {
-    val back = LocalStrings.current.common.back
-    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = back, tint = ZenColors.InkBlack)
-        }
-        Text(title, style = MaterialTheme.typography.titleMedium, color = ZenColors.InkBlack, modifier = Modifier.weight(1f))
-        trailing()
-    }
+    WarmTopBar(title, onBack = onBack, modifier = Modifier.padding(horizontal = ZenSpacing.screen).padding(bottom = 8.dp)) { trailing() }
 }
 
 /** The thin ink line under the bar: how far through the ritual the seeker is. */
@@ -277,6 +326,7 @@ private fun DrawStep(
     button: String?,
     onButton: () -> Unit,
     bottom: (@Composable () -> Unit)? = null,
+    notice: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(Modifier.fillMaxSize().navigationBarsPadding()) {
@@ -287,6 +337,15 @@ private fun DrawStep(
             horizontalAlignment = Alignment.CenterHorizontally,
             content = content,
         )
+        notice?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.bodySmall,
+                color = ZenColors.CinnabarRed,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = ZenSpacing.screen).padding(top = ZenSpacing.sm),
+            )
+        }
         Box(Modifier.padding(horizontal = ZenSpacing.screen, vertical = ZenSpacing.lg)) {
             when {
                 bottom != null -> bottom()
@@ -300,12 +359,18 @@ private fun DrawStep(
 private fun QuestionLine(question: String) {
     Text(
         if (question.isBlank()) LocalStrings.current.siamsi.prayInHeart else "“$question”",
-        style = MaterialTheme.typography.bodyMedium.copy(fontStyle = FontStyle.Italic),
+        style = MaterialTheme.typography.bodyMedium,
         color = ZenColors.InkSoft,
         textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth().padding(top = ZenSpacing.lg, start = ZenSpacing.sm, end = ZenSpacing.sm),
     )
 }
+
+/** A press shorter than this is a tap. */
+private const val TAP_MILLIS = 350L
+
+/** How long a tap shakes for: past the 1.5 s of shaking a draw needs. */
+private const val TAP_SHAKE_MILLIS = 1_800L
 
 @Composable
 private fun ShakeStage(viewModel: SiamSiViewModel, soundEnabled: Boolean) {
@@ -330,8 +395,16 @@ private fun ShakeStage(viewModel: SiamSiViewModel, soundEnabled: Boolean) {
         detector.start { g -> sample(g) }
         onDispose { detector.stop() }
     }
-    LaunchedEffect(held) {
-        while (held) {
+    // A quick tap shakes on its own long enough to draw; holding shakes for as long as it is held.
+    var pressedAt by remember { mutableLongStateOf(0L) }
+    var tapShakeUntil by remember { mutableLongStateOf(0L) }
+    val onHold: (Boolean) -> Unit = { down ->
+        val at = clock()
+        if (down) pressedAt = at else if (at - pressedAt < TAP_MILLIS) tapShakeUntil = at + TAP_SHAKE_MILLIS
+        held = down
+    }
+    LaunchedEffect(held, tapShakeUntil) {
+        while (held || clock() < tapShakeUntil) {
             sample(2f)
             delay(100)
         }
@@ -351,17 +424,17 @@ private fun ShakeStage(viewModel: SiamSiViewModel, soundEnabled: Boolean) {
             delay(RATTLE_EVERY_MILLIS)
         }
     }
-    DrawStep(progress = 0.5f, button = null, onButton = {}, bottom = { HoldButton(strings.holdToShake) { held = it } }) {
+    DrawStep(progress = 0.5f, button = null, onButton = {}, bottom = { HoldButton(strings.holdToShake, onHold) }) {
         QuestionLine(viewModel.question)
         Spacer(Modifier.weight(1f))
-        SiamSiCylinder(shaking = shaking, onHoldChange = { held = it })
+        SiamSiCylinder(shaking = shaking, onHoldChange = onHold)
         Spacer(Modifier.height(ZenSpacing.md))
         Text(strings.shakeHint, style = MaterialTheme.typography.bodySmall, color = ZenColors.InkSoft)
         Spacer(Modifier.weight(1f))
     }
 }
 
-/** The main button's look, but it shakes while held instead of acting on a tap. */
+/** The main button's look; it reports press and release, so a tap and a hold can both shake. */
 @Composable
 private fun HoldButton(text: String, onHoldChange: (Boolean) -> Unit) {
     Row(
@@ -400,12 +473,13 @@ private fun PuaStep(
     button: String,
     onButton: () -> Unit,
     onToss: (() -> Unit)?,
+    notice: String? = null,
 ) {
     val strings = LocalStrings.current.siamsi
-    DrawStep(progress = 0.9f, button = button, onButton = onButton) {
+    DrawStep(progress = 0.9f, button = button, onButton = onButton, notice = notice) {
         Text(
             strings.tossPrompt,
-            style = MaterialTheme.typography.bodyMedium.copy(fontStyle = FontStyle.Italic),
+            style = MaterialTheme.typography.bodyMedium,
             color = ZenColors.InkSoft,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = ZenSpacing.lg),
@@ -422,7 +496,7 @@ private fun PuaStep(
         Text(
             strings.puaRules,
             style = MaterialTheme.typography.labelSmall,
-            color = ZenColors.InkFaint,
+            color = ZenColors.InkSoft,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.weight(1f))

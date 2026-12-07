@@ -3,7 +3,6 @@ package com.iching.ai.feature.siamsi
 import com.iching.ai.ui.strings.thaiLanguageHolder
 import com.iching.ai.domain.model.AccountStatus
 import com.iching.ai.domain.model.AppSettings
-import com.iching.ai.domain.model.QuestionCategory
 import com.iching.ai.domain.model.SiamSiStatus
 import com.iching.ai.domain.repository.SettingsRepository
 import com.iching.ai.domain.repository.SiamSiRepository
@@ -35,6 +34,9 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 private class HomeSettings(initial: AppSettings) : SettingsRepository {
     val flow = MutableStateFlow(initial)
@@ -86,16 +88,15 @@ class SiamSiHomeViewModelTest {
         status: AccountStatus = statusWith(enabled = true),
         stored: AppSettings = AppSettings(),
         online: Boolean = true,
-        ad: String = "rewarded",
         repository: SiamSiRepository = Sets,
     ): SiamSiHomeViewModel {
         settings = HomeSettings(stored)
         val statusFlow = MutableStateFlow(status)
         val onlineFlow = MutableStateFlow(online)
         val log = { name: String, params: Map<String, String> -> events += name to params }
-        val gate = SiamSiDrawGate(settings, AnswerAds(ad), statusFlow, onlineFlow, log, { today }, thaiLanguageHolder())
+        val gate = SiamSiDrawGate(settings, AnswerAds("rewarded"), statusFlow, log, { today })
         val vm = SiamSiHomeViewModel(ObserveSettingsUseCase(settings), UpdateSettingsUseCase(settings), repository, gate, statusFlow, onlineFlow, log, thaiLanguageHolder())
-        listOf(vm.mode, vm.siamsiSets, vm.selectedSet, vm.drawGate, vm.enabled).forEach { it.launchIn(scope) }
+        listOf(vm.siamsiSets, vm.selectedSet, vm.enabled, vm.prayer, vm.limitReached).forEach { it.launchIn(scope) }
         vm.navigation.onEach { navigation += it }.launchIn(scope)
         scheduler.advanceUntilIdle()
         return vm
@@ -120,7 +121,7 @@ class SiamSiHomeViewModelTest {
             }),
             flowOf(true), scope,
         )
-        val gate = SiamSiDrawGate(settings, AnswerAds("rewarded"), statusFlow, onlineFlow, log, { today }, holder)
+        val gate = SiamSiDrawGate(settings, AnswerAds("rewarded"), statusFlow, log, { today })
         val vm = SiamSiHomeViewModel(ObserveSettingsUseCase(settings), UpdateSettingsUseCase(settings), byLanguage, gate, statusFlow, onlineFlow, log, holder)
         vm.siamsiSets.launchIn(scope)
         scheduler.advanceUntilIdle()
@@ -131,64 +132,177 @@ class SiamSiHomeViewModelTest {
     }
 
     @Test
-    fun disabledForcesIChingWithoutForgettingTheChoice() {
+    fun disabledHidesSiamSiWithoutForgettingTheChoice() {
         val vm = viewModel(status = statusWith(enabled = false), stored = AppSettings(divinationMode = DivinationMode.SIAMSI))
         assertEquals(false, vm.enabled.value)
-        assertEquals(DivinationMode.ICHING, vm.mode.value)
         assertEquals(DivinationMode.SIAMSI, settings.flow.value.divinationMode)
     }
 
     @Test
     fun enabledWithNoSetsStaysHidden() {
-        val vm = viewModel(status = statusWith(enabled = true, sets = emptyList()), stored = AppSettings(divinationMode = DivinationMode.SIAMSI))
+        val vm = viewModel(status = statusWith(enabled = true, sets = emptyList()))
         assertEquals(false, vm.enabled.value)
-        assertEquals(DivinationMode.ICHING, vm.mode.value)
     }
 
     @Test
-    fun remembersTheModeAcrossLaunches() {
-        val vm = viewModel(stored = AppSettings(divinationMode = DivinationMode.SIAMSI))
-        assertEquals(DivinationMode.SIAMSI, vm.mode.value)
-        vm.onModeSelected(DivinationMode.ICHING)
+    fun choosingSiamSiFromHomeIsRemembered() {
+        val vm = viewModel()
+        vm.onChosenFromHome()
         scheduler.advanceUntilIdle()
-        assertEquals(DivinationMode.ICHING, settings.flow.value.divinationMode)
-        assertEquals("siamsi_mode_selected", events.last().first)
+        assertEquals(DivinationMode.SIAMSI, settings.flow.value.divinationMode)
+        assertEquals("siamsi_mode_selected" to mapOf("mode" to DivinationMode.SIAMSI.wire), events.last())
     }
 
     @Test
-    fun aRemovedSetFallsBackToTheFirst() {
-        val vm = viewModel(stored = AppSettings(siamsiSetId = "thai28"))
-        assertEquals("guanyin100", vm.selectedSet.value?.id)
-        vm.onSetSelected("jiazi60")
+    fun thePageStartsOnTheSetDrawnLastTime() {
+        val vm = viewModel(stored = AppSettings(siamsiSetId = "jiazi60"))
+        vm.onPageOpened()
         scheduler.advanceUntilIdle()
         assertEquals("jiazi60", vm.selectedSet.value?.id)
-        assertEquals("jiazi60", settings.flow.value.siamsiSetId)
-        assertEquals("siamsi_set_selected" to mapOf("set" to "jiazi60"), events.last())
+        assertEquals("jiazi60", vm.lastSetId.value)
+        vm.onSetSelected("guanyin100")
+        scheduler.advanceUntilIdle()
+        assertEquals("guanyin100", vm.selectedSet.value?.id)
+        assertEquals("siamsi_set_selected" to mapOf("set" to "guanyin100"), events.last())
     }
 
     @Test
-    fun startAfterTheAdOpensTheShake() {
+    fun noSetIsPickedBeforeAFirstDraw() {
         val vm = viewModel()
-        vm.onSiamSiStart("งานใหม่", QuestionCategory.entries.first())
+        vm.onPageOpened()
         scheduler.advanceUntilIdle()
-        assertEquals(listOf<SiamSiNav>(SiamSiNav.Draw(SiamSiRoute("guanyin100", "งานใหม่", QuestionCategory.entries.first().wire))), navigation)
+        assertNull(vm.selectedSet.value)
     }
 
     @Test
-    fun startWithNothingLeftOpensThePaywall() {
-        val vm = viewModel(stored = AppSettings(siamsiUsage = SiamSiUsage(today, used = 1)))
-        vm.onSiamSiStart("", null)
+    fun aSetHandedInWinsOverTheRememberedOne() {
+        val vm = viewModel(stored = AppSettings(siamsiSetId = "jiazi60"))
+        vm.onPageOpened()
+        vm.onSetSelected("guanyin100")
         scheduler.advanceUntilIdle()
-        assertEquals(listOf<SiamSiNav>(SiamSiNav.Paywall), navigation)
+        assertEquals("guanyin100", vm.selectedSet.value?.id)
     }
 
     @Test
-    fun aDismissedAdStaysAndSaysWhy() {
-        val vm = viewModel(ad = "dismissed")
-        vm.onSiamSiStart("", null)
+    fun startWithoutASetDoesNothing() {
+        val vm = viewModel()
+        vm.onStart()
         scheduler.advanceUntilIdle()
+        assertNull(vm.prayer.value)
+        assertEquals(0, settings.flow.value.siamsiUsage.used)
+    }
+
+    @Test
+    fun startCountsTheDrawAndAsksForThePrayer() {
+        val vm = viewModel()
+        vm.onSetSelected("guanyin100")
+        scheduler.advanceUntilIdle()
+        vm.onStart()
+        scheduler.advanceUntilIdle()
+        assertEquals(SiamSiRoute("guanyin100", question = ""), vm.prayer.value)
+        assertEquals(SiamSiUsage(today, used = 1, pendingDraw = true), settings.flow.value.siamsiUsage)
+        assertEquals("prayer_shown", events.last().first)
         assertEquals(emptyList(), navigation)
-        assertEquals("ต้องดูโฆษณาจนจบจึงจะเสี่ยงได้", vm.drawGate.value.line)
+    }
+
+    @Test
+    fun prayingOpensTheDraw() {
+        val vm = viewModel()
+        vm.onSetSelected("guanyin100")
+        scheduler.advanceUntilIdle()
+        vm.onStart()
+        scheduler.advanceUntilIdle()
+        vm.onPrayed()
+        scheduler.advanceUntilIdle()
+        assertNull(vm.prayer.value)
+        assertEquals(listOf<SiamSiNav>(SiamSiNav.Draw(SiamSiRoute("guanyin100", question = ""))), navigation)
+        assertEquals("prayer_done", events.last().first)
+    }
+
+    @Test
+    fun aDrawIsRememberedAndTakesTheNewBadgeAway() {
+        val fresh = object : SiamSiRepository {
+            override suspend fun available(refs: List<SiamSiSetRef>) = refs.map { sampleSet(it.id).copy(addedOn = today - 3) }
+            override suspend fun set(id: String) = sampleSet(id).copy(addedOn = today - 3)
+        }
+        val vm = viewModel(repository = fresh)
+        listOf(vm.newSetIds, vm.lastSetId).forEach { it.launchIn(scope) }
+        scheduler.advanceUntilIdle()
+        assertEquals(setOf("guanyin100", "jiazi60"), vm.newSetIds.value)
+        vm.onSetSelected("jiazi60")
+        scheduler.advanceUntilIdle()
+        vm.onStart()
+        scheduler.advanceUntilIdle()
+        vm.onPrayed()
+        scheduler.advanceUntilIdle()
+        assertEquals("jiazi60", settings.flow.value.siamsiSetId)
+        assertEquals(listOf("jiazi60"), settings.flow.value.siamsiDrawnSetIds)
+        assertEquals(setOf("guanyin100"), vm.newSetIds.value)
+        assertEquals("jiazi60", vm.lastSetId.value)
+    }
+
+    @Test
+    fun startWithNothingLeftSaysSoInsteadOfPraying() {
+        val vm = viewModel(stored = AppSettings(siamsiUsage = SiamSiUsage(today, used = 1)))
+        vm.onSetSelected("guanyin100")
+        scheduler.advanceUntilIdle()
+        vm.onStart()
+        scheduler.advanceUntilIdle()
+        assertTrue(vm.limitReached.value)
+        assertNull(vm.prayer.value)
+        vm.onLimitDismissed()
+        scheduler.advanceUntilIdle()
+        assertFalse(vm.limitReached.value)
+    }
+
+    @Test
+    fun notReadyKeepsTheDrawForNextTime() {
+        val vm = viewModel()
+        vm.onSetSelected("guanyin100")
+        scheduler.advanceUntilIdle()
+        vm.onStart()
+        scheduler.advanceUntilIdle()
+        vm.onPrayerDismissed()
+        scheduler.advanceUntilIdle()
+        assertNull(vm.prayer.value)
+        assertEquals("prayer_dismissed", events.last().first)
+        vm.onStart()
+        scheduler.advanceUntilIdle()
+        assertEquals(SiamSiRoute("guanyin100", question = ""), vm.prayer.value)
+        assertEquals(1, settings.flow.value.siamsiUsage.used)
+    }
+
+    @Test
+    fun aNewDayGivesTheDrawBack() {
+        val vm = viewModel(stored = AppSettings(siamsiUsage = SiamSiUsage(today, used = 1)))
+        vm.onSetSelected("guanyin100")
+        scheduler.advanceUntilIdle()
+        vm.onStart()
+        scheduler.advanceUntilIdle()
+        assertTrue(vm.limitReached.value)
+        today += 1
+        vm.onLimitDismissed()
+        vm.onStart()
+        scheduler.advanceUntilIdle()
+        assertEquals(SiamSiRoute("guanyin100", question = ""), vm.prayer.value)
+    }
+
+    @Test
+    fun aSecondTapBeforeThePageComesBackIsIgnored() {
+        val vm = viewModel()
+        vm.onSetSelected("guanyin100")
+        scheduler.advanceUntilIdle()
+        vm.onStart()
+        scheduler.advanceUntilIdle()
+        vm.onPrayed()
+        scheduler.advanceUntilIdle()
+        vm.onStart()
+        scheduler.advanceUntilIdle()
+        assertNull(vm.prayer.value)
+        vm.onResumed()
+        vm.onStart()
+        scheduler.advanceUntilIdle()
+        assertEquals(SiamSiRoute("guanyin100", question = ""), vm.prayer.value)
     }
 
     @Test
@@ -199,8 +313,14 @@ class SiamSiHomeViewModelTest {
             stored = AppSettings(divinationMode = DivinationMode.SIAMSI, siamsiLastEnabled = true),
         )
         assertEquals(true, vm.enabled.value)
-        assertEquals(DivinationMode.SIAMSI, vm.mode.value)
         assertEquals(listOf("guanyin100", "jiazi60"), vm.siamsiSets.value.map { it.id })
+    }
+
+    @Test
+    fun onlineBeforeTheServerAnswersKeepsSiamSiIfItWasOnBefore() {
+        val vm = viewModel(status = AccountStatus.UNKNOWN_FREE, online = true, stored = AppSettings(siamsiLastEnabled = true))
+        assertEquals(true, vm.enabled.value)
+        assertEquals(true, settings.flow.value.siamsiLastEnabled)
     }
 
     @Test
@@ -209,40 +329,6 @@ class SiamSiHomeViewModelTest {
         assertEquals(true, settings.flow.value.siamsiLastEnabled)
         viewModel(status = statusWith(enabled = false), stored = AppSettings(siamsiLastEnabled = true))
         assertEquals(false, settings.flow.value.siamsiLastEnabled)
-    }
-
-    @Test
-    fun aCrisisQuestionGoesStraightToTheHotlinesWithoutAnAdOrADraw() {
-        val vm = viewModel()
-        vm.onSiamSiStart("อยากตาย", null)
-        scheduler.advanceUntilIdle()
-        assertEquals(listOf<SiamSiNav>(SiamSiNav.Draw(SiamSiRoute("guanyin100", "อยากตาย", null))), navigation)
-        assertEquals(0, settings.flow.value.siamsiUsage.used)
-        assertEquals(emptyList(), events.filter { it.first == "siamsi_ad_start" })
-    }
-
-    @Test
-    fun aNewDayRefreshesTheQuotaWhenHomeResumes() {
-        val vm = viewModel(stored = AppSettings(siamsiUsage = SiamSiUsage(today, used = 1)))
-        assertEquals(DrawButton.PAYWALL, vm.drawGate.value.button)
-        today += 1
-        vm.onResumed()
-        scheduler.advanceUntilIdle()
-        assertEquals(DrawButton.WATCH_AD, vm.drawGate.value.button)
-    }
-
-    @Test
-    fun aSecondTapBeforeHomeComesBackIsIgnored() {
-        val vm = viewModel(stored = AppSettings(siamsiUsage = SiamSiUsage(today, used = 1, pendingDraw = true)))
-        vm.onSiamSiStart("", null)
-        scheduler.advanceUntilIdle()
-        vm.onSiamSiStart("", null)
-        scheduler.advanceUntilIdle()
-        assertEquals(1, navigation.size)
-        vm.onResumed()
-        vm.onSiamSiStart("", null)
-        scheduler.advanceUntilIdle()
-        assertEquals(2, navigation.size)
     }
 
     @Test

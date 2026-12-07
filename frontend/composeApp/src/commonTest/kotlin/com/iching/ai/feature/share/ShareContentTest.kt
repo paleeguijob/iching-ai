@@ -18,6 +18,20 @@ class ShareContentTest {
     )
 
     @Test
+    fun aCardOpenedAgainKeepsItsGround() {
+        val first = dailyShareContent(hexagram)
+        val again = dailyShareContent(hexagram)
+        assertEquals(ShareBackground.forCard(first.groundKey), ShareBackground.forCard(again.groundKey))
+    }
+
+    @Test
+    fun cardsSpreadOverTheEverydayGrounds() {
+        val grounds = (1..64).map { ShareBackground.forCard(readingShareContent(hexagram.copy(id = it), "คำทำนาย $it").groundKey) }
+        assertFalse(ShareBackground.NEW_YEAR in grounds)
+        assertTrue(grounds.toSet().size >= 8, "64 cards landed on only ${grounds.toSet().size} grounds")
+    }
+
+    @Test
     fun dailyCardUsesTheDailyMessage() {
         val card = dailyShareContent(hexagram)
         assertEquals(hexagram.dailyMessage, card.body)

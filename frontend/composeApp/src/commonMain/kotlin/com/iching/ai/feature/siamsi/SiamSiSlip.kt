@@ -1,5 +1,6 @@
 package com.iching.ai.feature.siamsi
 
+import com.iching.ai.ui.components.SageAvatar
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -38,7 +39,6 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
@@ -100,7 +100,7 @@ fun SiamSiSlipContent(
         if (showQuestion && question.isNotBlank()) {
             Text(
                 "“$question”",
-                style = MaterialTheme.typography.bodyMedium.copy(fontStyle = FontStyle.Italic),
+                style = MaterialTheme.typography.bodyMedium,
                 color = ZenColors.InkSoft,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
@@ -302,7 +302,7 @@ private fun AskHermitRow(status: AccountStatus, onInterpret: () -> Unit) {
                     AiTag()
                 }
                 Text(
-                    if (status.readingsLeft > 0) strings.costLeft(status.readingsLeft) else strings.costOne,
+                    strings.costOne,
                     style = MaterialTheme.typography.labelSmall,
                     color = ZenColors.InkFaint,
                 )
@@ -337,6 +337,8 @@ private fun InterpretationCard(ui: InterpretUi, animate: Boolean, onReport: ((St
     }
     ZenCard(accentTop = true) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            SageAvatar()
+            Spacer(Modifier.width(10.dp))
             SectionLabel(strings.hermitInterpretation, color = ZenColors.CinnabarRed, modifier = Modifier.weight(1f))
             AiTag()
         }
@@ -373,7 +375,8 @@ private fun TopicsCard(stick: SiamSiStick, category: QuestionCategory?) {
                         Box(Modifier.size(5.dp).clip(CircleShape).background(ZenColors.CinnabarRed))
                         Spacer(Modifier.width(6.dp))
                     }
-                    Text(LocalStrings.current.common.topic(topic), style = MaterialTheme.typography.labelMedium, color = ZenColors.InkBlack)
+                    // Too long for the column: break after the slash ("คดีความ/" over "การติดต่อ"), never inside a word.
+                    Text(LocalStrings.current.common.topic(topic).replace("/", "/\n"), style = MaterialTheme.typography.labelMedium, color = ZenColors.InkBlack)
                 }
                 Text(text, style = MaterialTheme.typography.bodySmall, color = ZenColors.InkSoft, modifier = Modifier.weight(1f))
             }

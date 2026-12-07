@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.PathEffect
@@ -33,6 +34,9 @@ import com.iching.ai.ui.theme.ZenColors
  * Positions beyond [revealed] are drawn as faint placeholders while a cast is in progress; lines
  * ink in as they are revealed only with [animateReveal]. Without it the figure is one Canvas instead
  * of a tree per line, which is what keeps lists of them cheap to scroll.
+ * Lines are the 3D renders from [ArtPaths] (HEX_*) where they ship, else small bronze bars drawn here;
+ * changing lines use the brass renders in place of the cinnabar ring. Pass [color] for the flat ink look
+ * (the share card does), which never uses the renders.
  */
 @Composable
 fun HexagramFigure(
@@ -43,12 +47,15 @@ fun HexagramFigure(
     lineWidth: Dp = 96.dp,
     lineHeight: Dp = 12.dp,
     gap: Dp = 8.dp,
-    color: Color = ZenColors.InkBlack,
+    // The 3D renders by default, so every screen shares one world, lists included; pass an ink colour for
+    // the flat look (the share card's light grounds).
+    color: Color? = null,
     showChangeMarks: Boolean = true,
     animateReveal: Boolean = false,
 ) {
+    val pieces = if (color == null) rememberHexPieces() else null
     if (!animateReveal) {
-        StaticHexagram(pattern, lines, revealed, lineWidth, lineHeight, gap, color, showChangeMarks, modifier)
+        StaticHexagram(pattern, lines, revealed, lineWidth, lineHeight, gap, color, pieces, showChangeMarks, modifier)
         return
     }
     Column(
@@ -68,6 +75,7 @@ fun HexagramFigure(
                 width = lineWidth,
                 height = lineHeight,
                 color = color,
+                pieces = pieces,
             )
         }
     }
@@ -87,7 +95,8 @@ private fun StaticHexagram(
     lineWidth: Dp,
     lineHeight: Dp,
     gap: Dp,
-    color: Color,
+    color: Color?,
+    pieces: HexPieces?,
     showChangeMarks: Boolean,
     modifier: Modifier,
 ) {
@@ -100,9 +109,9 @@ private fun StaticHexagram(
             val isRevealed = position < revealed
             val y = (5 - position) * (h + gap.toPx())
             if (isRevealed) {
-                drawInkLine(isYangAt(position, pattern, lines), color, progress = 1f, left = markW, top = y, width = w, height = h)
-                val change = lines?.getOrNull(position)?.takeIf { it.isChanging && showChangeMarks }
-                if (change != null) drawChangeRing(left = markW, top = y, width = w, height = h)
+                val changing = lines?.getOrNull(position)?.isChanging == true && showChangeMarks
+                val marked = drawHexLine(isYangAt(position, pattern, lines), changing, color, pieces, progress = 1f, left = markW, top = y, width = w, height = h)
+                if (changing && !marked) drawChangeRing(left = markW, top = y, width = w, height = h)
             } else {
                 drawPlaceholder(alpha = 1f, left = markW, top = y, width = w, height = h)
             }
@@ -117,7 +126,8 @@ private fun HexagramLine(
     change: LineType?,
     width: Dp,
     height: Dp,
-    color: Color,
+    color: Color?,
+    pieces: HexPieces?,
 ) {
     val progress by animateFloatAsState(if (visible) 1f else 0f, tween(700), label = "line")
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -125,8 +135,8 @@ private fun HexagramLine(
         Box(Modifier.width(width).height(height)) {
             Canvas(Modifier.fillMaxWidth().height(height)) {
                 drawPlaceholder(alpha = 1f - progress)
-                drawInkLine(isYang = isYang, color = color, progress = progress)
-                if (change != null && visible) drawChangeRing(alpha = progress)
+                val marked = drawHexLine(isYang, change != null, color, pieces, progress)
+                if (change != null && visible && !marked) drawChangeRing(alpha = progress)
             }
         }
         Box(Modifier.width(height * 0.5f))
@@ -171,6 +181,81 @@ private fun DrawScope.drawPlaceholder(
     )
 }
 
+/**
+ * A hexagram line: flat ink in [color]; else the 3D render from [pieces], or a bronze bar drawn here when that
+ * render has not shipped. Returns true when a brass render already marks the line as [changing], so no ring is needed.
+ */
+private fun DrawScope.drawHexLine(
+    isYang: Boolean,
+    changing: Boolean,
+    color: Color?,
+    pieces: HexPieces?,
+    progress: Float,
+    left: Float = 0f,
+    top: Float = 0f,
+    width: Float = size.width,
+    height: Float = size.height,
+): Boolean {
+    if (color != null) {
+        drawInkLine(isYang, color, progress, left, top, width, height)
+        return false
+    }
+    val moving = if (changing) pieces?.piece(isYang, moving = true) else null
+    val image = moving ?: pieces?.piece(isYang, moving = false)
+    when {
+        image == null -> drawBronzeLine(isYang, progress, left, top, width, height)
+        isYang -> drawPiece(image, left, top, width, height, progress)
+        else -> {
+            val gap = width * 0.16f
+            val segment = (width - gap) / 2
+            drawPiece(image, left, top, segment, height, progress)
+            drawPiece(image, left + segment + gap, top, segment, height, progress)
+        }
+    }
+    return moving != null
+}
+
+/**
+ * A small 3D bronze bar, lit from above like the coins: a soft shadow under it, a light-to-dark body and a
+ * thin highlight along its top. Same geometry as [drawInkLine], so it grows from the centre the same way.
+ */
+private fun DrawScope.drawBronzeLine(
+    isYang: Boolean,
+    progress: Float,
+    left: Float,
+    top: Float,
+    width: Float,
+    height: Float,
+) {
+    if (progress <= 0f) return
+    val p = ZenColors.current
+    val radius = CornerRadius(height * 0.35f)
+    val body = Brush.verticalGradient(listOf(p.bronzeLight, p.bronze, p.bronzeDark), startY = top, endY = top + height)
+    // Squared, so the shadow does not show through the half-faded bar while it grows in.
+    val shadow = p.bronzeDark.copy(alpha = 0.28f * progress * progress)
+    val shine = Color.White.copy(alpha = 0.45f * progress)
+    val drop = height * 0.22f
+    fun bar(x: Float, w: Float) {
+        if (w <= 0f) return
+        drawRoundRect(shadow, Offset(x, top + drop), Size(w, height), radius)
+        drawRoundRect(body, Offset(x, top), Size(w, height), radius, alpha = progress)
+        val inset = height * 0.15f
+        if (w > inset * 2) {
+            drawRoundRect(shine, Offset(x + inset, top + height * 0.12f), Size(w - inset * 2, height * 0.18f), CornerRadius(height * 0.09f))
+        }
+    }
+    if (isYang) {
+        val w = width * progress
+        bar(left + (width - w) / 2, w)
+    } else {
+        val gap = width * 0.16f
+        val segment = (width - gap) / 2
+        val w = segment * progress
+        bar(left + segment - w, w)
+        bar(left + segment + gap, w)
+    }
+}
+
 /** Brush-like line that grows from the centre outwards as [progress] goes 0 → 1. */
 private fun DrawScope.drawInkLine(
     isYang: Boolean,
@@ -196,8 +281,9 @@ private fun DrawScope.drawInkLine(
     }
 }
 
-/** A single yin or yang line, for compact lists. */
+/** A single yin or yang line, for compact lists: the 3D piece, or flat ink in [color]. */
 @Composable
-fun LineGlyph(isYang: Boolean, modifier: Modifier = Modifier, color: Color = ZenColors.InkBlack) {
-    Canvas(modifier) { drawInkLine(isYang = isYang, color = color, progress = 1f) }
+fun LineGlyph(isYang: Boolean, modifier: Modifier = Modifier, color: Color? = null) {
+    val pieces = if (color == null) rememberHexPieces() else null
+    Canvas(modifier) { drawHexLine(isYang, changing = false, color = color, pieces = pieces, progress = 1f) }
 }

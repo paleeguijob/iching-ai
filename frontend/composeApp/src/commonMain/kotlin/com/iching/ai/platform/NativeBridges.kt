@@ -49,7 +49,8 @@ interface NativePurchases {
 
     /**
      * value = JSON array of
-     * {"packageId","productId","kind":"monthly|yearly|coins","title","price","period","trial","trialDays"} (trial is Thai text; trialDays is the same trial as a number, or null)
+     * {"packageId","productId","kind":"monthly|yearly|coins","title","price","period","trial","trialDays","priceMicros"} (trial is Thai text; trialDays is the same trial as a number, or null;
+     * priceMicros is the price as a number in millionths of its currency, for comparing plans)
      */
     fun offerings(callback: ResultCallback)
 

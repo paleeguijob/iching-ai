@@ -128,17 +128,19 @@ fun platformModule(bridges: NativeBridges): Module = module {
             settings = get(),
             ads = get<NativeBridges>().ads,
             status = session.status,
-            online = session.online,
             log = session::log,
             today = { bangkokEpochDay(Clock.System.now().toEpochMilliseconds()) },
-            languageHolder = get(),
         )
     }
 }
 
 val presentationModule = module {
     // Not viewModelOf: it would try to inject the clock parameter instead of using its default.
-    viewModel { HomeViewModel(get(), get(), get(), get(), get(), get()) }
+    viewModel {
+        val api = get<OracleApi>()
+        val getHexagram = get<GetHexagramUseCase>()
+        HomeViewModel(get(), get(), get(), get(), get(), get(), loadYearHexagram = { api.yearHexagram()?.let { getHexagram(it.primaryId) } })
+    }
     viewModel {
         val session = get<AppSession>()
         SiamSiHomeViewModel(get(), get(), get(), get(), session.status, session.online, session::log, get())
@@ -203,6 +205,7 @@ val presentationModule = module {
             session = get(),
             journal = get(),
             settings = get(),
+            gate = get(),
             random = secureRandom(),
             today = { bangkokEpochDay(Clock.System.now().toEpochMilliseconds()) },
             languageHolder = get(),

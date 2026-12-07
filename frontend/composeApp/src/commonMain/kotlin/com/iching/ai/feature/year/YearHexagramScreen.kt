@@ -1,5 +1,10 @@
 package com.iching.ai.feature.year
 
+import androidx.compose.foundation.layout.size
+import com.iching.ai.ui.components.Illustration
+import com.iching.ai.ui.components.ArtPaths
+import com.iching.ai.ui.components.warmColors
+import com.iching.ai.ui.components.WarmTopBar
 import com.iching.ai.ui.theme.ZenSpacing
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -36,7 +41,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -94,16 +98,15 @@ fun YearHexagramScreen(
         }
     }
 
-    PaperBackground(showMountains = ui !is YearUi.Result) {
+    val warm = warmColors()
+    // The ritual stands on the warm field like the reading's toss; the result reads on the sheet.
+    Box(Modifier.fillMaxSize().background(if (ui is YearUi.Result) warm.sheet else warm.field)) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = LocalStrings.current.common.back, tint = ZenColors.InkBlack)
-                }
-                if (ui is YearUi.Ritual) {
-                    Text(strings.ritualTitle, style = MaterialTheme.typography.headlineSmall, color = ZenColors.InkBlack)
-                }
-            }
+            WarmTopBar(
+                if (ui is YearUi.Ritual) strings.ritualTitle else "",
+                onBack = onBack,
+                modifier = Modifier.padding(horizontal = ZenSpacing.screen).padding(bottom = 8.dp),
+            )
             when (ui) {
                 YearUi.Loading -> Message(strings.loading)
                 is YearUi.Ritual -> RitualStage(ui, soundEnabled, sound::play, viewModel::onToss)
@@ -138,9 +141,13 @@ private fun Message(text: String, retry: (() -> Unit)? = null) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        if (retry != null) {
+            Illustration(ArtPaths.SAGE_PUZZLED, contentDescription = null, modifier = Modifier.size(160.dp)) {}
+            Spacer(Modifier.height(12.dp))
+        }
         Text(
             text,
-            style = MaterialTheme.typography.bodyMedium.copy(fontStyle = if (retry == null) FontStyle.Italic else FontStyle.Normal),
+            style = MaterialTheme.typography.bodyMedium,
             color = ZenColors.InkSoft,
             textAlign = TextAlign.Center,
         )

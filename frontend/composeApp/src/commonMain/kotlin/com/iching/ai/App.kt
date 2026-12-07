@@ -6,6 +6,9 @@ import com.iching.ai.ui.theme.LocalTabBarHeight
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.onSizeChanged
 import com.iching.ai.ui.theme.ZenSpacing
+import com.iching.ai.ui.components.InkTab
+import com.iching.ai.ui.components.InkTabBar
+import com.iching.ai.ui.components.TabGlyph
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.graphics.Color
@@ -14,8 +17,11 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.core.tween
+import com.iching.ai.ui.theme.ZenMotion
+import com.iching.ai.navigation.NavScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,9 +36,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.MenuBook
-import androidx.compose.material.icons.outlined.HistoryEdu
-import androidx.compose.material.icons.outlined.Spa
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -76,8 +79,14 @@ import com.iching.ai.feature.daily.DailyScreen
 import com.iching.ai.feature.divination.DivinationScreen
 import com.iching.ai.feature.home.AskYearScreen
 import com.iching.ai.feature.home.HomeScreen
+import com.iching.ai.feature.home.IChingScreen
+import com.iching.ai.feature.siamsi.SiamSiHomeViewModel
+import com.iching.ai.feature.siamsi.SiamSiPickScreen
+import com.iching.ai.navigation.IChingRoute
+import com.iching.ai.navigation.SiamSiPickRoute
 import com.iching.ai.feature.journal.JournalEntryScreen
 import com.iching.ai.feature.journal.JournalScreen
+import com.iching.ai.feature.journal.JournalAction
 import com.iching.ai.feature.library.HexagramDetailScreen
 import com.iching.ai.feature.library.LibraryScreen
 import com.iching.ai.feature.settings.SettingsScreen
@@ -103,6 +112,7 @@ import com.iching.ai.feature.year.YearHexagramScreen
 import com.iching.ai.feature.year.YearUi
 import com.iching.ai.feature.year.YearViewModel
 import com.iching.ai.navigation.cachedWhileTransitioning
+import com.iching.ai.ui.components.LocalPageMoving
 import com.iching.ai.navigation.platformNavTransitions
 import com.iching.ai.feature.onboarding.OnboardingScreen
 import com.iching.ai.feature.onboarding.LanguagePickScreen
@@ -124,12 +134,13 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import kotlin.reflect.KClass
 
-private data class TopLevelTab(val route: Any, val routeClass: KClass<*>, val label: (HomeStrings) -> String, val icon: ImageVector)
+private data class TopLevelTab(val route: Any, val routeClass: KClass<*>, val label: (HomeStrings) -> String, val glyph: TabGlyph)
 
 private val TABS = listOf(
-    TopLevelTab(HomeRoute, HomeRoute::class, { it.tabAsk }, Icons.Outlined.Spa),
-    TopLevelTab(LibraryRoute, LibraryRoute::class, { it.tabLibrary }, Icons.AutoMirrored.Outlined.MenuBook),
-    TopLevelTab(JournalRoute, JournalRoute::class, { it.tabJournal }, Icons.Outlined.HistoryEdu),
+    TopLevelTab(HomeRoute, HomeRoute::class, { it.tabAsk }, TabGlyph.HOME),
+    TopLevelTab(LibraryRoute, LibraryRoute::class, { it.tabLibrary }, TabGlyph.BOOK),
+    TopLevelTab(JournalRoute, JournalRoute::class, { it.tabJournal }, TabGlyph.NOTEBOOK),
+    TopLevelTab(SettingsRoute, SettingsRoute::class, { it.tabMore }, TabGlyph.MORE),
 )
 
 @Composable
@@ -149,6 +160,9 @@ fun App() {
         val ready = languageReady(current, englishEnabled, language)
         // Held back until the language reflects the settings: the first value is a Thai placeholder.
         LaunchedEffect(language, ready) { if (ready) session.setUserProperty("app_lang", language.wire) }
+        // Home tells the launch logo when it is whole; the first-launch pages need nothing more than the settings.
+        val firstLaunchPage = current != null && ready && (current.needsLanguagePick(englishEnabled) || !current.onboardingAccepted)
+        LaunchedEffect(firstLaunchPage) { if (firstLaunchPage) StartupGate.markReady() }
         when {
             current == null || !ready -> Box(Modifier.fillMaxSize().background(ZenColors.PaperCream))
             current.needsLanguagePick(englishEnabled) -> LanguagePickScreen(onPick = { lang ->
@@ -172,13 +186,26 @@ fun App() {
  * Pops [entry] only while it is the settled top screen. A second tap on a back button lands during
  * the exit transition, and popping again would remove the screen below, even Home, leaving it blank.
  */
+/** "Back to home" at the end of a reading: Home when it is under this page, else just back. */
+private fun NavController.homeFrom(entry: NavBackStackEntry) {
+    if (entry.lifecycle.currentState != Lifecycle.State.RESUMED) return
+    if (!popBackStack<HomeRoute>(inclusive = false)) popBackStack()
+}
+
 private fun NavController.popFrom(entry: NavBackStackEntry) {
     if (entry.lifecycle.currentState == Lifecycle.State.RESUMED) popBackStack()
 }
 
+/** The move is from one tab to another, not a page pushed over a tab or popped back to it. */
+private fun NavScope.betweenTabs(): Boolean =
+    TABS.any { initialState.destination.hasRoute(it.routeClass) } && TABS.any { targetState.destination.hasRoute(it.routeClass) }
+
 private inline fun <reified T : Any> NavGraphBuilder.screen(noinline content: @Composable (NavBackStackEntry) -> Unit) {
     composable<T> { entry ->
-        Box(Modifier.fillMaxSize().cachedWhileTransitioning(this)) { content(entry) }
+        val transition = this.transition
+        CompositionLocalProvider(LocalPageMoving provides { transition.isRunning }) {
+            Box(Modifier.fillMaxSize().cachedWhileTransitioning(this)) { content(entry) }
+        }
     }
 }
 
@@ -240,23 +267,49 @@ private fun MainNavigation() {
                 nav,
                 startDestination = HomeRoute,
                 modifier = Modifier.fillMaxSize(),
-                enterTransition = platformNavTransitions.enter,
-                exitTransition = platformNavTransitions.exit,
-                popEnterTransition = platformNavTransitions.popEnter,
-                popExitTransition = platformNavTransitions.popExit,
+                // Tabs sit side by side, so moving between them cross-fades; every other page is a push.
+                enterTransition = { if (betweenTabs()) fadeIn(ZenMotion.fadeIn()) else platformNavTransitions.enter(this) },
+                exitTransition = { if (betweenTabs()) fadeOut(ZenMotion.fadeOut()) else platformNavTransitions.exit(this) },
+                popEnterTransition = { if (betweenTabs()) fadeIn(ZenMotion.fadeIn()) else platformNavTransitions.popEnter(this) },
+                popExitTransition = { if (betweenTabs()) fadeOut(ZenMotion.fadeOut()) else platformNavTransitions.popExit(this) },
                 predictivePopEnterTransition = platformNavTransitions.predictivePopEnter,
                 predictivePopExitTransition = platformNavTransitions.predictivePopExit,
             ) {
                 screen<HomeRoute> {
                     HomeScreen(
                         viewModel = koinViewModel(),
-                        onCast = { question, category -> nav.navigate(DivinationRoute(question, category?.wire)) },
-                        onOpenDaily = { nav.navigate(DailyRoute) },
-                        onOpenSettings = { nav.navigate(SettingsRoute) },
-                        onOpenPaywall = { nav.navigate(PaywallRoute) },
                         siamsi = koinViewModel(),
-                        onSiamSiDraw = { nav.navigate(it) },
+                        onOpenIChing = { nav.navigate(IChingRoute()) { launchSingleTop = true } },
+                        onOpenSiamSi = { nav.navigate(SiamSiPickRoute()) { launchSingleTop = true } },
+                        onOpenDaily = { nav.navigate(DailyRoute) { launchSingleTop = true } },
+                        onOpenYear = { nav.navigate(YearRoute) { launchSingleTop = true } },
                         onOpenLink = ::openLink,
+                    )
+                }
+                // Both pages share Home's view models, which live as long as Home does: one poster popup, one
+                // pre-cast sheet that survives the paywall, and Siam Si's server state loaded once.
+                screen<IChingRoute> { entry ->
+                    val home = remember(entry) { nav.getBackStackEntry<HomeRoute>() }
+                    val route = entry.toRoute<IChingRoute>()
+                    IChingScreen(
+                        viewModel = koinViewModel(viewModelStoreOwner = home),
+                        initialQuestion = route.question,
+                        initialCategory = route.category,
+                        onBack = { nav.popFrom(entry) },
+                        onCast = { question, category -> nav.navigate(DivinationRoute(question, category?.wire)) },
+                        onOpenPaywall = { nav.navigate(PaywallRoute) },
+                    )
+                }
+                screen<SiamSiPickRoute> { entry ->
+                    val home = remember(entry) { nav.getBackStackEntry<HomeRoute>() }
+                    val siamsi: SiamSiHomeViewModel = koinViewModel(viewModelStoreOwner = home)
+                    LaunchedEffect(entry) { siamsi.onChosenFromHome() }
+                    SiamSiPickScreen(
+                        viewModel = siamsi,
+                        initialSetId = entry.toRoute<SiamSiPickRoute>().setId,
+                        onBack = { nav.popFrom(entry) },
+                        onDraw = { nav.navigate(it) },
+                        onOpenPaywall = { nav.navigate(PaywallRoute) },
                     )
                 }
                 screen<SiamSiRoute> { entry ->
@@ -265,6 +318,7 @@ private fun MainNavigation() {
                         viewModel = koinViewModel { parametersOf(route) },
                         onBack = { nav.popFrom(entry) },
                         onOpenPaywall = { nav.navigate(PaywallRoute) },
+                        onHome = { nav.homeFrom(entry) },
                     )
                 }
                 screen<DailyRoute> { entry ->
@@ -335,7 +389,7 @@ private fun MainNavigation() {
                         onBack = { nav.popFrom(entry) },
                         onOpenHexagram = { nav.navigate(HexagramRoute(it)) },
                         onOpenPaywall = { nav.navigate(PaywallRoute) },
-                        onDone = { nav.popFrom(entry) },
+                        onDone = { nav.homeFrom(entry) },
                     )
                 }
                 screen<LibraryRoute> {
@@ -352,6 +406,16 @@ private fun MainNavigation() {
                     JournalScreen(
                         viewModel = koinViewModel(),
                         onOpenEntry = { nav.navigate(JournalEntryRoute(it)) },
+                        onAction = { action ->
+                            when (action) {
+                                is JournalAction.AskAgain -> nav.navigate(action.route)
+                                is JournalAction.HearHermit -> nav.navigate(action.route)
+                                is JournalAction.DrawAgain -> nav.navigate(action.route)
+                                is JournalAction.Interpret -> nav.navigate(action.route)
+                            }
+                        },
+                        onStartIching = { nav.navigate(IChingRoute()) },
+                        onStartSiamsi = { nav.navigate(SiamSiPickRoute()) },
                         onStartCasting = { openTab(TABS.first()) },
                         onOpenPaywall = { nav.navigate(PaywallRoute) },
                     )
@@ -373,10 +437,10 @@ private fun MainNavigation() {
                         },
                     )
                 }
-                screen<SettingsRoute> { entry ->
+                screen<SettingsRoute> {
                     SettingsScreen(
                         viewModel = koinViewModel(),
-                        onBack = { nav.popFrom(entry) },
+                        onAccountDeleted = { openTab(TABS.first()) },
                         onOpenPaywall = { nav.navigate(PaywallRoute) },
                         onOpenYear = { nav.navigate(YearRoute) },
                         onOpenGuide = { nav.navigate(GuideRoute) },
@@ -395,10 +459,12 @@ private fun MainNavigation() {
             }
 
             }
+            // The tab bar belongs to the tab pages: it leaves with them when a page is pushed over them, drifting
+            // and fading as they do, and comes back with them.
             AnimatedVisibility(
                 visible = currentTab != null,
-                enter = fadeIn() + slideInVertically { it / 2 },
-                exit = fadeOut() + slideOutVertically { it / 2 },
+                enter = slideInHorizontally(ZenMotion.push()) { -it / ZenMotion.PARALLAX } + fadeIn(ZenMotion.push()),
+                exit = slideOutHorizontally(ZenMotion.push()) { -it / ZenMotion.PARALLAX } + fadeOut(tween(ZenMotion.FADE_OUT_MILLIS)),
                 modifier = Modifier.align(Alignment.BottomCenter),
             ) {
                 ZenTabBar(
@@ -411,41 +477,14 @@ private fun MainNavigation() {
     }
 }
 
-/** Flat full-width tab bar; the open tab is inked and marked with a small cinnabar dot. */
+/** The floating ink tab bar (see [InkTabBar]). */
 @Composable
 private fun ZenTabBar(selected: TopLevelTab?, onSelect: (TopLevelTab) -> Unit, modifier: Modifier = Modifier) {
-    val edge = ZenColors.current.outlineVariant
-    Row(
-        modifier
-            .fillMaxWidth()
-            .background(ZenColors.PaperMid.copy(alpha = 0.92f))
-            .drawBehind { drawLine(edge, Offset.Zero, Offset(size.width, 0f), strokeWidth = 1.dp.toPx()) }
-            .navigationBarsPadding()
-            .heightIn(min = ZenSpacing.tabBar)
-            .padding(vertical = 8.dp),
-        horizontalArrangement = Arrangement.SpaceAround,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        TABS.forEach { tab ->
-            val tabLabel = tab.label(LocalStrings.current.home)
-            val isSelected = tab == selected
-            val tint = if (isSelected) ZenColors.InkBlack else ZenColors.InkFaint
-            Column(
-                Modifier
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable { onSelect(tab) }
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Icon(tab.icon, contentDescription = tabLabel, tint = tint, modifier = Modifier.size(20.dp))
-                Text(tabLabel, style = MaterialTheme.typography.labelSmall, color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Box(
-                    Modifier
-                        .padding(top = 3.dp)
-                        .size(4.dp)
-                        .background(if (isSelected) ZenColors.CinnabarRed else Color.Transparent, RoundedCornerShape(1.dp)),
-                )
-            }
-        }
-    }
+    val home = LocalStrings.current.home
+    InkTabBar(
+        tabs = TABS.map { InkTab(it.glyph, it.label(home)) },
+        selectedIndex = TABS.indexOf(selected),
+        onSelect = { onSelect(TABS[it]) },
+        modifier = modifier,
+    )
 }

@@ -7,4 +7,8 @@ import com.iching.ai.platform.NativeBridges
 fun MainViewController() = ComposeUIViewController { App() }
 
 /** Called once from Swift at launch with the Swift implementations of the native bridges. */
-fun doInitKoin(bridges: NativeBridges) = initKoin(bridges)
+@OptIn(kotlin.experimental.ExperimentalNativeApi::class)
+fun doInitKoin(bridges: NativeBridges) {
+    com.iching.ai.platform.BuildFlags.isDebug = kotlin.native.Platform.isDebugBinary
+    initKoin(bridges)
+}

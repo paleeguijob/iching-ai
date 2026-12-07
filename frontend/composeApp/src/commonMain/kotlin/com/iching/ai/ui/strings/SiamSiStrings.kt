@@ -5,19 +5,23 @@ import com.iching.ai.domain.siamsi.PuaResult
 
 /** The Siam Si draw: the quota line on Home, the set sheet, the shake and the moon blocks, the slip, the hermit's interpretation. */
 interface SiamSiStrings {
-    // The quota line and the leaving dialog
-    fun gateLeft(left: Int): String
+    // The set page and the daily limit
     val gateLimit: String
-    val gateAdWatched: String
-    val gateNoAd: String
-    val gateAdDismissed: String
-    fun gateWatchAd(left: Int): String
+    val limitBody: String
+    val limitPremium: String
+    val limitOk: String
+    val pickCaption: String
+    val pickFirst: String
+    val startDraw: String
 
-    // The set sheet and row
-    fun setRow(name: String, count: Int): String
-    val setSheetTitle: String
+    // The set cards
     val setSheetSubtitle: String
+    /** The card's second line: how many slips, then the book's original title. */
     fun setSource(source: String, count: Int): String
+    /** Beside the set drawn from last time. */
+    val lastDrawn: String
+    /** The badge on a set that is new to the app and not drawn from yet. */
+    val newBadge: String
 
     // The screen
     val titleSiamsi: String
@@ -29,6 +33,8 @@ interface SiamSiStrings {
     val tossPua: String
     val shakeAgain: String
     val openSlip: String
+    val openSlipWithAd: String
+    val slipAdMustFinish: String
     val leaveDrawTitle: String
     val leaveDrawBody: String
     val leaveInterpretTitle: String
@@ -67,7 +73,6 @@ interface SiamSiStrings {
     val storyShow: String
     val askHermit: String
     val costOne: String
-    fun costLeft(left: Int): String
     val interpret: String
     val hermitInterpretation: String
     val hermitConsidering: String
@@ -88,17 +93,18 @@ interface SiamSiStrings {
 object ThSiamSiStrings : SiamSiStrings {
     private val lang = AppLanguage.TH
 
-    override fun gateLeft(left: Int) = "วันนี้เหลือ ${formatNumber(left, lang)} ครั้ง"
     override val gateLimit = "วันนี้เสี่ยงครบแล้ว กลับมาใหม่พรุ่งนี้"
-    override val gateAdWatched = "ดูโฆษณาไว้แล้ว เสี่ยงได้เลย"
-    override val gateNoAd = "ยังไม่มีโฆษณาในตอนนี้ เสี่ยงได้เลย"
-    override val gateAdDismissed = "ต้องดูโฆษณาจนจบจึงจะเสี่ยงได้"
-    override fun gateWatchAd(left: Int) = "ดูโฆษณาสั้น ๆ ก่อนเสี่ยง · วันนี้เหลือ ${formatNumber(left, lang)} ครั้ง"
+    override val limitBody = "สมาชิก Premium เสี่ยงเซียมซีได้มากขึ้นในแต่ละวัน และไม่มีโฆษณา"
+    override val limitPremium = "ดู Premium"
+    override val limitOk = "ตกลง"
+    override val pickCaption = "ตั้งจิตถึงเรื่องที่อยากรู้ แล้วเลือกตำราที่จะเสี่ยง"
+    override val pickFirst = "เลือกตำราก่อนเริ่มเสี่ยง"
+    override val startDraw = "เริ่มเสี่ยงเซียมซี"
 
-    override fun setRow(name: String, count: Int) = "$name · ${formatNumber(count, lang)} ใบ"
-    override val setSheetTitle = "เลือกตำราเซียมซี"
     override val setSheetSubtitle = "กลอนจากตำราดั้งเดิม · คำแปลโดยทีมอี้จิง AI"
-    override fun setSource(source: String, count: Int) = "$source · ${formatNumber(count, lang)} ใบ"
+    override fun setSource(source: String, count: Int) = "${formatNumber(count, lang)} ใบ · $source"
+    override val lastDrawn = "เสี่ยงล่าสุด"
+    override val newBadge = "ใหม่"
 
     override val titleSiamsi = "เซียมซี"
     override val titleSlip = "ใบเซียมซี"
@@ -109,6 +115,8 @@ object ThSiamSiStrings : SiamSiStrings {
     override val tossPua = "โยนไม้ปัว"
     override val shakeAgain = "เขย่าใหม่"
     override val openSlip = "เปิดใบเซียมซี"
+    override val openSlipWithAd = "ชมโฆษณาสั้น แล้วเปิดใบเซียมซี"
+    override val slipAdMustFinish = "ต้องชมโฆษณาจนจบจึงจะเปิดใบเซียมซีได้"
     override val leaveDrawTitle = "ยังเสี่ยงไม่จบ ออกตอนนี้?"
     override val leaveDrawBody = "ไม้ที่เสี่ยงได้และผลไม้ปัวจะไม่ถูกเก็บไว้ สิทธิ์เสี่ยงครั้งนี้ยังอยู่ แต่เมื่อกลับมาจะต้องเขย่าใหม่และได้ไม้ใหม่"
     override val leaveInterpretTitle = "นักพรตยังแปลไม่จบ ออกตอนนี้?"
@@ -118,11 +126,11 @@ object ThSiamSiStrings : SiamSiStrings {
     override val leave = "ออก"
     override val prayInHeart = "อธิษฐานในใจ"
 
-    override val holdToShake = "กดค้างเพื่อเขย่า"
-    override val shakeHint = "เขย่าโทรศัพท์ หรือ กดค้างที่กระบอก"
-    override val cylinderDescription = "กระบอกเซียมซี กดค้างเพื่อเขย่า"
+    override val holdToShake = "แตะเพื่อเขย่า"
+    override val shakeHint = "เขย่าโทรศัพท์ หรือแตะที่กระบอก"
+    override val cylinderDescription = "กระบอกเซียมซี แตะเพื่อเขย่า"
     override val stickDrawn = "ไม้ที่ได้"
-    override fun stickDrawnDescription(number: Int) = "ได้ไม้หมายเลข $number"
+    override fun stickDrawnDescription(number: Int) = "ได้ไม้หมายเลข ${formatNumber(number, lang)}"
     override fun stickTitle(number: Int) = "ไม้เซียมซีที่ ${formatNumber(number, lang)}"
 
     override val tossPrompt = "แตะเพื่อโยนไม้ปัว ถามว่าใบนี้ใช่หรือไม่"
@@ -133,8 +141,8 @@ object ThSiamSiStrings : SiamSiStrings {
         PuaResult.NO -> "ไม่ — คว่ำทั้งคู่ เขย่าใหม่อีกครั้ง"
     }
     override fun puaHeadline(result: PuaResult, autoConfirmed: Boolean): Pair<String, String> = when {
-        autoConfirmed -> "ครบสามรอบ · รับใบนี้" to "ไม้ปัวยังไม่ได้ศักดิ์ แต่ครบสามรอบแล้ว\nฟ้าให้ใบสุดท้ายนี้แก่คุณ"
-        result == PuaResult.SAK -> "ศักดิ์ · ใช่ใบนี้" to "ไม้ปัวคว่ำหนึ่ง หงายหนึ่ง\nฟ้ารับคำอธิษฐานของคุณแล้ว"
+        autoConfirmed -> "ครบสามรอบ · รับใบนี้" to "ไม้ปัวยังไม่ได้ศักดิ์ แต่ครบสามรอบแล้ว\nฟ้าให้ใบสุดท้ายนี้แก่ท่าน"
+        result == PuaResult.SAK -> "ศักดิ์ · ใช่ใบนี้" to "ไม้ปัวคว่ำหนึ่ง หงายหนึ่ง\nฟ้ารับคำอธิษฐานของท่านแล้ว"
         result == PuaResult.LAUGH -> "หัวเราะ · ยังไม่ใช่" to "ไม้ปัวหงายทั้งคู่\nเขย่าใหม่อีกครั้ง ไม่เสียสิทธิ์"
         else -> "ไม่ · ไม่ใช่ใบนี้" to "ไม้ปัวคว่ำทั้งคู่\nเขย่าใหม่อีกครั้ง ไม่เสียสิทธิ์"
     }
@@ -151,9 +159,8 @@ object ThSiamSiStrings : SiamSiStrings {
     override val storyTitle = "เรื่องในตำนานของใบนี้"
     override val storyHide = "ซ่อนเรื่องในตำนาน"
     override val storyShow = "อ่านเรื่องในตำนาน"
-    override val askHermit = "ให้นักพรตแปลความหมายตามคำถามของคุณ"
+    override val askHermit = "ให้นักพรตแปลความหมายใบนี้ให้ท่าน"
     override val costOne = "ใช้ ๑ สิทธิ์"
-    override fun costLeft(left: Int) = "ใช้ ๑ สิทธิ์ · เหลือวันนี้ ${formatNumber(left, lang)}"
     override val interpret = "แปลความหมาย"
     override val hermitInterpretation = "คำแปลจากนักพรต"
     override val hermitConsidering = "นักพรตกำลังพิจารณาใบของท่าน..."
@@ -172,17 +179,18 @@ object ThSiamSiStrings : SiamSiStrings {
 }
 
 object EnSiamSiStrings : SiamSiStrings {
-    override fun gateLeft(left: Int) = "$left left today"
     override val gateLimit = "You have used all of today's draws. Come back tomorrow."
-    override val gateAdWatched = "Ad watched. You can draw now."
-    override val gateNoAd = "No ad is ready right now. You can draw anyway."
-    override val gateAdDismissed = "Watch the ad to the end to draw."
-    override fun gateWatchAd(left: Int) = "Watch a short ad before drawing · $left left today"
+    override val limitBody = "Premium members can draw more each day, with no ads."
+    override val limitPremium = "See Premium"
+    override val limitOk = "OK"
+    override val pickCaption = "Hold your question in mind, then choose the set to draw from"
+    override val pickFirst = "Choose a set to begin"
+    override val startDraw = "Begin the draw"
 
-    override fun setRow(name: String, count: Int) = "$name · $count slips"
-    override val setSheetTitle = "Choose a slip book"
     override val setSheetSubtitle = "Verses from the original book · translated by the I Ching AI team"
-    override fun setSource(source: String, count: Int) = "$source · $count slips"
+    override fun setSource(source: String, count: Int) = "$count ${if (count == 1) "slip" else "slips"} · $source"
+    override val lastDrawn = "Last drawn"
+    override val newBadge = "New"
 
     override val titleSiamsi = "Siam Si"
     override val titleSlip = "Siam Si slip"
@@ -193,6 +201,8 @@ object EnSiamSiStrings : SiamSiStrings {
     override val tossPua = "Toss the blocks"
     override val shakeAgain = "Shake again"
     override val openSlip = "Open the slip"
+    override val openSlipWithAd = "Watch a short ad, then open the slip"
+    override val slipAdMustFinish = "Watch the ad to the end to open the slip."
     override val leaveDrawTitle = "The draw is not finished. Leave now?"
     override val leaveDrawBody = "Your stick and the block results will not be kept. Your draw is not lost, but you will shake again and get a new stick when you return."
     override val leaveInterpretTitle = "The hermit is not finished. Leave now?"
@@ -202,9 +212,9 @@ object EnSiamSiStrings : SiamSiStrings {
     override val leave = "Leave"
     override val prayInHeart = "Hold your question in mind"
 
-    override val holdToShake = "Hold to shake"
-    override val shakeHint = "Shake your phone, or press and hold the cylinder"
-    override val cylinderDescription = "Siam Si cylinder. Press and hold to shake"
+    override val holdToShake = "Tap to shake"
+    override val shakeHint = "Shake your phone, or tap the cylinder"
+    override val cylinderDescription = "Siam Si cylinder. Tap to shake"
     override val stickDrawn = "Your stick"
     override fun stickDrawnDescription(number: Int) = "You drew stick number $number"
     override fun stickTitle(number: Int) = "Siam Si stick $number"
@@ -235,9 +245,8 @@ object EnSiamSiStrings : SiamSiStrings {
     override val storyTitle = "The legend behind this slip"
     override val storyHide = "Hide the legend"
     override val storyShow = "Read the legend"
-    override val askHermit = "Ask the hermit to interpret this slip for your question"
+    override val askHermit = "Ask the hermit to interpret this slip for you"
     override val costOne = "Uses 1 reading"
-    override fun costLeft(left: Int) = "Uses 1 reading · $left left today"
     override val interpret = "Interpret"
     override val hermitInterpretation = "The hermit's interpretation"
     override val hermitConsidering = "The hermit is considering your slip..."
@@ -245,7 +254,7 @@ object EnSiamSiStrings : SiamSiStrings {
 
     override val offlineInterpret = "An internet connection is needed to interpret the slip."
     override fun limitRateLimited(retryAfterSeconds: Int?) =
-        "Please take a breath${retryAfterSeconds?.let { " ($it seconds)" } ?: ""} and then ask the hermit to interpret again."
+        "Please take a breath${retryAfterSeconds?.let { " ($it ${if (it == 1) "second" else "seconds"})" } ?: ""} and then ask the hermit to interpret again."
     override val limitAiDisabled = "The hermit is away for now. You can still read the slip above. Please come back later."
     override val limitDone = "Today's hermit interpretations are used up. You can always read the slip above."
     override val failNetwork = "The connection dropped. Tap Interpret to try again. It will not use another reading."

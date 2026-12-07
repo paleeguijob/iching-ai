@@ -15,12 +15,15 @@ data class ShareCardContent(
     val hexagram: Hexagram,
     val body: String,
     val judgment: String?,
+    /** The body is the hermit's (AI) words. The page says so beside the card; the image itself carries no label. */
     val aiLabel: Boolean,
     /** Analytics value: "daily" or "reading". */
     val source: String,
     val style: CardStyle = CardStyle.CLASSIC,
     /** Header line of the year card; null on other cards. */
     val yearLabel: String? = null,
+    /** The hermit is still writing: the card holds a waiting line where [body] will go. */
+    val waiting: Boolean = false,
 )
 
 fun dailyShareContent(hexagram: Hexagram) = ShareCardContent(
@@ -51,6 +54,17 @@ fun readingShareContent(hexagram: Hexagram, summary: String?, newYear: Boolean =
         )
     }
 }
+
+/** The reading card while the hermit is still writing: the hexagram and its trigrams, and a waiting line. */
+fun waitingReadingContent(hexagram: Hexagram, newYear: Boolean = false) = ShareCardContent(
+    hexagram = hexagram,
+    body = "",
+    judgment = null,
+    aiLabel = false,
+    source = "reading",
+    style = if (newYear) CardStyle.NEW_YEAR else CardStyle.CLASSIC,
+    waiting = true,
+)
 
 /** The new-year card: the year hexagram's blessing. Pre-written, so no AI label, and no question. */
 fun yearShareContent(hexagram: Hexagram, yearLabel: String, strings: ShareStrings) = ShareCardContent(

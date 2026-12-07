@@ -1,6 +1,21 @@
 package com.iching.ai.feature.share
 
+import kotlin.time.Clock
+import com.iching.ai.platform.rememberImageSaver
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.Animatable
+import com.iching.ai.ui.components.preloadIllustrations
+import com.iching.ai.ui.components.forgetIllustration
+import androidx.compose.runtime.DisposableEffect
+import com.iching.ai.ui.components.ArtPaths
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -48,24 +63,100 @@ private const val CARD_HEIGHT_PX = 1920f
 
 /** Full-screen preview of the card, with the button that opens the system share sheet. */
 @Composable
-fun ShareCardSheet(content: ShareCardContent, log: (String, Map<String, String>) -> Unit, onDismiss: () -> Unit) =
-    ShareImageSheet(onShared = { log("share_card", mapOf("source" to content.source)) }, onDismiss = onDismiss) { ShareCard(content) }
+fun ShareCardSheet(content: ShareCardContent, log: (String, Map<String, String>) -> Unit, onDismiss: () -> Unit) {
+    val background = rememberCardBackground(content)
+    ShareImageSheet(
+        art = cardArt(content, background),
+        onShared = { log("share_card", mapOf("source" to content.source, "background" to background.name.lowercase())) },
+        onDismiss = onDismiss,
+    ) { ShareCard(content, background) }
+}
+
+/**
+ * The ground a hexagram card stands on: picked from the everyday ones by the card itself, so the first look
+ * feels random but the same card opened again keeps its ground. The new-year card always stands on its own.
+ */
+@Composable
+internal fun rememberCardBackground(content: ShareCardContent): ShareBackground {
+    val background = remember(content.groundKey, content.style) { content.backgroundFor(ShareBackground.forCard(content.groundKey)) }
+    // A ground is a full-size picture; once its card closes it leaves the cache, so a session never holds all of them.
+    DisposableEffect(background) { onDispose { forgetIllustration(background.path) } }
+    return background
+}
+
+/** Everything a hexagram card draws from files: its one ground, its two trigrams and the hexagram pieces. */
+internal fun cardArt(content: ShareCardContent, background: ShareBackground): List<String> =
+    listOf(background.path) +
+        listOf(trigramArt(content.hexagram.upperTrigram), trigramArt(content.hexagram.lowerTrigram)) +
+        listOf(ArtPaths.HEX_YANG, ArtPaths.HEX_YIN, ArtPaths.HEX_YANG_MOVING, ArtPaths.HEX_YIN_MOVING)
 
 /** The Siam Si card in the same preview; counted as `siamsi_share`. */
 @Composable
 fun SiamSiShareSheet(content: SiamSiShareContent, log: (String, Map<String, String>) -> Unit, onDismiss: () -> Unit) =
-    ShareImageSheet(onShared = { log("siamsi_share", mapOf("set" to content.setId)) }, onDismiss = onDismiss) { SiamSiShareCard(content) }
+    ShareImageSheet(art = listOf(ShareBackground.SIAMSI), onShared = { log("siamsi_share", mapOf("set" to content.setId)) }, onDismiss = onDismiss) {
+        SiamSiShareCard(content)
+    }
 
-/** Previews [card] at 1080×1920 px and shares exactly those pixels; [onShared] runs once the system took them. */
+/** Previews a card with Close and Share; [onShared] runs once the system share sheet took the pixels. */
 @Composable
-private fun ShareImageSheet(onShared: () -> Unit, onDismiss: () -> Unit, card: @Composable () -> Unit) {
-    val layer = rememberGraphicsLayer()
+private fun ShareImageSheet(
+    art: List<String>,
+    onShared: () -> Unit,
+    onDismiss: () -> Unit,
+    card: @Composable () -> Unit,
+) {
     val sharer = rememberImageSharer()
     val scope = rememberCoroutineScope()
     var sharing by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     val strings = LocalStrings.current.share
+    CardDialog(
+        art = art,
+        onDismiss = onDismiss,
+        note = if (failed) strings.failed to false else null,
+        actions = { layer, ready ->
+            ZenSecondaryButton(strings.close, onClick = onDismiss, modifier = Modifier.weight(1f))
+            ZenPrimaryButton(
+                text = strings.share,
+                enabled = ready && !sharing,
+                modifier = Modifier.weight(1f),
+                onClick = {
+                    sharing = true
+                    failed = false
+                    scope.launch {
+                        val shared = try {
+                            val png = withContext(Dispatchers.Default) { layer.toImageBitmap().encodePng() }
+                            sharer.share(png, strings.shareText)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            false
+                        }
+                        if (shared) onShared()
+                        failed = !shared
+                        sharing = false
+                    }
+                },
+            )
+        },
+        card = card,
+    )
+}
 
+/**
+ * A full-screen dialog showing [card] through [CardCanvas]. [note] is a line under the card, green when it
+ * reports something done and red when something failed; [actions] sit under that.
+ */
+@Composable
+private fun CardDialog(
+    art: List<String>,
+    onDismiss: () -> Unit,
+    note: Pair<String, Boolean>?,
+    actions: @Composable RowScope.(layer: GraphicsLayer, ready: Boolean) -> Unit,
+    card: @Composable () -> Unit,
+) {
+    val ready = rememberArtReady(art)
+    val layer = rememberGraphicsLayer()
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(
             Modifier
@@ -75,60 +166,94 @@ private fun ShareImageSheet(onShared: () -> Unit, onDismiss: () -> Unit, card: @
                 .navigationBarsPadding()
                 .padding(16.dp),
         ) {
-            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                val fit = with(LocalDensity.current) {
-                    min(maxWidth.toPx() / CARD_WIDTH_PX, maxHeight.toPx() / CARD_HEIGHT_PX)
-                }
-                // Fixed density and font scale: the same pixels on every phone, whatever its settings.
-                CompositionLocalProvider(LocalDensity provides Density(3f, fontScale = 1f)) {
-                    Box(
-                        Modifier
-                            .requiredSize(360.dp, 640.dp)
-                            .graphicsLayer {
-                                scaleX = fit
-                                scaleY = fit
-                            }
-                            .drawWithContent {
-                                layer.record { this@drawWithContent.drawContent() }
-                                drawLayer(layer)
-                            },
-                    ) {
-                        card()
-                    }
-                }
-            }
-            if (failed) {
-                Text(
-                    strings.failed,
-                    color = ZenColors.CinnabarRed,
-                    modifier = Modifier.padding(top = 8.dp).align(Alignment.CenterHorizontally),
-                )
-            }
+            CardCanvas(layer, ready, pop = false, modifier = Modifier.weight(1f).fillMaxWidth(), card = card)
+            CardNote(note, Modifier.align(Alignment.CenterHorizontally))
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                ZenSecondaryButton(strings.close, onClick = onDismiss, modifier = Modifier.weight(1f))
-                ZenPrimaryButton(
-                    text = strings.share,
-                    enabled = !sharing,
-                    modifier = Modifier.weight(1f),
-                    onClick = {
-                        sharing = true
-                        failed = false
-                        scope.launch {
-                            val shared = try {
-                                val png = withContext(Dispatchers.Default) { layer.toImageBitmap().encodePng() }
-                                sharer.share(png, strings.shareText)
-                            } catch (e: CancellationException) {
-                                throw e
-                            } catch (e: Exception) {
-                                false
-                            }
-                            if (shared) onShared()
-                            failed = !shared
-                            sharing = false
-                        }
-                    },
-                )
+                actions(layer, ready)
             }
         }
     }
+}
+
+/** True once every picture in [art] is decoded, so a card never shows, or is saved, with one missing. */
+@Composable
+internal fun rememberArtReady(art: List<String>): Boolean {
+    var ready by remember { mutableStateOf(false) }
+    LaunchedEffect(art) {
+        preloadIllustrations(*art.toTypedArray())
+        ready = true
+    }
+    return ready
+}
+
+/**
+ * [card] at 1080×1920 px, scaled to fit the space it is given and recorded into [layer], so a share or a
+ * save takes exactly those pixels. It draws only once [ready]; with [pop] it springs up as it appears.
+ */
+@Composable
+internal fun CardCanvas(
+    layer: GraphicsLayer,
+    ready: Boolean,
+    pop: Boolean,
+    modifier: Modifier = Modifier,
+    /** Round the corners and lift the card off the page; the saved and shared pixels stay square. */
+    rounded: Boolean = false,
+    card: @Composable () -> Unit,
+) {
+    val appear = remember { Animatable(if (pop) 0f else 1f) }
+    LaunchedEffect(ready) {
+        if (ready && pop) appear.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessLow))
+    }
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+        val fit = with(LocalDensity.current) {
+            min(maxWidth.toPx() / CARD_WIDTH_PX, maxHeight.toPx() / CARD_HEIGHT_PX)
+        }
+        // Fixed density and font scale: the same pixels on every phone, whatever its settings.
+        CompositionLocalProvider(LocalDensity provides Density(3f, fontScale = 1f)) {
+            Box(
+                Modifier
+                    .requiredSize(360.dp, 640.dp)
+                    .graphicsLayer {
+                        // The pop scales the view only; the recorded layer stays at full size.
+                        val grow = 0.82f + 0.18f * appear.value
+                        scaleX = fit * grow
+                        scaleY = fit * grow
+                        alpha = appear.value.coerceIn(0f, 1f)
+                        if (rounded) {
+                            shape = RoundedCornerShape(18.dp)
+                            clip = true
+                            shadowElevation = 10.dp.toPx()
+                        }
+                    }
+                    .drawWithContent {
+                        layer.record { this@drawWithContent.drawContent() }
+                        drawLayer(layer)
+                    },
+            ) {
+                if (ready) card()
+            }
+        }
+    }
+}
+
+/** A line under a card: green when it reports something done, red when something failed. */
+@Composable
+internal fun CardNote(note: Pair<String, Boolean>?, modifier: Modifier = Modifier) {
+    note?.let { (text, good) ->
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (good) ZenColors.BambooDeep else ZenColors.CinnabarRed,
+            modifier = modifier.padding(top = 8.dp),
+        )
+    }
+}
+
+/** The card's pixels as a PNG, encoded off the main thread; null if the platform could not encode them. */
+internal suspend fun GraphicsLayer.cardPng(): ByteArray? = try {
+    withContext(Dispatchers.Default) { toImageBitmap().encodePng() }
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Exception) {
+    null
 }

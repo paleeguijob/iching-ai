@@ -1,5 +1,14 @@
 package com.iching.ai.feature.divination
 
+import com.iching.ai.feature.share.waitingReadingContent
+import com.iching.ai.feature.share.ReadingCardPage
+import com.iching.ai.feature.share.CardPageHost
+import com.iching.ai.ui.theme.ZenMotion
+import com.iching.ai.feature.share.CloseCardPageDialog
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.iching.ai.ui.components.sheetEdge
+import com.iching.ai.ui.components.sheetBackdrop
+import com.iching.ai.ui.components.SheetEdge
 import com.iching.ai.ui.strings.LocalStrings
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
@@ -18,12 +27,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -34,8 +43,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -50,13 +57,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.iching.ai.domain.model.LineType
 import com.iching.ai.feature.reading.CastSummary
-import com.iching.ai.feature.share.ShareCardSheet
 import com.iching.ai.feature.share.readingShareContent
 import com.iching.ai.feature.reading.AiContentLabel
 import com.iching.ai.feature.reading.OracleSheet
@@ -68,7 +73,12 @@ import com.iching.ai.ui.components.AncientCoin
 import com.iching.ai.ui.components.HexagramFigure
 import com.iching.ai.ui.components.PaperBackground
 import com.iching.ai.ui.components.ZenPrimaryButton
+import com.iching.ai.ui.components.WarmSheetShape
+import com.iching.ai.ui.components.WarmTopBar
+import com.iching.ai.ui.components.warmColors
+import com.iching.ai.ui.theme.ZenSpacing
 import com.iching.ai.ui.components.ZenSecondaryButton
+import com.iching.ai.ui.components.ZenDialog
 import com.iching.ai.ui.theme.ZenColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -85,21 +95,41 @@ fun DivinationScreen(
     val guides = rememberFirstReadingGuides(castDone = state.tossesDone == 6)
     val sound = rememberSoundPlayer()
     var confirmLeave by remember { mutableStateOf(false) }
-    val requestBack = { if (state.leavingInterrupts) confirmLeave = true else onBack() }
+    // The reading opens on its card page as soon as the hexagram is known, the hermit writing there until
+    // he has finished. "Read in full" goes on to this page; back from it returns to the card, and the card's
+    // cross asks before it leaves.
+    var cardShown by rememberSaveable { mutableStateOf(false) }
+    var cardOpen by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(state.phase, state.cast != null) {
+        if (!cardShown && state.cast != null && state.phase != DivinationPhase.CASTING && state.phase != DivinationPhase.SAFETY) {
+            cardShown = true
+            cardOpen = true
+        }
+    }
+    val onCardPage = cardOpen && state.cast != null
+    val requestBack = {
+        when {
+            cardShown && !cardOpen && state.cast != null -> cardOpen = true
+            onCardPage || state.leavingInterrupts -> confirmLeave = true
+            else -> onBack()
+        }
+    }
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = state.leavingInterrupts,
-        onBackCompleted = { confirmLeave = true },
+        isBackEnabled = state.leavingInterrupts || (cardShown && state.cast != null),
+        onBackCompleted = { requestBack() },
     )
     if (confirmLeave) {
-        LeaveReadingDialog(
-            savedInJournal = state.savedReadingId != null && state.serverReadingId != null,
-            onStay = { confirmLeave = false },
-            onLeave = {
-                confirmLeave = false
-                onBack()
-            },
-        )
+        val savedInJournal = state.savedReadingId != null && state.serverReadingId != null
+        val leave = {
+            confirmLeave = false
+            onBack()
+        }
+        if (state.leavingInterrupts) {
+            LeaveReadingDialog(savedInJournal = savedInJournal, onStay = { confirmLeave = false }, onLeave = leave)
+        } else {
+            CloseCardPageDialog(saved = state.savedReadingId != null, onStay = { confirmLeave = false }, onClose = leave)
+        }
     }
     val haptics = LocalHapticFeedback.current
 
@@ -122,6 +152,7 @@ fun DivinationScreen(
     LaunchedEffect(state.phase) {
         if (state.phase == DivinationPhase.REVEAL && state.soundEnabled) sound.play(ZenSound.WIND_CHIME)
     }
+    val newYear = state.status.campaign?.active == true
     LaunchedEffect(Unit) {
         // A chime to settle the mind before the first toss.
         if (state.soundEnabled) {
@@ -130,41 +161,59 @@ fun DivinationScreen(
         }
     }
 
-    PaperBackground(showMountains = state.phase == DivinationPhase.CASTING) {
-        Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = requestBack) {
-                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = LocalStrings.current.common.back, tint = ZenColors.InkBlack)
+    Box(Modifier.fillMaxSize()) {
+        // The reading opens on its card; "Read in full" pushes the reading over it, and back pops it off.
+        CardPageHost(
+            cardOpen = onCardPage,
+            card = {
+                state.cast?.let { cast ->
+                    ReadingCardPage(
+                        content = if (state.phase != DivinationPhase.COMPLETE) {
+                            waitingReadingContent(cast.primary, newYear)
+                        } else {
+                            readingShareContent(cast.primary, state.shareSummary.takeIf { state.isAiReading }, newYear)
+                        },
+                        savedInJournal = state.savedReadingId != null && state.serverReadingId != null,
+                        log = viewModel::logEvent,
+                        onClose = { confirmLeave = true },
+                        onReadInFull = { cardOpen = false },
+                    )
                 }
-                Text(
-                    when (state.phase) {
-                        DivinationPhase.CASTING -> LocalStrings.current.divination.titleCasting
-                        DivinationPhase.REVEAL -> LocalStrings.current.divination.titleReveal
-                        DivinationPhase.SAFETY -> LocalStrings.current.divination.titleSafety
-                        else -> LocalStrings.current.divination.titleReading
-                    },
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = ZenColors.InkBlack,
-                )
-            }
-            AnimatedContent(
-                targetState = state.phase,
-                contentKey = { phase -> if (phase == DivinationPhase.CASTING) 0 else if (phase == DivinationPhase.SAFETY) 1 else 2 },
-                transitionSpec = { fadeIn(tween(700)) togetherWith fadeOut(tween(500)) },
-                label = "phase",
-                modifier = Modifier.weight(1f),
-            ) { phase ->
-                when (phase) {
-                    DivinationPhase.CASTING -> if (state.year) {
-                        YearWaitingStage()
-                    } else {
-                        CastingStage(state, viewModel::onToss, viewModel::onTossRemaining, guide = guides.cast)
+            },
+            page = {
+                Box(Modifier.fillMaxSize().background(warmColors().field)) {
+                    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+                        WarmTopBar(
+                            title = when (state.phase) {
+                                DivinationPhase.CASTING -> LocalStrings.current.divination.titleCasting
+                                DivinationPhase.REVEAL -> LocalStrings.current.divination.titleReveal
+                                DivinationPhase.SAFETY -> LocalStrings.current.divination.titleSafety
+                                else -> LocalStrings.current.divination.titleReading
+                            },
+                            onBack = requestBack,
+                            modifier = Modifier.padding(horizontal = ZenSpacing.screen).padding(bottom = 8.dp),
+                        )
+                        AnimatedContent(
+                            targetState = state.phase,
+                            contentKey = { phase -> if (phase == DivinationPhase.CASTING) 0 else if (phase == DivinationPhase.SAFETY) 1 else 2 },
+                            transitionSpec = { fadeIn(ZenMotion.fadeIn()) togetherWith fadeOut(ZenMotion.fadeOut()) },
+                            label = "phase",
+                            modifier = Modifier.weight(1f),
+                        ) { phase ->
+                            when (phase) {
+                                DivinationPhase.CASTING -> if (state.year) {
+                                    YearWaitingStage()
+                                } else {
+                                    CastingStage(state, viewModel::onToss, viewModel::onTossRemaining, guide = guides.cast)
+                                }
+                                DivinationPhase.SAFETY -> SafetyStage(state.safetyMessage.orEmpty(), onDone)
+                                else -> ReadingStage(state, viewModel, onOpenHexagram, onOpenPaywall, onDone, guides, onOpenCard = { cardOpen = true })
+                            }
+                        }
                     }
-                    DivinationPhase.SAFETY -> SafetyStage(state.safetyMessage.orEmpty(), onDone)
-                    else -> ReadingStage(state, viewModel, onOpenHexagram, onOpenPaywall, onDone, guides)
                 }
-            }
-        }
+            },
+        )
         state.message?.let { msg ->
             Text(
                 msg,
@@ -189,7 +238,7 @@ private fun YearWaitingStage() {
     Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
         Text(
             LocalStrings.current.divination.yearOpening,
-            style = MaterialTheme.typography.bodyMedium.copy(fontStyle = FontStyle.Italic),
+            style = MaterialTheme.typography.bodyMedium,
             color = ZenColors.InkSoft,
             textAlign = TextAlign.Center,
         )
@@ -220,6 +269,8 @@ private fun ReadingStage(
     onOpenPaywall: () -> Unit,
     onDone: () -> Unit,
     guides: FirstReadingGuides,
+    /** Opens the reading's card page again, where it can be shared or saved. */
+    onOpenCard: () -> Unit,
 ) {
     val cast = state.cast ?: run {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -228,17 +279,18 @@ private fun ReadingStage(
         return
     }
     var showReport by remember { mutableStateOf(false) }
-    var sharing by remember { mutableStateOf(false) }
     val scroll = rememberScrollState()
+    val sheetColor = warmColors().sheet
+    val sheetEdge = remember { SheetEdge() }
+    Box(Modifier.fillMaxSize().sheetBackdrop(sheetEdge, scroll, sheetColor)) {
     Column(
         Modifier
             .fillMaxSize()
             .imePadding()
-            .verticalScroll(scroll)
-            .navigationBarsPadding()
-            .padding(horizontal = 20.dp, vertical = 8.dp),
+            .verticalScroll(scroll),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        // On the warm field: the question, the hexagram and the book's own verdict on it.
         CastSummary(
             question = state.question,
             lines = cast.lines,
@@ -246,8 +298,23 @@ private fun ReadingStage(
             relating = cast.relating,
             createdAtMillis = null,
             onHexagramClick = onOpenHexagram,
+            modifier = Modifier.padding(horizontal = ZenSpacing.screen),
         )
+        Spacer(Modifier.height(12.dp))
+        JudgmentLine(cast.primary.judgment, Modifier.padding(horizontal = ZenSpacing.screen))
         Spacer(Modifier.height(24.dp))
+        // The sheet holds the hermit's words and everything after them; it reaches the bottom on a short page.
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .sheetEdge(sheetEdge)
+                .clip(WarmSheetShape)
+                .background(sheetColor)
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp)
+                .padding(top = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
         if (state.phase != DivinationPhase.REVEAL && guides.reading) {
             LaunchedEffect(Unit) { guides.onReadingGuideShown() }
             HowToReadNote(hasRelating = cast.relating != null, onDismiss = guides::dismissReading)
@@ -285,26 +352,15 @@ private fun ReadingStage(
                     reported = state.reported,
                 )
                 Spacer(Modifier.height(12.dp))
+                ZenPrimaryButton(LocalStrings.current.divination.shareCard, onClick = onOpenCard, modifier = Modifier.fillMaxWidth())
                 if (state.isAiReading) {
+                    Spacer(Modifier.height(8.dp))
                     ListenButton(
                         text = readingForSpeech(state.interpretation, LocalStrings.current.reading::sectionTitle),
                         premium = state.status.premium,
                         onOpenPaywall = onOpenPaywall,
                         log = viewModel::logEvent,
                         modifier = Modifier.fillMaxWidth(),
-                    )
-                    Spacer(Modifier.height(8.dp))
-                }
-                ZenSecondaryButton(LocalStrings.current.divination.shareCard, onClick = { sharing = true }, modifier = Modifier.fillMaxWidth())
-                if (sharing) {
-                    ShareCardSheet(
-                        content = readingShareContent(
-                            cast.primary,
-                            state.shareSummary.takeIf { state.isAiReading },
-                            newYear = state.status.campaign?.active == true,
-                        ),
-                        log = viewModel::logEvent,
-                        onDismiss = { sharing = false },
                     )
                 }
                 Spacer(Modifier.height(20.dp))
@@ -328,10 +384,12 @@ private fun ReadingStage(
         } else {
             Text(
                 LocalStrings.current.divination.unrolling,
-                style = MaterialTheme.typography.bodyMedium.copy(fontStyle = FontStyle.Italic),
+                style = MaterialTheme.typography.bodyMedium,
                 color = ZenColors.InkSoft,
             )
         }
+        }
+    }
     }
     if (showReport) {
         ReportDialog(
@@ -358,23 +416,34 @@ private fun ReadingStage(
     }
 }
 
+/** The book's verdict, lifted from the scripture to sit right under the hexagram it belongs to. */
+@Composable
+private fun JudgmentLine(judgment: String, modifier: Modifier = Modifier) {
+    if (judgment.isBlank()) return
+    Column(
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(ZenColors.current.card.copy(alpha = 0.6f))
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(LocalStrings.current.reading.judgment, style = MaterialTheme.typography.labelMedium, color = ZenColors.CinnabarRed)
+        Spacer(Modifier.height(2.dp))
+        Text(judgment, style = MaterialTheme.typography.bodyLarge, color = ZenColors.InkBlack, textAlign = TextAlign.Center)
+    }
+}
+
 @Composable
 private fun LeaveReadingDialog(savedInJournal: Boolean, onStay: () -> Unit, onLeave: () -> Unit) {
     val strings = LocalStrings.current.divination
-    AlertDialog(
+    ZenDialog(
+        title = strings.leaveTitle,
+        body = if (savedInJournal) strings.leaveSaved else strings.leaveUnsaved,
+        confirmLabel = strings.stay,
+        onConfirm = onStay,
+        dismissLabel = strings.leave,
+        onDismiss = onLeave,
         onDismissRequest = onStay,
-        title = { Text(strings.leaveTitle, style = MaterialTheme.typography.titleMedium) },
-        text = {
-            Text(
-                if (savedInJournal) {
-                    strings.leaveSaved
-                } else {
-                    strings.leaveUnsaved
-                },
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        },
-        confirmButton = { TextButton(onClick = onStay) { Text(strings.stay, color = ZenColors.BambooDeep) } },
-        dismissButton = { TextButton(onClick = onLeave) { Text(strings.leave, color = ZenColors.InkSoft) } },
     )
 }

@@ -41,6 +41,7 @@ class IChingApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        com.iching.ai.platform.BuildFlags.isDebug = BuildConfig.DEBUG
         registerActivityLifecycleCallbacks(activities)
 
         FirebaseApp.initializeApp(this)

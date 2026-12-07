@@ -3,7 +3,9 @@ package com.iching.ai.feature.journal
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.iching.ai.domain.model.Hexagram
+import com.iching.ai.domain.model.InterpretationSource
 import com.iching.ai.domain.model.Outcome
+import com.iching.ai.domain.model.QuestionCategory
 import com.iching.ai.domain.model.Reading
 import com.iching.ai.domain.repository.SiamSiRepository
 import com.iching.ai.domain.siamsi.SiamSiLevel
@@ -16,7 +18,13 @@ import com.iching.ai.domain.usecase.GetHexagramsUseCase
 import com.iching.ai.domain.usecase.GetReadingUseCase
 import com.iching.ai.domain.usecase.ObserveJournalUseCase
 import com.iching.ai.domain.usecase.SaveOutcomeUseCase
+import com.iching.ai.navigation.DivinationRoute
+import com.iching.ai.navigation.IChingRoute
+import com.iching.ai.navigation.SiamSiPickRoute
 import com.iching.ai.navigation.SiamSiRoute
+import com.iching.ai.domain.model.AppLanguage
+import com.iching.ai.ui.strings.displayName
+import com.iching.ai.ui.strings.formatNumber
 import com.iching.ai.session.AppSession
 import com.iching.ai.ui.strings.AppLanguageHolder
 import com.iching.ai.ui.strings.CommonStrings
@@ -89,14 +97,106 @@ private suspend fun setsFor(readings: List<Reading>, repository: SiamSiRepositor
 /** One month of the timeline, newest first, with its heading. */
 data class JournalMonth(val label: String, val entries: List<JournalEntry>)
 
+/** The months of [entries] that [filter] keeps, newest first, each under its heading. */
+fun journalMonths(entries: List<JournalEntry>, filter: JournalFilter, lang: AppLanguage): List<JournalMonth> =
+    entries
+        .filter {
+            when (filter) {
+                JournalFilter.ALL -> true
+                JournalFilter.ICHING -> it.siamsi == null
+                JournalFilter.SIAMSI -> it.siamsi != null
+            }
+        }
+        .groupBy { formatMonth(it.reading.createdAtMillis, lang) }
+        .map { (label, list) -> JournalMonth(label, list) }
+
+/** How far a reading has come, shown as the coloured line of its row. */
+enum class JournalStatus { GUIDED, HERMIT_WAITING, SCRIPTURE, SLIP_INTERPRETED, SLIP_WAITING }
+
+/** What the pill at the end of a row does. */
+sealed interface JournalAction {
+    /** Cast again on the same question, through the I Ching page so the prayer and the day's quota still apply. */
+    data class AskAgain(val route: IChingRoute) : JournalAction
+
+    /** The hermit has not spoken on this cast yet: pick it up without paying again. */
+    data class HearHermit(val route: DivinationRoute) : JournalAction
+
+    /** Draw again from the same Siam Si set. */
+    data class DrawAgain(val route: SiamSiPickRoute) : JournalAction
+
+    /** The slip has no interpretation yet. */
+    data class Interpret(val route: SiamSiRoute) : JournalAction
+}
+
+fun journalStatus(entry: JournalEntry): JournalStatus {
+    val reading = entry.reading
+    if (entry.siamsi != null) return if (reading.interpretation.isNotBlank()) JournalStatus.SLIP_INTERPRETED else JournalStatus.SLIP_WAITING
+    return when {
+        reading.source != InterpretationSource.SCRIPTURE -> JournalStatus.GUIDED
+        reading.serverId != null -> JournalStatus.HERMIT_WAITING
+        else -> JournalStatus.SCRIPTURE
+    }
+}
+
+/** The row's pill, or null where there is nothing to carry on: a year reading, or a slip whose set is gone. */
+fun journalAction(entry: JournalEntry): JournalAction? {
+    val reading = entry.reading
+    val slip = entry.siamsi
+    if (slip != null) {
+        siamsiInterpretRoute(reading)?.takeIf { slip.set != null }?.let { return JournalAction.Interpret(it) }
+        return slip.set?.let { JournalAction.DrawAgain(SiamSiPickRoute(it.id)) }
+    }
+    if (reading.yearOf != null) return null
+    if (journalStatus(entry) == JournalStatus.HERMIT_WAITING) {
+        return JournalAction.HearHermit(DivinationRoute(reading.question, reading.category?.wire, resumeId = reading.id))
+    }
+    return JournalAction.AskAgain(IChingRoute(reading.question, reading.category?.takeIf { it.pickable }?.wire))
+}
+
+private val THAI_DIGITS = "๐๑๒๓๔๕๖๗๘๙"
+
+/** Lower case, with Thai digits read as Arabic ones, so "๔๓" and "43" find the same slip. */
+private fun searchable(text: String): String =
+    text.lowercase().map { c -> THAI_DIGITS.indexOf(c).takeIf { it >= 0 }?.let { '0' + it } ?: c }.joinToString("")
+
+/**
+ * Whether [entry] answers the search [query]: its question, either hexagram (number, Chinese, Thai or English name),
+ * the slip's set and number, or its topic. Every word of the query must appear somewhere.
+ */
+fun journalMatches(entry: JournalEntry, query: String, lang: AppLanguage, common: CommonStrings): Boolean {
+    val words = searchable(query).split(' ').filter { it.isNotBlank() }
+    if (words.isEmpty()) return true
+    val haystack = searchable(
+        buildList {
+            add(entry.reading.question)
+            listOfNotNull(entry.primary, entry.relating).forEach { h ->
+                add(h.displayName(lang)); add(h.nameCn); add(h.pinyin); add(h.shortNameTh); add(h.nameEn); add(h.id.toString())
+            }
+            entry.siamsi?.let { s ->
+                add(s.label); add(s.set?.name ?: s.pick.setId); add(s.pick.number.toString())
+            }
+            entry.reading.category?.let { add(common.category(it)); add(it.labelTh) }
+        }.joinToString(" "),
+    )
+    return words.all { it in haystack }
+}
+
 sealed interface JournalUiState {
     data object Loading : JournalUiState
 
-    /** [hiddenCount] older readings are kept on the device but shown only to Premium members. */
-    /** [hasSiamSi]: the filter chips show once there is a Siam Si reading to filter by. */
-    data class Loaded(val months: List<JournalMonth>, val hiddenCount: Int, val journalDays: Int?, val hasSiamSi: Boolean = false) : JournalUiState {
-        val isEmpty: Boolean get() = months.isEmpty() && hiddenCount == 0
-        val entryCount: Int get() = months.sumOf { it.entries.size }
+    /**
+     * [entries] are the readings the plan shows, after the search and the topic chip; [shownCount] counts them
+     * before either. [hiddenCount] older readings are kept on the device but shown only to Premium members.
+     * [categories] are the topics the shown readings have, for the chips.
+     */
+    data class Loaded(
+        val entries: List<JournalEntry>,
+        val shownCount: Int,
+        val hiddenCount: Int,
+        val journalDays: Int?,
+        val categories: List<QuestionCategory> = emptyList(),
+    ) : JournalUiState {
+        val isEmpty: Boolean get() = shownCount == 0 && hiddenCount == 0
     }
 }
 
@@ -110,28 +210,37 @@ class JournalViewModel(
     private val languageHolder: AppLanguageHolder,
 ) : ViewModel() {
 
-    private val _filter = MutableStateFlow(JournalFilter.ALL)
-    val filter: StateFlow<JournalFilter> = _filter.asStateFlow()
+    private val _query = MutableStateFlow("")
+    val query: StateFlow<String> = _query.asStateFlow()
 
-    val state: StateFlow<JournalUiState> = combine(observeJournal(), session.status, _filter, languageHolder.language) { readings, status, filter, lang ->
-        val strings = stringsFor(lang).journal
+    private val _category = MutableStateFlow<QuestionCategory?>(null)
+    val category: StateFlow<QuestionCategory?> = _category.asStateFlow()
+
+    val state: StateFlow<JournalUiState> = combine(observeJournal(), session.status, languageHolder.language, _query, _category) { readings, status, lang, query, category ->
+        val strings = stringsFor(lang)
         val byId = getHexagrams().associateBy { it.id }
         val sets = setsFor(readings, siamsiSets)
         val (visible, hidden) = filterJournal(readings, status.journalDays, Clock.System.now().toEpochMilliseconds())
-        val entries = filterJournal(visible, filter).mapNotNull { journalEntry(it, byId, sets, strings, stringsFor(lang).common) }
+        val shown = visible.mapNotNull { journalEntry(it, byId, sets, strings.journal, strings.common) }
         JournalUiState.Loaded(
-            months = entries.groupBy { formatMonth(it.reading.createdAtMillis, lang) }.map { (label, list) -> JournalMonth(label, list) },
+            entries = shown.filter { (category == null || it.reading.category == category) && journalMatches(it, query, lang, strings.common) },
+            shownCount = shown.size,
             hiddenCount = hidden,
             journalDays = status.journalDays,
-            hasSiamSi = readings.any { it.siamsi != null },
+            categories = shown.mapNotNull { it.reading.category }.distinct().sortedBy { it.ordinal },
         )
     }
         // Decoding and grouping every reading must not hold up the frame that opens this tab.
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), JournalUiState.Loading)
 
-    fun onFilterSelected(filter: JournalFilter) {
-        _filter.value = filter
+    fun onQueryChange(query: String) {
+        _query.value = query
+    }
+
+    /** Picking the chip that is already on turns it off. */
+    fun onCategorySelected(category: QuestionCategory?) {
+        _category.value = if (_category.value == category) null else category
     }
 
     fun delete(id: Long) {

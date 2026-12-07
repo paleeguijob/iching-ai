@@ -3,6 +3,12 @@ package com.iching.ai.navigation
 import kotlinx.serialization.Serializable
 
 @Serializable data object HomeRoute
+/** The I Ching page: the question box and the coins. */
+/** [question] and [category] fill the page in, as when the journal asks again. */
+@Serializable data class IChingRoute(val question: String = "", val category: String? = null)
+/** The Siam Si page: pick a set, pray, start the draw. */
+/** [setId] comes chosen, as when the journal draws again from the same set. */
+@Serializable data class SiamSiPickRoute(val setId: String? = null)
 /** [resumeId] is a journal entry whose cast the hermit is asked about again, instead of a new cast; a non-null [yearOf] reads that year's hexagram, with no toss. */
 @Serializable data class DivinationRoute(val question: String, val category: String? = null, val resumeId: Long? = null, val yearOf: Int? = null)
 /** The question screen for asking the hermit about the year hexagram. */

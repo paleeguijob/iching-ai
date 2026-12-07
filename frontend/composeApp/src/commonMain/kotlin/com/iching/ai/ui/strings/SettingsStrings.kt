@@ -9,6 +9,15 @@ interface SettingsStrings {
     val pageFeedback: String
     val pageAbout: String
 
+    /** The Premium card at the head of the More tab. */
+    val premiumPitch: String
+    fun memberUntil(untilMillis: Long): String
+    /** The three tiles under it: readings left today, coins, and days in a row. */
+    val statReadingsLeft: String
+    val statCoins: String
+    fun statDays(days: Int): String
+    val statStreak: String
+
     val pushBlockedTitle: String
     val pushBlockedBody: String
 
@@ -77,6 +86,13 @@ interface SettingsStrings {
     val linkedCarriedOver: String
     val linkedPartial: String
     val linkFailed: String
+    /** The account block at the top of Settings. */
+    val signInTitle: String
+    val signOut: String
+    val signOutTitle: String
+    val signOutBody: String
+    val signedOut: String
+    val signOutFailed: String
     val restoreFailed: String
     val deleteFailed: String
     fun syncAdded(count: Int): String
@@ -94,18 +110,24 @@ interface SettingsStrings {
 object ThSettingsStrings : SettingsStrings {
     private val lang = AppLanguage.TH
 
-    override val pageMain = "ตั้งค่า"
-    override val pageAccount = "บัญชีและการซื้อ"
+    override val pageMain = "อื่นๆ"
+    override val pageAccount = "การซื้อและข้อมูลบัญชี"
     override val pageFeedback = "ความเห็นและแชร์แอป"
     override val pageAbout = "เกี่ยวกับแอป"
 
     override val pushBlockedTitle = "ยังไม่ได้รับอนุญาตให้แจ้งเตือน"
     override val pushBlockedBody = "โปรดเปิดการแจ้งเตือนของแอปนี้ในการตั้งค่าของเครื่อง"
 
+    override val premiumPitch = "คำทำนายจากนักพรตวันละ ๕ ครั้ง\nถามต่อได้ ไม่มีโฆษณา"
+    override fun memberUntil(untilMillis: Long) = "สมาชิกถึง ${formatDate(untilMillis, lang)}"
+    override val statReadingsLeft = "เหลือวันนี้"
+    override val statCoins = "เหรียญ"
+    override fun statDays(days: Int) = "${formatNumber(days, lang)} วัน"
+    override val statStreak = "ต่อเนื่อง"
     override val planPremium = "Premium"
     override val planFree = "ผู้ใช้ทั่วไป"
-    override fun readingsLeftToday(n: Int) = "วันนี้เหลือ $n คำทำนาย"
-    override fun coinsNote(coins: Int) = "เหรียญ $coins (ไม่มีวันหมดอายุ)"
+    override fun readingsLeftToday(n: Int) = "วันนี้เหลือ ${formatNumber(n, lang)} คำทำนาย"
+    override fun coinsNote(coins: Int) = "เหรียญ ${formatNumber(coins, lang)} (ไม่มีวันหมดอายุ)"
     override fun until(untilMillis: Long) = "ถึง ${formatDate(untilMillis, lang)}"
     override val details = "รายละเอียด"
     override val upgrade = "อัปเกรด"
@@ -167,9 +189,17 @@ object ThSettingsStrings : SettingsStrings {
     override val linkedCarriedOver = "เชื่อมบัญชีแล้ว การซื้อและบันทึกชะตาจะติดตามท่านไปยังเครื่องใหม่"
     override val linkedPartial = "เชื่อมบัญชีแล้ว แต่ยังย้ายการซื้อหรือเหรียญจากเครื่องนี้ไม่ครบ โปรดตรวจสอบอินเทอร์เน็ตแล้วกดกู้คืนการซื้อ"
     override val linkFailed = "เชื่อมบัญชีไม่สำเร็จ โปรดลองใหม่อีกครั้ง"
+    override val signInTitle = "ลงชื่อเข้าใช้"
+    override val signOut = "ออกจากระบบ"
+    override val signOutTitle = "ออกจากระบบ?"
+    override val signOutBody =
+        "บันทึกชะตาบนเครื่องนี้จะถูกล้าง และจะกลับมาเมื่อท่านลงชื่อเข้าใช้บัญชีนี้อีกครั้ง " +
+            "การสมัครสมาชิกและเหรียญยังอยู่กับบัญชีเดิม"
+    override val signedOut = "ออกจากระบบแล้ว"
+    override val signOutFailed = "ออกจากระบบไม่สำเร็จ โปรดลองใหม่อีกครั้ง"
     override val restoreFailed = "กู้คืนไม่สำเร็จ โปรดลองใหม่อีกครั้ง"
     override val deleteFailed = "ลบบัญชีไม่สำเร็จ โปรดตรวจสอบอินเทอร์เน็ตแล้วลองใหม่"
-    override fun syncAdded(count: Int) = "ดึงบันทึกชะตาจากระบบมา $count รายการ"
+    override fun syncAdded(count: Int) = "ดึงบันทึกชะตาจากระบบมา ${formatNumber(count, lang)} รายการ"
     override val syncUpToDate = "บันทึกชะตาในเครื่องเป็นปัจจุบันแล้ว"
     override val syncPremiumOnly = "การดึงบันทึกชะตาจากระบบเป็นสิทธิ์ของสมาชิก Premium"
     override val syncFailed = "ดึงบันทึกชะตาไม่สำเร็จ โปรดตรวจสอบอินเทอร์เน็ตแล้วลองใหม่"
@@ -184,14 +214,20 @@ object ThSettingsStrings : SettingsStrings {
 object EnSettingsStrings : SettingsStrings {
     private val lang = AppLanguage.EN
 
-    override val pageMain = "Settings"
-    override val pageAccount = "Account and purchases"
+    override val pageMain = "More"
+    override val pageAccount = "Purchases and account data"
     override val pageFeedback = "Feedback and sharing"
     override val pageAbout = "About the app"
 
     override val pushBlockedTitle = "Notifications are not allowed yet"
     override val pushBlockedBody = "Please turn on notifications for this app in your device settings."
 
+    override val premiumPitch = "Five readings a day from the hermit,\nwith follow-up questions and no ads"
+    override fun memberUntil(untilMillis: Long) = "Member until ${formatDate(untilMillis, lang)}"
+    override val statReadingsLeft = "Left today"
+    override val statCoins = "Coins"
+    override fun statDays(days: Int) = if (days == 1) "1 day" else "$days days"
+    override val statStreak = "In a row"
     override val planPremium = "Premium"
     override val planFree = "Free plan"
     override fun readingsLeftToday(n: Int) = "$n ${if (n == 1) "reading" else "readings"} left today"
@@ -259,6 +295,14 @@ object EnSettingsStrings : SettingsStrings {
     override val linkedCarriedOver = "Account linked. Your purchases and journal will follow you to a new device."
     override val linkedPartial = "Account linked, but some purchases or coins from this device were not moved. Please check your connection and tap Restore purchases."
     override val linkFailed = "Could not link the account. Please try again."
+    override val signInTitle = "Sign in"
+    override val signOut = "Sign out"
+    override val signOutTitle = "Sign out?"
+    override val signOutBody =
+        "Your journal will be cleared from this device and will come back when you sign in to this account again. " +
+            "Your subscription and coins stay with the account."
+    override val signedOut = "Signed out"
+    override val signOutFailed = "Could not sign out. Please try again."
     override val restoreFailed = "Could not restore. Please try again."
     override val deleteFailed = "Could not delete the account. Please check your connection and try again."
     override fun syncAdded(count: Int) = "Fetched $count ${if (count == 1) "journal entry" else "journal entries"} from the server"

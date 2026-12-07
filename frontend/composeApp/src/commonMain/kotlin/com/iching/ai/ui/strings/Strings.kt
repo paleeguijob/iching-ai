@@ -12,6 +12,7 @@ interface Strings {
     val reading: ReadingStrings
     val onboarding: OnboardingStrings
     val siamsi: SiamSiStrings
+    val prayer: PrayerStrings
     val share: ShareStrings
     val daily: DailyStrings
     val year: YearStrings
@@ -31,6 +32,7 @@ private object ThStrings : Strings {
     override val reading = ThReadingStrings
     override val onboarding = ThOnboardingStrings
     override val siamsi = ThSiamSiStrings
+    override val prayer = ThPrayerStrings
     override val share = ThShareStrings
     override val daily = ThDailyStrings
     override val year = ThYearStrings
@@ -50,6 +52,7 @@ private object EnStrings : Strings {
     override val reading = EnReadingStrings
     override val onboarding = EnOnboardingStrings
     override val siamsi = EnSiamSiStrings
+    override val prayer = EnPrayerStrings
     override val share = EnShareStrings
     override val daily = EnDailyStrings
     override val year = EnYearStrings
