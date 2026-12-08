@@ -55,14 +55,44 @@ final class IosAuth: NSObject, NativeAuth {
     }
 
     func linkApple(callback: ResultCallback) {
+        runAppleFlow(callback: callback) { apple, nonce in
+            guard let tokenData = apple.identityToken, let token = String(data: tokenData, encoding: .utf8) else {
+                callback.onResult(value: nil, error: "No identity token")
+                return
+            }
+            Self.linkOrSignIn(
+                OAuthProvider.appleCredential(withIDToken: token, rawNonce: nonce, fullName: apple.fullName),
+                callback: callback
+            )
+        }
+    }
+
+    /// App Store 5.1.1(v): deleting the account must revoke Sign in with Apple. Apple only hands out
+    /// the authorization code Firebase needs at sign-in, so ask once more, then revoke while still signed in.
+    func revokeAppleAccess(callback: ResultCallback) {
+        runAppleFlow(callback: callback) { apple, _ in
+            guard let codeData = apple.authorizationCode, let code = String(data: codeData, encoding: .utf8) else {
+                callback.onResult(value: nil, error: "No authorization code")
+                return
+            }
+            Auth.auth().revokeToken(withAuthorizationCode: code) { error in
+                callback.onResult(value: error == nil ? "ok" : nil, error: error?.localizedDescription)
+            }
+        }
+    }
+
+    private func runAppleFlow(
+        callback: ResultCallback,
+        onSuccess: @escaping (ASAuthorizationAppleIDCredential, String) -> Void
+    ) {
         let flow = AppleSignInFlow { [weak self] result in
             self?.appleFlow = nil
             switch result {
             case .failure(let error):
                 let cancelled = (error as? ASAuthorizationError)?.code == .canceled
                 callback.onResult(value: nil, error: cancelled ? "cancelled" : error.localizedDescription)
-            case .success(let credential):
-                Self.linkOrSignIn(credential, callback: callback)
+            case .success(let (credential, nonce)):
+                onSuccess(credential, nonce)
             }
         }
         appleFlow = flow
@@ -97,12 +127,12 @@ final class IosAuth: NSObject, NativeAuth {
     }
 }
 
-/// One Sign in with Apple request, with the nonce Firebase needs.
+/// One Sign in with Apple request; succeeds with Apple's credential and the raw nonce Firebase needs.
 private final class AppleSignInFlow: NSObject, ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding {
-    private let completion: (Result<AuthCredential, Error>) -> Void
+    private let completion: (Result<(ASAuthorizationAppleIDCredential, String), Error>) -> Void
     private let nonce = AppleSignInFlow.randomNonce()
 
-    init(completion: @escaping (Result<AuthCredential, Error>) -> Void) {
+    init(completion: @escaping (Result<(ASAuthorizationAppleIDCredential, String), Error>) -> Void) {
         self.completion = completion
     }
 
@@ -117,13 +147,11 @@ private final class AppleSignInFlow: NSObject, ASAuthorizationControllerDelegate
     }
 
     func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization) {
-        guard let apple = authorization.credential as? ASAuthorizationAppleIDCredential,
-              let tokenData = apple.identityToken,
-              let token = String(data: tokenData, encoding: .utf8) else {
-            completion(.failure(NSError(domain: "AppleSignIn", code: 1, userInfo: [NSLocalizedDescriptionKey: "No identity token"])))
+        guard let apple = authorization.credential as? ASAuthorizationAppleIDCredential else {
+            completion(.failure(NSError(domain: "AppleSignIn", code: 1, userInfo: [NSLocalizedDescriptionKey: "No Apple ID credential"])))
             return
         }
-        completion(.success(OAuthProvider.appleCredential(withIDToken: token, rawNonce: nonce, fullName: apple.fullName)))
+        completion(.success((apple, nonce)))
     }
 
     func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {

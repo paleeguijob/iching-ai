@@ -62,6 +62,7 @@ class AndroidAuth(
     override fun supportsGoogle(): Boolean = webClientId() != null
 
     override fun linkApple(callback: ResultCallback) = callback.onResult(null, "Sign in with Apple is not offered on Android")
+    override fun revokeAppleAccess(callback: ResultCallback) = callback.onResult("ok", null)
 
     override fun linkGoogle(callback: ResultCallback) {
         val activity = activities.current ?: return callback.onResult(null, "no activity")

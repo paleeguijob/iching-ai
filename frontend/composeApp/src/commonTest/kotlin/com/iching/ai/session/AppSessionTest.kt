@@ -49,6 +49,7 @@ internal class FakeAuth : NativeAuth {
     override fun idToken(forceRefresh: Boolean, callback: ResultCallback) = callback.onResult("token", null)
     override fun appCheckToken(callback: ResultCallback) = callback.onResult("ac", null)
     override fun linkApple(callback: ResultCallback) = callback.onResult(null, "unused")
+    override fun revokeAppleAccess(callback: ResultCallback) = callback.onResult("ok", null)
     override fun linkGoogle(callback: ResultCallback) = callback.onResult(null, "unused")
     override fun supportsApple() = false
     override fun supportsGoogle() = false

@@ -222,7 +222,7 @@ scripts/secrets.sh pull     # เขียนไฟล์ลงตำแหน�
 ## 9. iOS (ทำภายหลัง เมื่อสมัคร Apple Developer $99/ปี แล้ว)
 
 **ต้องแก้โค้ดก่อน**
-- ☐ **ถอนสิทธิ์ Sign in with Apple ตอนลบบัญชี** — ตอนนี้ยังไม่มีโค้ด revoke และ Apple กำหนดให้ทำ
+- ☑ **ถอนสิทธิ์ Sign in with Apple ตอนลบบัญชี** — ก่อนลบ แอปขอยืนยันกับ Apple อีกครั้งแล้วเรียก `Auth.revokeToken(withAuthorizationCode:)` (`IosAuth.revokeAppleAccess`) ถ้าผู้ใช้ปิดหน้าต่าง Apple บัญชีจะไม่ถูกลบ
 - ☐ **Push กวาประจำวัน (v1.1)** — อัปโหลด APNs key ใน Firebase, เพิ่ม `FirebaseMessaging` ใน Xcode และทำ `IosNotifications` ใน `Bridges/IosAdsAndAnalytics.swift` ให้ทำงานจริง (ตอนนี้ `isSupported()` คืน `false` แอปจึงซ่อนสวิตช์) แล้วเรียก `PendingNavigation.requestDaily()` เมื่อแตะแจ้งเตือน
 - ☐ **สี status bar ของธีมมืด (v1.1)** — `SystemBars.ios.kt` ยังไม่ทำงาน ตัวอักษร status bar จะเป็นสีเข้มบนพื้นเข้มในธีมราตรีหมึก
 - ☐ **เขย่าเซียมซีด้วยเซ็นเซอร์ (v1.4)** — `ShakeDetector.ios.kt` ยังไม่ต่อ CoreMotion ตอนนี้บน iOS เขย่าได้ด้วยการกดค้างที่กระบอกเท่านั้น
@@ -230,7 +230,7 @@ scripts/secrets.sh pull     # เขียนไฟล์ลงตำแหน�
 - ☐ แยก RevenueCat test key ของ debug ออกจาก release แบบเดียวกับ Android และตรวจว่า SDK เป็น 5.43.0 ขึ้นไป
 
 **Firebase**
-- ☐ Authentication: เปิด **Apple**
+- ☐ Authentication: เปิด **Apple** และกรอก "OAuth code flow configuration" ให้ครบ (Apple Team ID `YK3KGN787C`, Key ID และ private key `.p8` ของ key ที่เปิด Sign in with Apple ใน developer.apple.com → Keys) — ถ้าไม่กรอก Firebase จะถอนสิทธิ์ Apple ตอนลบบัญชีไม่ได้
 - ☐ ลงทะเบียนแอป iOS (bundle id เดียวกับใน Xcode) → วาง `GoogleService-Info.plist` ที่ `frontend/iosApp/iosApp/`
 - ☐ App Check: **App Attest**
 
@@ -263,7 +263,7 @@ scripts/secrets.sh pull     # เขียนไฟล์ลงตำแหน�
   > คำถามเกี่ยวกับการทำร้ายตนเองจะได้รับข้อมูลสายด่วน 1323 แทนคำทำนาย
   > ทดสอบ: ใช้งานได้ทันทีโดยไม่ต้องสมัครบัญชี (anonymous) · ทดสอบการซื้อด้วย Sandbox account
 - ☐ Screenshot 6.7"/6.5" + คำอธิบายภาษาไทย คำค้น: อี้จิง, เสี่ยงทาย, ดูดวง, เซียมซี, I Ching, คัมภีร์, ทำนาย
-- ☐ ทดสอบซ้ำตามหัวข้อ 7 บน iOS: ซื้อ/restore ผ่าน Sandbox, ผูก Sign in with Apple, ลบบัญชีแล้วสิทธิ์ Apple ถูกถอน
+- ☐ ทดสอบซ้ำตามหัวข้อ 7 บน iOS: ซื้อ/restore ผ่าน Sandbox, ผูก Sign in with Apple, ลบบัญชีแล้วสิทธิ์ Apple ถูกถอน (เช็กที่ Settings → Apple ID → Sign in with Apple ในเครื่อง ต้องไม่เห็นแอปนี้แล้ว)
 
 ---
 
