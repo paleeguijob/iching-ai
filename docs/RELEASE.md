@@ -227,12 +227,12 @@ scripts/secrets.sh pull     # เขียนไฟล์ลงตำแหน�
 - ☐ **สี status bar ของธีมมืด (v1.1)** — `SystemBars.ios.kt` ยังไม่ทำงาน ตัวอักษร status bar จะเป็นสีเข้มบนพื้นเข้มในธีมราตรีหมึก
 - ☐ **เขย่าเซียมซีด้วยเซ็นเซอร์ (v1.4)** — `ShakeDetector.ios.kt` ยังไม่ต่อ CoreMotion ตอนนี้บน iOS เขย่าได้ด้วยการกดค้างที่กระบอกเท่านั้น
 - ☐ **ปุ่ม "ให้คะแนนแอป" (v1.4)** — ได้ App Store id แล้วให้ `IosReview.storeUrls()` ใน `Bridges/IosReview.swift` คืน `["https://apps.apple.com/app/id<id>?action=write-review"]` (ตอนนี้คืนรายการว่าง แอปจึงซ่อนแถวนี้บน iOS; หน้าต่างให้ดาวในแอปทำงานแล้ว)
-- ☐ แยก RevenueCat test key ของ debug ออกจาก release แบบเดียวกับ Android และตรวจว่า SDK เป็น 5.43.0 ขึ้นไป
+- ☑ แยก RevenueCat test key แล้ว: ใส่ `REVENUECAT_IOS_TEST_KEY = test_...` ใน `Secrets.xcconfig` (ใช้เฉพาะ Debug) · Release build ไม่ผ่านถ้า `REVENUECAT_IOS_KEY` เป็น `test_` และ Archive ต้องมี key `appl_` · SDK ที่ล็อกไว้คือ 5.100.0
 
 **Firebase**
 - ☐ Authentication: เปิด **Apple** และกรอก "OAuth code flow configuration" ให้ครบ (Apple Team ID `YK3KGN787C`, Key ID และ private key `.p8` ของ key ที่เปิด Sign in with Apple ใน developer.apple.com → Keys) — ถ้าไม่กรอก Firebase จะถอนสิทธิ์ Apple ตอนลบบัญชีไม่ได้
 - ☐ ลงทะเบียนแอป iOS (bundle id เดียวกับใน Xcode) → วาง `GoogleService-Info.plist` ที่ `frontend/iosApp/iosApp/`
-- ☐ App Check: **App Attest**
+- ☑ App Check: **App Attest** (ลงทะเบียนแล้ว 2026-12-08, TTL 1 ชม.) · debug token ของ "Aii iPhone" ลงทะเบียนแล้ว — เครื่องอื่นอ่าน `GACAppCheckDebugToken` จาก `Library/Preferences/com.iching.ai.plist` ของ debug build
 
 **RevenueCat**
 - ☐ เพิ่มแอป App Store + อัปโหลด In-App Purchase Key จาก App Store Connect
