@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1350" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      @font-face { font-family: Charm; src: url('assets/fonts/charm_700.ttf'); font-weight: 700; }
+      @font-face { font-family: PlexThai; src: url('assets/fonts/plex_thai_looped_400.ttf'); font-weight: 400; }
+      @font-face { font-family: PlexThai; src: url('assets/fonts/plex_thai_looped_600.ttf'); font-weight: 600; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1350px; overflow: hidden; background: #F3DDD0; }
+      #root { position: relative; width: 1080px; height: 1350px; overflow: hidden; font-family: PlexThai; }
+      #bg { position: absolute; inset: 0; background: radial-gradient(120% 80% at 50% 0%, #FBEDE4 0%, #F1D3C3 60%, #E9C0AC 100%); }
+      #band { position: absolute; left: 0; top: 1040px; width: 1080px; height: 310px; background: #A8322A; }
+      #kicker { position: absolute; left: 80px; top: 70px; display: flex; align-items: center; gap: 18px; font: 600 34px PlexThai; color: #A8322A; }
+      #kicker span { display: inline-block; padding: 8px 22px; border-radius: 30px; background: #FFF6EF; border: 2px solid #E2B9A6; }
+      #title { position: absolute; left: 80px; width: 920px; top: 175px; font: 700 80px Charm; color: #7A2018; line-height: 1.4; }
+      #sub { position: absolute; left: 82px; width: 920px; top: 420px; font: 400 36px PlexThai; color: #4A3A36; line-height: 1.45; }
+      .phone { position: absolute; width: 280px; height: 560px; border-radius: 42px; border: 10px solid #1D2130; overflow: hidden;
+        background: #1D2130; box-shadow: 0 30px 60px rgba(90, 30, 20, 0.35); }
+      .phone img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+      #p1 { left: 90px; top: 565px; transform: rotate(-6deg); }
+      #p2 { left: 400px; top: 515px; z-index: 2; }
+      #p3 { left: 710px; top: 565px; transform: rotate(6deg); }
+      .cap { position: absolute; top: 1162px; width: 280px; text-align: center; font: 600 30px PlexThai; color: #FFE9C9; }
+      #c1 { left: 90px; } #c2 { left: 400px; } #c3 { left: 710px; }
+      #brand { position: absolute; left: 0; width: 1080px; top: 1252px; display: flex; align-items: center; justify-content: center; gap: 22px; }
+      #brand img { width: 76px; height: 76px; border-radius: 18px; }
+      #brand div { font: 600 38px PlexThai; color: #FFFFFF; }
+      #brand b { font: 700 48px Charm; color: #FFE9C9; margin-right: 8px; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="1" data-width="1080" data-height="1350">
+      <div id="bg"></div>
+      <div id="band"></div>
+      <div id="kicker"><span>ทำเองคนเดียว</span><span>ฟรีบน Android</span></div>
+      <div id="title">ผมทำแอปดูดวงอี้จิง<br>ให้คนไทยอ่านเข้าใจง่าย</div>
+      <div id="sub">ตั้งคำถาม โยนเหรียญ 6 ครั้ง แล้วนักพรตอธิบายคำทำนาย<br>โดยอ้างอิงคัมภีร์จริงทั้ง 64 กวา · มีเซียมซีด้วย</div>
+      <div class="phone" id="p1"><img src="assets/01-home.png" alt="" /></div>
+      <div class="phone" id="p2"><img src="assets/04-card.png" alt="" /></div>
+      <div class="phone" id="p3"><img src="assets/07-siamsi-slip.png" alt="" /></div>
+      <div class="cap" id="c1">เสี่ยงทายอี้จิง</div>
+      <div class="cap" id="c2">การ์ดคำทำนาย</div>
+      <div class="cap" id="c3">เซียมซีพร้อมคำแปล</div>
+      <div id="brand"><img src="assets/icon.png" alt="" /><div><b>อี้จิง Ai</b> ดาวน์โหลดฟรีบน Google Play</div></div>
+    </div>
+    <script>
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>
