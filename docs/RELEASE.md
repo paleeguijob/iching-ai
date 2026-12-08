@@ -241,7 +241,8 @@ scripts/secrets.sh pull     # เขียนไฟล์ลงตำแหน�
 
 **AdMob**
 - ☐ สร้างแอป iOS + ad unit Rewarded → ใน `Secrets.xcconfig` ใส่ `ADMOB_APP_ID_IOS = ...`, `ADMOB_REWARDED_IOS = ...`
-- ☐ อัปเดตรายการ `SKAdNetworkItems` ใน `Info.plist` ให้ครบตามเอกสาร AdMob ล่าสุด (ตอนนี้ใส่ของ Google ไว้ 1 รายการ)
+- ☑ `SKAdNetworkItems` ครบ 50 รายการตามหน้า 3p-skadnetworks ของ AdMob (อัปเดต 30 ม.ค. 2026) — เช็กหน้านั้นซ้ำก่อนส่งแต่ละเวอร์ชัน
+- ℹ️ Debug ใช้ test ad ของ Google เสมอ (เหมือน Android) · Archive จะไม่ผ่านถ้ายังเป็น test id
 
 **Build**
 1. ☐ เปิด `frontend/iosApp/iosApp.xcodeproj` → Xcode จะดึง Swift packages (Firebase 12, RevenueCat 5, Google Mobile Ads 12, UMP 3) ให้เอง

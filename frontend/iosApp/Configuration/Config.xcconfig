@@ -13,9 +13,17 @@ REVENUECAT_IOS_KEY=
 REVENUECAT_IOS_TEST_KEY=
 REVENUECAT_TEST_KEY_IN_APP=$(REVENUECAT_IOS_TEST_KEY)
 REVENUECAT_TEST_KEY_IN_APP[config=Release]=
-// AdMob ids. Defaults are Google's public TEST ids — replace before release.
-ADMOB_APP_ID_IOS=ca-app-pub-3940256099942544~1458002511
-ADMOB_REWARDED_IOS=ca-app-pub-3940256099942544/1712485313
+// AdMob ids. Defaults are Google's public TEST ids — set the real ones in Secrets.xcconfig.
+// An archive refuses the test ids.
+ADMOB_TEST_APP_ID_IOS=ca-app-pub-3940256099942544~1458002511
+ADMOB_TEST_REWARDED_IOS=ca-app-pub-3940256099942544/1712485313
+ADMOB_APP_ID_IOS=$(ADMOB_TEST_APP_ID_IOS)
+ADMOB_REWARDED_IOS=$(ADMOB_TEST_REWARDED_IOS)
+// Debug always serves Google's test ads (as on Android), so tapping our own ads can't get the AdMob account flagged.
+ADMOB_APP_ID_IN_APP=$(ADMOB_TEST_APP_ID_IOS)
+ADMOB_APP_ID_IN_APP[config=Release]=$(ADMOB_APP_ID_IOS)
+ADMOB_REWARDED_IN_APP=$(ADMOB_TEST_REWARDED_IOS)
+ADMOB_REWARDED_IN_APP[config=Release]=$(ADMOB_REWARDED_IOS)
 
 // Optional, not committed: put real values in Secrets.xcconfig next to this file.
 #include? "Secrets.xcconfig"
