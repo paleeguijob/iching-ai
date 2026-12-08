@@ -1,0 +1,44 @@
+<template>
+  <style>
+    @font-face { font-family: Charm; src: url('assets/fonts/charm_700.ttf'); font-weight: 700; }
+    @font-face { font-family: PlexThai; src: url('assets/fonts/plex_thai_looped_400.ttf'); font-weight: 400; }
+    @font-face { font-family: PlexThai; src: url('assets/fonts/plex_thai_looped_600.ttf'); font-weight: 600; }
+    #sticks { position: absolute; inset: 0; }
+    #sticks-kicker { position: absolute; left: 120px; width: 768px; top: 250px; text-align: center; font: 600 46px PlexThai; color: #FBE7B5; }
+    #sticks-title { position: absolute; left: 120px; width: 768px; top: 405px; text-align: center; font: 700 120px Charm; color: #FFF4DA;
+      line-height: 1.05; text-shadow: 0 8px 30px rgba(0, 0, 20, 0.6); }
+    #sticks-cyl { position: absolute; left: 375px; top: 790px; width: 240px; height: 497px; transform-origin: 50% 90%; z-index: 3; }
+    #sticks-cyl img { width: 240px; height: 497px; filter: drop-shadow(0 20px 30px rgba(0, 0, 20, 0.6)); }
+    .sticks-st { position: absolute; top: 650px; width: 60px; height: 420px; z-index: 2; }
+    .sticks-st img { position: absolute; left: -180px; top: 180px; width: 420px; height: 45px; transform: rotate(-90deg); }
+    .sticks-st div { position: absolute; left: -10px; top: -78px; width: 80px; height: 80px; border-radius: 40px; background: #FFF4DA;
+      color: #A8322A; font: 600 48px PlexThai; display: flex; align-items: center; justify-content: center; }
+    #sticks-s1 { left: 390px; } #sticks-s2 { left: 465px; } #sticks-s3 { left: 540px; }
+  </style>
+  <div id="sticks" data-composition-id="sticks" data-width="1080" data-height="1920">
+    <div id="sticks-kicker">เซียมซี เสี่ยงทาย</div>
+    <div id="sticks-title">เลือก 1 ไม้</div>
+    <div class="sticks-st" id="sticks-s1"><img id="sticks-s1-img" src="assets/art/siamsi_stick.png" alt="" /><div>๑</div></div>
+    <div class="sticks-st" id="sticks-s2"><img id="sticks-s2-img" src="assets/art/siamsi_stick.png" alt="" /><div>๒</div></div>
+    <div class="sticks-st" id="sticks-s3"><img id="sticks-s3-img" src="assets/art/siamsi_stick.png" alt="" /><div>๓</div></div>
+    <div id="sticks-cyl"><img src="assets/art/siamsi_cylinder.png" alt="" /></div>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      const p = "#sticks";
+      // frame 0 already shows the sticks raised: it is the thumbnail
+      tl.fromTo(p + "-cyl", { rotation: 0 }, { rotation: 6, duration: 0.11, ease: "sine.inOut", yoyo: true, repeat: 11 }, 0.3);
+      tl.fromTo("." + "sticks-st", { y: 0, rotation: 0 }, { y: 14, rotation: 3, duration: 0.11, ease: "sine.inOut", yoyo: true, repeat: 11, stagger: 0.04 }, 0.3);
+      // "ไม้ที่หนึ่ง สอง หรือสาม": the sticks rise until only their ends stay in the cylinder, then fan out from its mouth
+      tl.to([p + "-kicker", p + "-title"], { opacity: 0, y: -50, duration: 0.3, ease: "power2.in" }, 4.075 - 0.1);
+      tl.set("." + "sticks-st", { transformOrigin: "50% 100%" }, 4.075);
+      tl.to("." + "sticks-st", { y: -230, rotation: 0, duration: 0.35, ease: "power3.out", stagger: 0.06 }, 4.075);
+      tl.to(p + "-s1", { x: -20, rotation: -20, duration: 0.45, ease: "back.out(1.8)" }, 4.075 + 0.45);
+      tl.to(p + "-s2", { y: -260, duration: 0.45, ease: "back.out(1.8)" }, 4.075 + 0.45);
+      tl.to(p + "-s3", { x: 20, rotation: 20, duration: 0.45, ease: "back.out(1.8)" }, 4.075 + 0.45);
+      tl.fromTo("." + "sticks-st div", { scale: 1 }, { scale: 1.25, duration: 0.2, ease: "power2.out", yoyo: true, repeat: 1, stagger: 0.35 }, 4.075 + 0.95);
+      window.__timelines["sticks"] = tl;
+    })();
+  </script>
+</template>

@@ -1,0 +1,36 @@
+<template>
+  <style>
+    @font-face { font-family: Charm; src: url('assets/fonts/charm_700.ttf'); font-weight: 700; }
+    @font-face { font-family: PlexThai; src: url('assets/fonts/plex_thai_looped_400.ttf'); font-weight: 400; }
+    @font-face { font-family: PlexThai; src: url('assets/fonts/plex_thai_looped_600.ttf'); font-weight: 600; }
+    #tip2 { position: absolute; inset: 0; }
+    #tip2-num { position: absolute; left: 120px; top: 290px; width: 200px; height: 200px; border-radius: 100px; background: #F2C35B;
+      color: #5A1A10; font: 700 140px Charm; display: flex; align-items: center; justify-content: center; line-height: 1; padding-top: 20px;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45); }
+    #tip2-label { position: absolute; left: 350px; top: 300px; font: 600 44px PlexThai; color: #FBE7B5; }
+    #tip2-title { position: absolute; left: 350px; width: 560px; top: 380px; font: 700 64px Charm; color: #FFF4DA; line-height: 1.15; white-space: nowrap;
+      text-shadow: 0 6px 24px rgba(0, 0, 0, 0.6); }
+    #tip2-card { position: absolute; left: 120px; top: 580px; width: 700px; height: 500px; border-radius: 40px; background: #FBF3EC;
+      border: 5px solid #E9C27A; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5); }
+    #tip2-img { position: absolute; left: 170px; top: 20px; width: 360px; height: 360px; }
+    #tip2-sub { position: absolute; left: 30px; width: 640px; top: 395px; text-align: center; font: 600 46px PlexThai; color: #A8322A; }
+  </style>
+  <div id="tip2" data-composition-id="tip2" data-width="1080" data-height="1920">
+    <div id="tip2-num">๒</div>
+    <div id="tip2-label">ข้อที่ ๒</div>
+    <div id="tip2-title">ถามว่าควรทำอย่างไร</div>
+    <div id="tip2-card"><img id="tip2-img" src="assets/art/sage_searching.png" alt="" /><div id="tip2-sub">ดีกว่าถามแค่ ใช่ หรือ ไม่ใช่</div></div>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      const p = "#tip2";
+      tl.fromTo(p + "-num", { opacity: 0, scale: 0.3, rotation: -90 }, { opacity: 1, scale: 1, rotation: 0, duration: 0.45, ease: "back.out(1.8)" }, 0);
+      tl.fromTo([p + "-label", p + "-title"], { opacity: 0, x: 60 }, { opacity: 1, x: 0, duration: 0.4, ease: "power3.out", stagger: 0.08 }, 0.15);
+      tl.fromTo(p + "-card", { opacity: 0, y: 120 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 0.3);
+      tl.fromTo(p + "-sub", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 2.313);
+      tl.fromTo(p + "-img", { y: 0 }, { y: -12, duration: 0.7, ease: "sine.inOut", yoyo: true, repeat: Math.max(1, Math.floor(5.763 / 0.7) - 1) }, 0.8);
+      window.__timelines["tip2"] = tl;
+    })();
+  </script>
+</template>

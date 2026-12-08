@@ -1,0 +1,43 @@
+<template>
+  <style>
+    {{fonts}}
+    #{{id}} { position: absolute; inset: 0; }
+    #{{id}}-badge { position: absolute; left: 120px; width: 700px; top: 300px; text-align: center; font: 600 44px PlexThai; color: #FBE7B5; }
+    #{{id}}-card { position: absolute; left: 150px; top: 380px; width: 640px; height: 720px; background: #FBF3EC; border-radius: 24px;
+      border: 6px solid #B8382C; box-shadow: 0 30px 80px rgba(0, 0, 20, 0.6); }
+    #{{id}}-inner { position: absolute; inset: 16px; border: 2px solid #E9C27A; border-radius: 12px; }
+    #{{id}}-head { position: absolute; left: 0; width: 640px; top: 34px; text-align: center; font: 600 40px PlexThai; color: #7A4A3A; }
+    #{{id}}-num { position: absolute; left: 0; width: 640px; top: 100px; text-align: center; font: 600 150px PlexThai; color: #A8322A; line-height: 1.3; }
+    #{{id}}-poem { position: absolute; left: 50px; width: 540px; top: 325px; text-align: center; font: 700 50px Charm; color: #2B3142; line-height: 1.6; }
+    #{{id}}-rule { position: absolute; left: 220px; width: 200px; top: 512px; height: 4px; background: #E9C27A; border-radius: 2px; }
+    #{{id}}-k1 { position: absolute; left: 40px; width: 560px; top: 545px; text-align: center; font: 600 54px PlexThai; color: #A8322A; }
+    #{{id}}-k2 { position: absolute; left: 40px; width: 560px; top: 615px; text-align: center; font: 400 40px PlexThai; color: #2B3142; }
+  </style>
+  <div id="{{id}}" data-composition-id="{{id}}" data-width="1080" data-height="1920">
+    <div id="{{id}}-badge">{{badge}}</div>
+    <div id="{{id}}-card">
+      <div id="{{id}}-inner"></div>
+      <div id="{{id}}-head">เซียมซีกวนอิม ใบที่</div>
+      <div id="{{id}}-num">{{num}}</div>
+      <div id="{{id}}-poem">“{{poem}}”</div>
+      <div id="{{id}}-rule"></div>
+      <div id="{{id}}-k1">{{k1}}</div>
+      <div id="{{id}}-k2">{{k2}}</div>
+    </div>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      const p = "#{{id}}";
+      tl.fromTo(p + "-badge", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.3, ease: "power3.out" }, 0);
+      tl.fromTo(p + "-card", { opacity: 0, y: 500, rotation: 8, scaleY: 0.3 }, { opacity: 1, y: 0, rotation: 0, scaleY: 1, duration: 0.55, ease: "back.out(1.4)" }, 0.05);
+      tl.fromTo(p + "-num", { opacity: 0, scale: 1.6 }, { opacity: 1, scale: 1, duration: 0.35, ease: "power3.out" }, 0.4);
+      tl.fromTo(p + "-poem", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }, 0.6);
+      tl.fromTo(p + "-rule", { scaleX: 0 }, { scaleX: 1, duration: 0.3, ease: "power2.out" }, 0.8);
+      tl.fromTo(p + "-k1", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, {{k1_at}});
+      tl.fromTo(p + "-k2", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, {{k2_at}});
+      tl.fromTo(p + "-card", { x: 0 }, { x: 0, duration: 0.01 }, {{dur}} - 0.02);
+      window.__timelines["{{id}}"] = tl;
+    })();
+  </script>
+</template>
