@@ -2,6 +2,10 @@ TEAM_ID=YK3KGN787C
 BUNDLE_ID=com.iching.ai
 APP_NAME=IChingAI
 
+// Keep equal to versionName / versionCode in androidApp/build.gradle.kts.
+APP_VERSION_NAME=2.1.1
+APP_VERSION_CODE=211
+
 // Free Apple accounts can't sign Sign in with Apple or App Attest:
 // set this empty in Secrets.xcconfig to run Debug on a real device.
 DEBUG_ENTITLEMENTS=iosApp/iosApp.entitlements
