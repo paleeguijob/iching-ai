@@ -1,0 +1,40 @@
+<template>
+  <style>
+    {{fonts}}
+    #{{id}} { position: absolute; inset: 0; }
+    #{{id}}-title { position: absolute; left: 120px; width: 768px; top: 280px; text-align: center; font: 700 90px Charm; color: #FFF4DA;
+      line-height: 1.45; text-shadow: 0 8px 30px rgba(0, 0, 0, 0.6); }
+    .{{id}}-row { position: absolute; left: 140px; width: 660px; height: 230px; }
+    #{{id}}-yang { top: 580px; } #{{id}}-yin { top: 860px; }
+    .{{id}}-bar { position: absolute; left: 0; top: 0; width: 660px; height: 70px; display: flex; justify-content: space-between; }
+    .{{id}}-bar span { display: block; height: 70px; border-radius: 16px; background: #F2C35B; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45); }
+    .{{id}}-name { position: absolute; left: 0; width: 660px; top: 110px; text-align: center; font: 700 72px Charm; color: #FFF4DA; }
+    .{{id}}-name b { color: #F2C35B; font-weight: 700; }
+  </style>
+  <div id="{{id}}" data-composition-id="{{id}}" data-width="1080" data-height="1920">
+    <div id="{{id}}-title">เส้นเต็ม · เส้นขาด<br>หมายถึงอะไร?</div>
+    <div class="{{id}}-row" id="{{id}}-yang">
+      <div class="{{id}}-bar" id="{{id}}-yang-bar"><span style="width:100%"></span></div>
+      <div class="{{id}}-name" id="{{id}}-yang-name"><b>หยาง</b> · แข็ง เคลื่อนไหว</div>
+    </div>
+    <div class="{{id}}-row" id="{{id}}-yin">
+      <div class="{{id}}-bar" id="{{id}}-yin-bar"><span style="width:44%"></span><span style="width:44%"></span></div>
+      <div class="{{id}}-name" id="{{id}}-yin-name"><b>หยิน</b> · อ่อน รองรับ</div>
+    </div>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      const p = "#{{id}}";
+      // frame 0: title and both bars already there (thumbnail); the names arrive on their words
+      tl.set([p + "-yang-name", p + "-yin-name"], { opacity: 0 }, 0);
+      tl.fromTo([p + "-yang-bar", p + "-yin-bar"], { scaleX: 1 }, { scaleX: 1.04, duration: 0.4, ease: "sine.inOut", yoyo: true, repeat: 1, stagger: 0.2 }, 0.4);
+      tl.to(p + "-title", { opacity: 0.35, scale: 0.85, y: -20, duration: 0.4, ease: "power2.out" }, {{cue}});
+      tl.fromTo(p + "-yang-bar", { scale: 1 }, { scale: 1.08, duration: 0.25, ease: "back.out(3)", yoyo: true, repeat: 1 }, {{cue}});
+      tl.fromTo(p + "-yang-name", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }, {{cue}} + 0.1);
+      tl.fromTo(p + "-yin-bar span", { x: 0 }, { x: (i) => (i ? 30 : -30), duration: 0.3, ease: "back.out(3)", yoyo: true, repeat: 1 }, {{cue2}});
+      tl.fromTo(p + "-yin-name", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }, {{cue2}} + 0.1);
+      window.__timelines["{{id}}"] = tl;
+    })();
+  </script>
+</template>

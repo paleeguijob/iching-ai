@@ -134,11 +134,11 @@ def write_voice(d, parts, timings, source):
 
 # ---------------------------------------------------------------- html
 
-def hexlines(pattern, height, gap):
+def hexlines(pattern, height, gap, rows=6):
     """pattern is bottom→top, 1 = yang. Written bottom-first so a stagger builds upward."""
     out = []
     for i, ch in enumerate(pattern):
-        top = (5 - i) * (height + gap) + gap
+        top = (rows - 1 - i) * (height + gap) + (gap if rows == 6 else 0)
         spans = '<span style="width:100%"></span>' if ch == "1" else '<span style="width:43%"></span><span style="width:43%"></span>'
         out.append(f'<div class="ln" style="top:{top}px">{spans}</div>')
     return "".join(out)
@@ -208,6 +208,7 @@ def html(name):
     last_end = timings[order[-1]]["end"]
     total = round(last_end + TAIL, 2)
     voice_dur = round(duration(d / "assets" / "voice.wav"), 2)
+    shade = clip.get("shade", "70, 8, 6")
 
     comp_dir = d / "compositions"
     comp_dir.mkdir(exist_ok=True)
@@ -220,9 +221,30 @@ def html(name):
         start = 0.0 if i == 0 else round(timings[first]["start"] - 0.12, 3)
         end = total if i == len(scenes) - 1 else round(timings[scenes[i + 1][2]]["start"] - 0.12, 3)
         dur = round(end - start, 3)
-        v = {"id": sid, "fonts": FONTS, "dur": dur, **{k: val for k, val in vars_.items() if k != "cue_line"}}
+        v = {"id": sid, "fonts": FONTS, "dur": dur, **{k: val for k, val in vars_.items() if not k.endswith("_line")}}
         if "cue_line" in vars_:
             v["cue"] = round(timings[vars_["cue_line"]]["start"] - start, 3)
+        if "cue2_line" in vars_:
+            v["cue2"] = round(timings[vars_["cue2_line"]]["start"] - start, 3)
+        line0 = timings[first]["start"] - start
+        span0 = timings[first]["end"] - timings[first]["start"]
+        if src == "slip":
+            v["k1_at"] = round(line0 + span0 * 0.45, 3)
+            v["k2_at"] = round(line0 + span0 * 0.7, 3)
+        if src == "tip":
+            v["sub_at"] = round(line0 + span0 * 0.4, 3)
+        if src == "quote":
+            v["q_at"] = round(line0 + span0 * 0.3, 3)
+        if src == "tri":
+            names = [("heaven", "ฟ้า"), ("earth", "ดิน"), ("water", "น้ำ"), ("fire", "ไฟ"),
+                     ("thunder", "ฟ้าร้อง"), ("wind", "ลม"), ("mountain", "ภูเขา"), ("lake", "บึง")]
+            v["tris"] = "".join(f'<div class="{sid}-t" id="{sid}-{k}"><img src="assets/art/tri_{k}.png" alt="" /><div>{th}</div></div>'
+                                for k, th in names)
+            v["tripos"] = " ".join(f"#{sid}-{k} {{ left: {130 + (j % 4) * 175}px; top: {440 + (j // 4) * 300}px; }}"
+                                   for j, (k, _) in enumerate(names))
+        if src == "stack":
+            v["top"] = hexlines("000", 36, 36, rows=3)
+            v["bot"] = hexlines("111", 36, 36, rows=3)
         if src == "reveal":
             v["hexlines"] = hexlines(vars_["lines"], 16, 10)
             span = timings[first]["end"] - timings[first]["start"]
@@ -231,7 +253,7 @@ def html(name):
         if src == "cast":
             v["hexlines"] = hexlines("101100", 34, 30)
         if src == "cta":
-            v["shot"] = "assets/shots/04-card.png"
+            v.setdefault("shot", "assets/shots/04-card.png")
         (comp_dir / f"{sid}.html").write_text(fill((SHARED / f"{src}.html").read_text(), v))
         hosts.append(f'''      <div id="{sid}" data-composition-id="{sid}" data-composition-src="compositions/{sid}.html"
         data-start="{start}" data-duration="{dur}" data-track-index="1" data-track-kind="graphics"
@@ -252,12 +274,12 @@ def html(name):
       #root {{ position: relative; width: 1080px; height: 1920px; overflow: hidden; }}
       #bg {{ position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; object-fit: cover; z-index: 0; }}
       #shade {{ position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; z-index: 1;
-        background: linear-gradient(180deg, rgba(70, 8, 6, 0.55) 0%, rgba(70, 8, 6, 0.15) 55%, rgba(70, 8, 6, 0) 100%); }}
+        background: linear-gradient(180deg, rgba({shade}, 0.55) 0%, rgba({shade}, 0.15) 55%, rgba({shade}, 0) 100%); }}
     </style>
   </head>
   <body>
     <div id="root" data-composition-id="main" data-start="0" data-duration="{total}" data-width="1080" data-height="1920">
-      <img id="bg" class="clip" src="assets/art/share_bg_newyear.jpg" alt="" data-start="0" data-duration="{total}" data-track-index="0" />
+      <img id="bg" class="clip" src="{clip.get('bg', 'assets/art/share_bg_newyear.jpg')}" alt="" data-start="0" data-duration="{total}" data-track-index="0" />
       <div id="shade" class="clip" data-start="0" data-duration="{total}" data-track-index="0"></div>
 {chr(10).join(hosts)}
       <div id="captions" data-composition-id="captions" data-composition-src="compositions/captions.html"
