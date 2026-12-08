@@ -34,6 +34,11 @@ interface NativeAuth {
      *  account already has a user here, signs into it instead. value = resulting uid. */
     fun linkApple(callback: ResultCallback)
     fun linkGoogle(callback: ResultCallback)
+
+    /** Asks Apple once more for consent, then revokes this app's Sign in with Apple tokens — required
+     *  by the App Store when the account is deleted. value = "ok"; error "cancelled" if the sheet was closed.
+     *  Platforms without Sign in with Apple answer "ok". */
+    fun revokeAppleAccess(callback: ResultCallback)
     fun supportsApple(): Boolean
     fun supportsGoogle(): Boolean
     fun signOut()

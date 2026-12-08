@@ -198,7 +198,7 @@ class SettingsViewModel(
     fun deleteAccount(onDone: () -> Unit) = launchBusy {
         session.deleteAccount().fold(
             onSuccess = { onDone() },
-            onFailure = { _message.value = strings.deleteFailed },
+            onFailure = { e -> if (!(e is NativeException && e.message == "cancelled")) _message.value = strings.deleteFailed },
         )
     }
 

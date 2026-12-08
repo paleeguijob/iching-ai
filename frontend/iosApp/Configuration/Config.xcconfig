@@ -1,4 +1,4 @@
-TEAM_ID=
+TEAM_ID=YK3KGN787C
 BUNDLE_ID=com.iching.ai
 APP_NAME=IChingAI
 
@@ -6,8 +6,13 @@ APP_NAME=IChingAI
 // set this empty in Secrets.xcconfig to run Debug on a real device.
 DEBUG_ENTITLEMENTS=iosApp/iosApp.entitlements
 
-// RevenueCat public iOS SDK key (appl_...). Empty = purchases disabled.
+// RevenueCat public iOS SDK key (appl_...). Empty = purchases disabled. Never a test_ key:
+// RevenueCat crashes release builds on one, so the Release build refuses it.
 REVENUECAT_IOS_KEY=
+// RevenueCat Test Store key (test_...), Debug builds only; empty = Debug uses REVENUECAT_IOS_KEY.
+REVENUECAT_IOS_TEST_KEY=
+REVENUECAT_TEST_KEY_IN_APP=$(REVENUECAT_IOS_TEST_KEY)
+REVENUECAT_TEST_KEY_IN_APP[config=Release]=
 // AdMob ids. Defaults are Google's public TEST ids — replace before release.
 ADMOB_APP_ID_IOS=ca-app-pub-3940256099942544~1458002511
 ADMOB_REWARDED_IOS=ca-app-pub-3940256099942544/1712485313

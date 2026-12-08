@@ -133,6 +133,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 7555FFA5242A565B00829871 /* Build configuration list for PBXNativeTarget "iosApp" */;
 			buildPhases = (
+				5C0A7E1B9D2F4A6C8E3B1D07 /* Check RevenueCat Key */,
 				F36B1CEB2AD83DDC00CB74D5 /* Compile Kotlin Framework */,
 				7555FF77242A565900829871 /* Sources */,
 				B92378962B6B1156000C7307 /* Frameworks */,
@@ -211,6 +212,25 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
+		5C0A7E1B9D2F4A6C8E3B1D07 /* Check RevenueCat Key */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Check RevenueCat Key";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Same rule as Android: RevenueCat crashes release builds on a test_ key on purpose (TestFlight included).\nif [ \"$CONFIGURATION\" = \"Release\" ]; then\n  case \"$REVENUECAT_IOS_KEY\" in\n    test_*) echo \"error: REVENUECAT_IOS_KEY must be the appl_ key; put the test_ key in REVENUECAT_IOS_TEST_KEY\"; exit 1 ;;\n  esac\n  if [ \"$ACTION\" = \"install\" ]; then\n    case \"$REVENUECAT_IOS_KEY\" in\n      appl_*) ;;\n      *) echo \"error: an archive needs the public appl_ key in REVENUECAT_IOS_KEY (Secrets.xcconfig)\"; exit 1 ;;\n    esac\n  fi\nfi\n";
+		};
 		307650CD948F8B223F8B9F14 /* Upload Crashlytics dSYMs */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
@@ -411,7 +431,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "${BUNDLE_ID}${TEAM_ID}";
+				PRODUCT_BUNDLE_IDENTIFIER = "${BUNDLE_ID}";
 				PRODUCT_NAME = "${APP_NAME}";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_VERSION = 5.0;
@@ -439,7 +459,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "${BUNDLE_ID}${TEAM_ID}";
+				PRODUCT_BUNDLE_IDENTIFIER = "${BUNDLE_ID}";
 				PRODUCT_NAME = "${APP_NAME}";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_VERSION = 5.0;

@@ -25,6 +25,9 @@ private class SwitchingAuth : NativeAuth {
     /** The uid Google answers with; the current one means a plain link, another means that account already exists. */
     var googleAnswer: Pair<String?, String?> = "anon" to null
     var nextAnonymousUid: String? = "fresh"
+    /** What Apple answers when asked to revoke: value or error ("cancelled" when the sheet is closed). */
+    var revokeAnswer: Pair<String?, String?> = "ok" to null
+    var revokes = 0
 
     override fun currentUserId() = uid
     override fun currentProvider() = provider
@@ -37,6 +40,10 @@ private class SwitchingAuth : NativeAuth {
     override fun idToken(forceRefresh: Boolean, callback: ResultCallback) = callback.onResult("token-$uid", null)
     override fun appCheckToken(callback: ResultCallback) = callback.onResult("ac", null)
     override fun linkApple(callback: ResultCallback) = callback.onResult(null, "unsupported")
+    override fun revokeAppleAccess(callback: ResultCallback) {
+        revokes++
+        callback.onResult(revokeAnswer.first, revokeAnswer.second)
+    }
     override fun linkGoogle(callback: ResultCallback) {
         val (value, error) = googleAnswer
         if (value != null) {
@@ -360,5 +367,40 @@ class AccountAndMoneyTest {
         auth.nextAnonymousUid = null
 
         assertTrue(session.deleteAccount().isSuccess, "the account is gone, so telling them it failed is wrong")
+    }
+
+    // ---------- Sign in with Apple must be revoked when the account goes (App Store 5.1.1(v)) ----------
+
+    @Test
+    fun deletingAnAppleAccountRevokesAppleBeforeTheServerDeletes() = runTest {
+        val session = started()
+        auth.provider = "apple.com"
+
+        assertTrue(session.deleteAccount().isSuccess)
+
+        assertEquals(1, auth.revokes)
+        assertEquals(1, api.deleteAccountCalls)
+    }
+
+    @Test
+    fun closingTheAppleSheetKeepsTheAccount() = runTest {
+        val session = started()
+        auth.provider = "apple.com"
+        auth.revokeAnswer = null to "cancelled"
+
+        assertTrue(session.deleteAccount().isFailure)
+
+        assertEquals(0, api.deleteAccountCalls)
+        assertFalse(journal.cleared)
+        assertEquals("anon", auth.uid)
+    }
+
+    @Test
+    fun deletingAnAccountWithoutAppleDoesNotAskApple() = runTest {
+        val session = started()
+
+        assertTrue(session.deleteAccount().isSuccess)
+
+        assertEquals(0, auth.revokes)
     }
 }

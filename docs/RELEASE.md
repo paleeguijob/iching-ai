@@ -222,17 +222,17 @@ scripts/secrets.sh pull     # เขียนไฟล์ลงตำแหน�
 ## 9. iOS (ทำภายหลัง เมื่อสมัคร Apple Developer $99/ปี แล้ว)
 
 **ต้องแก้โค้ดก่อน**
-- ☐ **ถอนสิทธิ์ Sign in with Apple ตอนลบบัญชี** — ตอนนี้ยังไม่มีโค้ด revoke และ Apple กำหนดให้ทำ
+- ☑ **ถอนสิทธิ์ Sign in with Apple ตอนลบบัญชี** — ก่อนลบ แอปขอยืนยันกับ Apple อีกครั้งแล้วเรียก `Auth.revokeToken(withAuthorizationCode:)` (`IosAuth.revokeAppleAccess`) ถ้าผู้ใช้ปิดหน้าต่าง Apple บัญชีจะไม่ถูกลบ
 - ☐ **Push กวาประจำวัน (v1.1)** — อัปโหลด APNs key ใน Firebase, เพิ่ม `FirebaseMessaging` ใน Xcode และทำ `IosNotifications` ใน `Bridges/IosAdsAndAnalytics.swift` ให้ทำงานจริง (ตอนนี้ `isSupported()` คืน `false` แอปจึงซ่อนสวิตช์) แล้วเรียก `PendingNavigation.requestDaily()` เมื่อแตะแจ้งเตือน
 - ☐ **สี status bar ของธีมมืด (v1.1)** — `SystemBars.ios.kt` ยังไม่ทำงาน ตัวอักษร status bar จะเป็นสีเข้มบนพื้นเข้มในธีมราตรีหมึก
 - ☐ **เขย่าเซียมซีด้วยเซ็นเซอร์ (v1.4)** — `ShakeDetector.ios.kt` ยังไม่ต่อ CoreMotion ตอนนี้บน iOS เขย่าได้ด้วยการกดค้างที่กระบอกเท่านั้น
 - ☐ **ปุ่ม "ให้คะแนนแอป" (v1.4)** — ได้ App Store id แล้วให้ `IosReview.storeUrls()` ใน `Bridges/IosReview.swift` คืน `["https://apps.apple.com/app/id<id>?action=write-review"]` (ตอนนี้คืนรายการว่าง แอปจึงซ่อนแถวนี้บน iOS; หน้าต่างให้ดาวในแอปทำงานแล้ว)
-- ☐ แยก RevenueCat test key ของ debug ออกจาก release แบบเดียวกับ Android และตรวจว่า SDK เป็น 5.43.0 ขึ้นไป
+- ☑ แยก RevenueCat test key แล้ว: ใส่ `REVENUECAT_IOS_TEST_KEY = test_...` ใน `Secrets.xcconfig` (ใช้เฉพาะ Debug) · Release build ไม่ผ่านถ้า `REVENUECAT_IOS_KEY` เป็น `test_` และ Archive ต้องมี key `appl_` · SDK ที่ล็อกไว้คือ 5.100.0
 
 **Firebase**
-- ☐ Authentication: เปิด **Apple**
+- ☐ Authentication: เปิด **Apple** และกรอก "OAuth code flow configuration" ให้ครบ (Apple Team ID `YK3KGN787C`, Key ID และ private key `.p8` ของ key ที่เปิด Sign in with Apple ใน developer.apple.com → Keys) — ถ้าไม่กรอก Firebase จะถอนสิทธิ์ Apple ตอนลบบัญชีไม่ได้
 - ☐ ลงทะเบียนแอป iOS (bundle id เดียวกับใน Xcode) → วาง `GoogleService-Info.plist` ที่ `frontend/iosApp/iosApp/`
-- ☐ App Check: **App Attest**
+- ☑ App Check: **App Attest** (ลงทะเบียนแล้ว 2026-12-08, TTL 1 ชม.) · debug token ของ "Aii iPhone" ลงทะเบียนแล้ว — เครื่องอื่นอ่าน `GACAppCheckDebugToken` จาก `Library/Preferences/com.iching.ai.plist` ของ debug build
 
 **RevenueCat**
 - ☐ เพิ่มแอป App Store + อัปโหลด In-App Purchase Key จาก App Store Connect
@@ -246,7 +246,7 @@ scripts/secrets.sh pull     # เขียนไฟล์ลงตำแหน�
 **Build**
 1. ☐ เปิด `frontend/iosApp/iosApp.xcodeproj` → Xcode จะดึง Swift packages (Firebase 12, RevenueCat 5, Google Mobile Ads 12, UMP 3) ให้เอง
    — ถ้าดึงแล้วเป็นเวอร์ชันหลักที่ใหม่กว่า และชื่อ API ใน `frontend/iosApp/iosApp/Bridges/IosAdsAndAnalytics.swift` ไม่ตรง ให้ส่ง error มา
-2. ☐ ใส่ `TEAM_ID` ใน `frontend/iosApp/Configuration/Config.xcconfig` (bundle id จะเป็น `com.iching.ai<TEAM_ID>` ตามเทมเพลตเดิม — ถ้าต้องการ `com.iching.ai` ตรง ๆ ให้แก้ `PRODUCT_BUNDLE_IDENTIFIER`)
+2. ☑ ใส่ `TEAM_ID` แล้ว (`YK3KGN787C`) และ bundle id เป็น `com.iching.ai` ตรงกับ Firebase
 3. ☐ Signing & Capabilities: ยืนยันว่ามี **Sign in with Apple** และ **App Attest** (มาจาก `iosApp.entitlements`)
 4. ☐ Product → Archive → อัปโหลด TestFlight (ห้ามใช้ test key เพราะ TestFlight นับเป็น release build)
 
@@ -263,7 +263,7 @@ scripts/secrets.sh pull     # เขียนไฟล์ลงตำแหน�
   > คำถามเกี่ยวกับการทำร้ายตนเองจะได้รับข้อมูลสายด่วน 1323 แทนคำทำนาย
   > ทดสอบ: ใช้งานได้ทันทีโดยไม่ต้องสมัครบัญชี (anonymous) · ทดสอบการซื้อด้วย Sandbox account
 - ☐ Screenshot 6.7"/6.5" + คำอธิบายภาษาไทย คำค้น: อี้จิง, เสี่ยงทาย, ดูดวง, เซียมซี, I Ching, คัมภีร์, ทำนาย
-- ☐ ทดสอบซ้ำตามหัวข้อ 7 บน iOS: ซื้อ/restore ผ่าน Sandbox, ผูก Sign in with Apple, ลบบัญชีแล้วสิทธิ์ Apple ถูกถอน
+- ☐ ทดสอบซ้ำตามหัวข้อ 7 บน iOS: ซื้อ/restore ผ่าน Sandbox, ผูก Sign in with Apple, ลบบัญชีแล้วสิทธิ์ Apple ถูกถอน (เช็กที่ Settings → Apple ID → Sign in with Apple ในเครื่อง ต้องไม่เห็นแอปนี้แล้ว)
 
 ---
 

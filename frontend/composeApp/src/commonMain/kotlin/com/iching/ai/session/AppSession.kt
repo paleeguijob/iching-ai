@@ -573,6 +573,8 @@ class AppSession(
     /** Deletes server data and the auth user, wipes this device, then starts a fresh anonymous session. */
     suspend fun deleteAccount(): Result<Unit> = try {
         val pushWasOn = settings.settings.firstOrNull()?.let { it.dailyPushEnabled || !it.dailyPushSynced } == true
+        // Before the server deletes the user: Firebase revokes with the current user's token.
+        if (bridges.auth.currentProvider() == "apple.com") awaitNative { bridges.auth.revokeAppleAccess(it) }
         api.deleteAccount()
         bridges.purchases.logOut()
         purchaserUid = null

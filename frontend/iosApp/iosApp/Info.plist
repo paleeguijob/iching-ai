@@ -22,6 +22,8 @@
 	<string>2</string>
 	<key>RevenueCatAPIKey</key>
 	<string>$(REVENUECAT_IOS_KEY)</string>
+	<key>RevenueCatTestAPIKey</key>
+	<string>$(REVENUECAT_TEST_KEY_IN_APP)</string>
 	<key>AdMobRewardedUnitId</key>
 	<string>$(ADMOB_REWARDED_IOS)</string>
 	<key>GADApplicationIdentifier</key>

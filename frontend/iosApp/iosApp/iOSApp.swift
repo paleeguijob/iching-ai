@@ -11,8 +11,8 @@ struct iOSApp: App {
         AppCheck.setAppCheckProviderFactory(IchingAppCheckFactory())
         FirebaseApp.configure()
 
-        let revenueCatKey = (Bundle.main.object(forInfoDictionaryKey: "RevenueCatAPIKey") as? String) ?? ""
-        let hasRevenueCat = !revenueCatKey.isEmpty && !revenueCatKey.hasPrefix("$(")
+        let revenueCatKey = Self.revenueCatKey()
+        let hasRevenueCat = !revenueCatKey.isEmpty
         if hasRevenueCat {
             Purchases.configure(withAPIKey: revenueCatKey)
         }
@@ -33,5 +33,18 @@ struct iOSApp: App {
             ContentView()
                 .onAppear { IosAds.shared.gatherConsentAndStart() }
         }
+    }
+
+    /// Debug builds prefer RevenueCat's Test Store key; Release never carries one (Info.plist leaves it empty).
+    private static func revenueCatKey() -> String {
+        func value(_ key: String) -> String {
+            let raw = (Bundle.main.object(forInfoDictionaryKey: key) as? String) ?? ""
+            return raw.hasPrefix("$(") ? "" : raw
+        }
+        #if DEBUG
+        let testKey = value("RevenueCatTestAPIKey")
+        if !testKey.isEmpty { return testKey }
+        #endif
+        return value("RevenueCatAPIKey")
     }
 }
