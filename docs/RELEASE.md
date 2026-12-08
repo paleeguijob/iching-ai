@@ -252,7 +252,10 @@ scripts/secrets.sh pull     # เขียนไฟล์ลงตำแหน�
    — ถ้าดึงแล้วเป็นเวอร์ชันหลักที่ใหม่กว่า และชื่อ API ใน `frontend/iosApp/iosApp/Bridges/IosAdsAndAnalytics.swift` ไม่ตรง ให้ส่ง error มา
 2. ☑ ใส่ `TEAM_ID` แล้ว (`YK3KGN787C`) และ bundle id เป็น `com.iching.ai` ตรงกับ Firebase
 3. ☐ Signing & Capabilities: ยืนยันว่ามี **Sign in with Apple** และ **App Attest** (มาจาก `iosApp.entitlements`)
-4. ☐ Product → Archive → อัปโหลด TestFlight (ห้ามใช้ test key เพราะ TestFlight นับเป็น release build)
+4. ☑ Product → Archive → อัปโหลด TestFlight แล้ว: 2.1.1 (211) เมื่อ 2026-12-08 ด้วย Xcode 27.2 (27B52)
+   — ต้องใช้ Xcode รุ่นปกติ App Store Connect ไม่รับ build จาก Xcode beta ("Unsupported SDK or Xcode version")
+   — คำสั่ง: `xcodebuild -scheme iosApp -configuration Release -destination generic/platform=iOS -archivePath build/<name>.xcarchive -allowProvisioningUpdates archive` แล้ว `xcodebuild -exportArchive` ด้วย ExportOptions `method=app-store-connect`, `destination=upload`
+   — เลข version อยู่ที่ `Configuration/Config.xcconfig` (`APP_VERSION_NAME` / `APP_VERSION_CODE`) ให้เท่ากับ Android และเพิ่ม build ทุกครั้งที่อัปโหลดใหม่
 
 **App Store Connect**
 - ☐ สมัคร **App Store Small Business Program** (ค่าธรรมเนียม 15%) และกรอก Agreements/Tax/Banking ให้เสร็จก่อนสร้างสินค้า
