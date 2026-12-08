@@ -1,0 +1,31 @@
+<template>
+  <style>
+    {{fonts}}
+    #{{id}} { position: absolute; inset: 0; }
+    #{{id}}-top, #{{id}}-bot { position: absolute; left: 330px; width: 280px; height: 180px; }
+    #{{id}}-top { top: 330px; } #{{id}}-bot { top: 600px; }
+    #{{id}}-top .ln, #{{id}}-bot .ln { position: absolute; left: 0; width: 280px; height: 36px; display: flex; justify-content: space-between; }
+    #{{id}}-top .ln span, #{{id}}-bot .ln span { display: block; height: 36px; border-radius: 9px; background: #F2C35B; }
+    #{{id}}-tl, #{{id}}-bl { position: absolute; left: 640px; font: 600 46px PlexThai; color: #FFF4DA; }
+    #{{id}}-tl { top: 390px; } #{{id}}-bl { top: 660px; }
+    #{{id}}-eq { position: absolute; left: 120px; width: 700px; top: 860px; text-align: center; font: 700 96px Charm; color: #F2C35B;
+      text-shadow: 0 8px 30px rgba(0, 0, 0, 0.6); }
+  </style>
+  <div id="{{id}}" data-composition-id="{{id}}" data-width="1080" data-height="1920">
+    <div id="{{id}}-top">{{top}}</div><div id="{{id}}-tl">ดิน</div>
+    <div id="{{id}}-bot">{{bot}}</div><div id="{{id}}-bl">ฟ้า</div>
+    <div id="{{id}}-eq">= 1 ใน 64 กวา</div>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      const p = "#{{id}}";
+      tl.fromTo([p + "-top", p + "-tl"], { opacity: 0, y: -160 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 0);
+      tl.fromTo([p + "-bot", p + "-bl"], { opacity: 0, y: 160 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 0.15);
+      tl.to([p + "-top", p + "-tl"], { y: 90, duration: 0.45, ease: "power3.inOut" }, 1.1);
+      tl.to([p + "-bot", p + "-bl"], { y: 36, duration: 0.45, ease: "power3.inOut" }, 1.1);
+      tl.fromTo(p + "-eq", { opacity: 0, scale: 0.5 }, { opacity: 1, scale: 1, duration: 0.45, ease: "back.out(2)" }, 1.5);
+      window.__timelines["{{id}}"] = tl;
+    })();
+  </script>
+</template>

@@ -1,0 +1,40 @@
+<template>
+  <style>
+    {{fonts}}
+    #{{id}} { position: absolute; inset: 0; }
+    #{{id}}-num { position: absolute; left: 120px; top: 290px; width: 200px; height: 200px; border-radius: 100px; background: #F2C35B;
+      color: #5A1A10; font: 700 140px Charm; display: flex; align-items: center; justify-content: center; line-height: 1; padding-top: 20px;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45); }
+    #{{id}}-label { position: absolute; left: 350px; top: 300px; font: 600 44px PlexThai; color: #FBE7B5; }
+    #{{id}}-title { position: absolute; left: 350px; width: 560px; top: 380px; font: 700 64px Charm; color: #FFF4DA; line-height: 1.15; white-space: nowrap;
+      text-shadow: 0 6px 24px rgba(0, 0, 0, 0.6); }
+    #{{id}}-card { position: absolute; left: 120px; top: 580px; width: 700px; height: 500px; border-radius: 24px; background: #FBF3EC;
+      border: 6px solid #B8382C; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5); }
+    #{{id}}-glyph { position: absolute; left: 40px; top: 30px; font: 700 130px "Noto Sans JP"; color: #A8322A; line-height: 1; }
+    #{{id}}-src { position: absolute; left: 200px; top: 50px; font: 600 40px PlexThai; color: #7A4A3A; line-height: 1.3; }
+    #{{id}}-q { position: absolute; left: 50px; width: 600px; top: 220px; font: 700 66px Charm; color: #2B3142; line-height: 1.5; }
+    #{{id}}-hl { color: #A8322A; display: inline-block; }
+  </style>
+  <div id="{{id}}" data-composition-id="{{id}}" data-width="1080" data-height="1920">
+    <div id="{{id}}-num">๓</div>
+    <div id="{{id}}-label">ข้อที่ ๓</div>
+    <div id="{{id}}-title">อย่าถามซ้ำ</div>
+    <div id="{{id}}-card">
+      <div id="{{id}}-glyph">蒙</div>
+      <div id="{{id}}-src">คัมภีร์อี้จิง<br>กวาที่ ๔ เหมิง</div>
+      <div id="{{id}}-q">“ถามซ้ำสองสามครั้ง<br><span id="{{id}}-hl">เป็นการลบหลู่</span>”</div>
+    </div>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      const p = "#{{id}}";
+      tl.fromTo(p + "-num", { opacity: 0, scale: 0.3, rotation: -90 }, { opacity: 1, scale: 1, rotation: 0, duration: 0.45, ease: "back.out(1.8)" }, 0);
+      tl.fromTo([p + "-label", p + "-title"], { opacity: 0, x: 60 }, { opacity: 1, x: 0, duration: 0.4, ease: "power3.out", stagger: 0.08 }, 0.15);
+      tl.fromTo(p + "-card", { opacity: 0, y: 120 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 0.5);
+      tl.fromTo(p + "-q", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" }, {{q_at}});
+      tl.fromTo(p + "-hl", { scale: 1 }, { scale: 1.08, duration: 0.3, ease: "power2.out", yoyo: true, repeat: 1 }, {{q_at}} + 1.2);
+      window.__timelines["{{id}}"] = tl;
+    })();
+  </script>
+</template>

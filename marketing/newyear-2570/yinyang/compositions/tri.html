@@ -1,0 +1,27 @@
+<template>
+  <style>
+    @font-face { font-family: Charm; src: url('assets/fonts/charm_700.ttf'); font-weight: 700; }
+    @font-face { font-family: PlexThai; src: url('assets/fonts/plex_thai_looped_400.ttf'); font-weight: 400; }
+    @font-face { font-family: PlexThai; src: url('assets/fonts/plex_thai_looped_600.ttf'); font-weight: 600; }
+    #tri { position: absolute; inset: 0; }
+    #tri-title { position: absolute; left: 120px; width: 768px; top: 290px; text-align: center; font: 700 100px Charm; color: #FFF4DA;
+      text-shadow: 0 8px 30px rgba(0, 0, 0, 0.6); }
+    .tri-t { position: absolute; width: 180px; height: 240px; text-align: center; }
+    .tri-t img { width: 160px; height: 160px; filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.5)); }
+    .tri-t div { font: 600 42px PlexThai; color: #FFF4DA; }
+    #tri-heaven { left: 130px; top: 440px; } #tri-earth { left: 305px; top: 440px; } #tri-water { left: 480px; top: 440px; } #tri-fire { left: 655px; top: 440px; } #tri-thunder { left: 130px; top: 740px; } #tri-wind { left: 305px; top: 740px; } #tri-mountain { left: 480px; top: 740px; } #tri-lake { left: 655px; top: 740px; }
+  </style>
+  <div id="tri" data-composition-id="tri" data-width="1080" data-height="1920">
+    <div id="tri-title">8 ตรีกราม</div>
+    <div class="tri-t" id="tri-heaven"><img src="assets/art/tri_heaven.png" alt="" /><div>ฟ้า</div></div><div class="tri-t" id="tri-earth"><img src="assets/art/tri_earth.png" alt="" /><div>ดิน</div></div><div class="tri-t" id="tri-water"><img src="assets/art/tri_water.png" alt="" /><div>น้ำ</div></div><div class="tri-t" id="tri-fire"><img src="assets/art/tri_fire.png" alt="" /><div>ไฟ</div></div><div class="tri-t" id="tri-thunder"><img src="assets/art/tri_thunder.png" alt="" /><div>ฟ้าร้อง</div></div><div class="tri-t" id="tri-wind"><img src="assets/art/tri_wind.png" alt="" /><div>ลม</div></div><div class="tri-t" id="tri-mountain"><img src="assets/art/tri_mountain.png" alt="" /><div>ภูเขา</div></div><div class="tri-t" id="tri-lake"><img src="assets/art/tri_lake.png" alt="" /><div>บึง</div></div>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      const p = "#tri";
+      tl.fromTo(p + "-title", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }, 0);
+      tl.fromTo("." + "tri-t", { opacity: 0, scale: 0.3 }, { opacity: 1, scale: 1, duration: 0.35, ease: "back.out(2)", stagger: Math.min(0.25, (5.507 - 1.2) / 8) }, 0.25);
+      window.__timelines["tri"] = tl;
+    })();
+  </script>
+</template>

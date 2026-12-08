@@ -1,0 +1,33 @@
+<template>
+  <style>
+    @font-face { font-family: Charm; src: url('assets/fonts/charm_700.ttf'); font-weight: 700; }
+    @font-face { font-family: PlexThai; src: url('assets/fonts/plex_thai_looped_400.ttf'); font-weight: 400; }
+    @font-face { font-family: PlexThai; src: url('assets/fonts/plex_thai_looped_600.ttf'); font-weight: 600; }
+    #stack { position: absolute; inset: 0; }
+    #stack-top, #stack-bot { position: absolute; left: 330px; width: 280px; height: 180px; }
+    #stack-top { top: 330px; } #stack-bot { top: 600px; }
+    #stack-top .ln, #stack-bot .ln { position: absolute; left: 0; width: 280px; height: 36px; display: flex; justify-content: space-between; }
+    #stack-top .ln span, #stack-bot .ln span { display: block; height: 36px; border-radius: 9px; background: #F2C35B; }
+    #stack-tl, #stack-bl { position: absolute; left: 640px; font: 600 46px PlexThai; color: #FFF4DA; }
+    #stack-tl { top: 390px; } #stack-bl { top: 660px; }
+    #stack-eq { position: absolute; left: 120px; width: 700px; top: 860px; text-align: center; font: 700 96px Charm; color: #F2C35B;
+      text-shadow: 0 8px 30px rgba(0, 0, 0, 0.6); }
+  </style>
+  <div id="stack" data-composition-id="stack" data-width="1080" data-height="1920">
+    <div id="stack-top"><div class="ln" style="top:144px"><span style="width:43%"></span><span style="width:43%"></span></div><div class="ln" style="top:72px"><span style="width:43%"></span><span style="width:43%"></span></div><div class="ln" style="top:0px"><span style="width:43%"></span><span style="width:43%"></span></div></div><div id="stack-tl">ดิน</div>
+    <div id="stack-bot"><div class="ln" style="top:144px"><span style="width:100%"></span></div><div class="ln" style="top:72px"><span style="width:100%"></span></div><div class="ln" style="top:0px"><span style="width:100%"></span></div></div><div id="stack-bl">ฟ้า</div>
+    <div id="stack-eq">= 1 ใน 64 กวา</div>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      const p = "#stack";
+      tl.fromTo([p + "-top", p + "-tl"], { opacity: 0, y: -160 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 0);
+      tl.fromTo([p + "-bot", p + "-bl"], { opacity: 0, y: 160 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 0.15);
+      tl.to([p + "-top", p + "-tl"], { y: 90, duration: 0.45, ease: "power3.inOut" }, 1.1);
+      tl.to([p + "-bot", p + "-bl"], { y: 36, duration: 0.45, ease: "power3.inOut" }, 1.1);
+      tl.fromTo(p + "-eq", { opacity: 0, scale: 0.5 }, { opacity: 1, scale: 1, duration: 0.45, ease: "back.out(2)" }, 1.5);
+      window.__timelines["stack"] = tl;
+    })();
+  </script>
+</template>
