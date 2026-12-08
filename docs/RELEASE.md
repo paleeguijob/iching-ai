@@ -117,7 +117,7 @@ gcloud auth login && gcloud config set project iching-2001a
 scripts/secrets.sh pull     # เขียนไฟล์ลงตำแหน่งเดิม ถ้าไฟล์ในเครื่องต่างจากบน cloud จะเก็บของเดิมไว้เป็น .bak
 ```
 
-- แก้ key ในเครื่องแล้ว → `scripts/secrets.sh push` เพื่อสร้าง version ใหม่ (version เก่ายังอยู่ ย้อนได้)
+- แก้ key ในเครื่องแล้ว → `scripts/secrets.sh push` เพื่อสร้าง version ใหม่ สคริปต์จะ destroy version เก่าทิ้งทันที (ย้อนไม่ได้ แต่ทำให้อยู่ในโควตาฟรี 6 active versions ต่อ billing account) จึงต้องแน่ใจว่าไฟล์ในเครื่องถูกต้องก่อน push
 - `scripts/secrets.sh list` ดูว่า bundle ล่าสุดมีไฟล์อะไร
 - secret ของ Cloud Functions ตัวจริง (`GEMINI_API_KEY`, `REVENUECAT_API_KEY`, `REVENUECAT_WEBHOOK_AUTH`) อยู่ใน Secret Manager แยกกันอยู่แล้ว ไม่ต้องใช้สคริปต์นี้
 
