@@ -88,6 +88,16 @@ fun Modifier.sheetBackdrop(edge: SheetEdge, scroll: ScrollState, color: Color): 
     if (y < size.height) drawRect(color, topLeft = Offset(0f, y), size = Size(size.width, size.height - y))
 }
 
+/**
+ * Paints [color] above the element, as tall as the screen, so pulling a scrolling page past its top
+ * (iOS bounces the whole page down) shows more of the head's own colour instead of the ground behind it.
+ * The scroll container clips it, so it is only ever seen in that gap. Put it before the head's background.
+ */
+fun Modifier.extendColorAbove(color: Color): Modifier = drawBehind {
+    val reach = 4000.dp.toPx()
+    drawRect(color, topLeft = Offset(0f, -reach), size = Size(size.width, reach))
+}
+
 /** A 48dp round button sitting on the warm field: a frosted disc of card colour under the icon. */
 @Composable
 fun WarmCircleButton(icon: ImageVector, contentDescription: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -146,6 +156,7 @@ fun WarmTabHeader(title: String, subtitle: String, modifier: Modifier = Modifier
         Column(
             Modifier
                 .fillMaxWidth()
+                .extendColorAbove(field)
                 .background(field)
                 .statusBarsPadding()
                 .padding(horizontal = ZenSpacing.screen)

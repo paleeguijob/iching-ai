@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.WindowInsets
 import com.iching.ai.ui.strings.LocalAppLanguage
 import com.iching.ai.ui.strings.formatNumber
+import com.iching.ai.ui.components.extendColorAbove
 import com.iching.ai.ui.components.ArtPaths
 import com.iching.ai.ui.components.Illustration
 import com.iching.ai.ui.components.SageAvatar
@@ -675,6 +676,7 @@ private fun ProfileHero(account: Account?, title: String, strings: SettingsStrin
         Modifier
             .fillMaxWidth()
             .bleedHorizontally(ZenSpacing.screen)
+            .extendColorAbove(warmColors().field)
             .background(warmColors().field)
             .statusBarsPadding()
             .padding(horizontal = ZenSpacing.screen)
