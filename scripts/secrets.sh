@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Keep the build credentials in Google Secret Manager so any machine can build.
 #
-#   scripts/secrets.sh push   # pack the files below and upload a new version
+#   scripts/secrets.sh push   # pack the files below, upload them, destroy older versions
 #   scripts/secrets.sh pull   # download the latest version and unpack it here
 #   scripts/secrets.sh list   # show what the latest version holds
 #
@@ -47,7 +47,19 @@ push() {
     gcloud secrets create "$SECRET" --project "$PROJECT" \
       --replication-policy automatic --labels source=iching-client
   fi
-  gcloud secrets versions add "$SECRET" --project "$PROJECT" --data-file "$tmp/bundle.b64"
+  new="$(gcloud secrets versions add "$SECRET" --project "$PROJECT" \
+    --data-file "$tmp/bundle.b64" --format 'value(name)')"
+  new="${new##*/}"
+  echo "uploaded version $new"
+
+  # Only the newest version is kept: every enabled or disabled version is billed,
+  # and the free tier is 6 versions per billing account.
+  for v in $(gcloud secrets versions list "$SECRET" --project "$PROJECT" \
+      --filter 'state!=DESTROYED' --format 'value(name)'); do
+    v="${v##*/}"
+    [[ "$v" == "$new" ]] && continue
+    gcloud secrets versions destroy "$v" --secret "$SECRET" --project "$PROJECT" --quiet
+  done
 }
 
 fetch() {
