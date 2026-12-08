@@ -230,22 +230,25 @@ scripts/secrets.sh pull     # เขียนไฟล์ลงตำแหน�
 - ☑ แยก RevenueCat test key แล้ว: ใส่ `REVENUECAT_IOS_TEST_KEY = test_...` ใน `Secrets.xcconfig` (ใช้เฉพาะ Debug) · Release build ไม่ผ่านถ้า `REVENUECAT_IOS_KEY` เป็น `test_` และ Archive ต้องมี key `appl_` · SDK ที่ล็อกไว้คือ 5.100.0
 
 **Firebase**
-- ☐ Authentication: เปิด **Apple** และกรอก "OAuth code flow configuration" ให้ครบ (Apple Team ID `YK3KGN787C`, Key ID และ private key `.p8` ของ key ที่เปิด Sign in with Apple ใน developer.apple.com → Keys) — ถ้าไม่กรอก Firebase จะถอนสิทธิ์ Apple ตอนลบบัญชีไม่ได้
-- ☐ ลงทะเบียนแอป iOS (bundle id เดียวกับใน Xcode) → วาง `GoogleService-Info.plist` ที่ `frontend/iosApp/iosApp/`
+- ☑ Authentication: เปิด **Apple** แล้ว (Services ID `com.iching.ai.signin`, Key ID `234LNWX862`) และกรอก "OAuth code flow configuration" ให้ครบ (Apple Team ID `YK3KGN787C`, Key ID และ private key `.p8` ของ key ที่เปิด Sign in with Apple ใน developer.apple.com → Keys) — ถ้าไม่กรอก Firebase จะถอนสิทธิ์ Apple ตอนลบบัญชีไม่ได้
+- ☑ ลงทะเบียนแอป iOS (bundle id เดียวกับใน Xcode) → วาง `GoogleService-Info.plist` ที่ `frontend/iosApp/iosApp/`
 - ☑ App Check: **App Attest** (ลงทะเบียนแล้ว 2026-12-08, TTL 1 ชม.) · debug token ของ "Aii iPhone" ลงทะเบียนแล้ว — เครื่องอื่นอ่าน `GACAppCheckDebugToken` จาก `Library/Preferences/com.iching.ai.plist` ของ debug build
 
 **RevenueCat**
-- ☐ เพิ่มแอป App Store + อัปโหลด In-App Purchase Key จาก App Store Connect
-- ☐ สร้างสินค้าด้วย id เดียวกับ Android แล้วผูกกับ entitlement/offering เดิม
-- ☐ สร้าง `frontend/iosApp/Configuration/Secrets.xcconfig` → `REVENUECAT_IOS_KEY = appl_...`
+- ☑ เพิ่มแอป App Store "IChing (App Store)" ในโปรเจกต์ IChing เดิม + อัปโหลด In-App Purchase Key · ตั้ง App Store Server Notifications (Production/Sandbox) เป็น URL ของ RevenueCat แล้ว
+- ☐ (ไม่บังคับ) อัปโหลด App Store Connect API key (Team key, App Manager) ใน RevenueCat — ใช้ Import สินค้าและเช็กสถานะ ตอนนี้สินค้าขึ้น "Could not check" แต่ไม่กระทบการซื้อ
+- ☑ สร้างสินค้าด้วย id เดียวกับ Android แล้วผูกกับ entitlement `iching_premium` (ไม่ใช่ `iching_pro`) และ offering เดิม · ใน App Store Connect: group `Premium` (monthly ฿49, yearly ฿390 + free trial 1 สัปดาห์), consumable `iching_coins_10` ฿29, ชื่อ/คำอธิบายไทย+อังกฤษ
+- ☑ `Secrets.xcconfig` มี `REVENUECAT_IOS_KEY` (appl_) และ `REVENUECAT_IOS_TEST_KEY` (test key เดียวกับ Android) แล้ว — อยู่ใน Secret Manager (`scripts/secrets.sh pull`)
+- ☐ ตอนนี้ Simulator ยังดึงสินค้าจาก App Store ไม่ได้ ("None of the products ... could be fetched") — รอ Paid Apps Agreement เป็น Active และสินค้าเป็น Ready to Submit แล้วลองอีกครั้งโดยลบ `REVENUECAT_IOS_TEST_KEY` ชั่วคราว
 
 **AdMob**
-- ☐ สร้างแอป iOS + ad unit Rewarded → ใน `Secrets.xcconfig` ใส่ `ADMOB_APP_ID_IOS = ...`, `ADMOB_REWARDED_IOS = ...`
+- ☑ สร้างแอป iOS "อี้จิง AI iOS" + ad unit Rewarded แล้ว ใส่ `ADMOB_APP_ID_IOS` / `ADMOB_REWARDED_IOS` ใน `Secrets.xcconfig`
+- ☐ Privacy & messaging: เพิ่มแอป iOS ในข้อความ GDPR และสร้าง IDFA explainer
 - ☑ `SKAdNetworkItems` ครบ 50 รายการตามหน้า 3p-skadnetworks ของ AdMob (อัปเดต 30 ม.ค. 2026) — เช็กหน้านั้นซ้ำก่อนส่งแต่ละเวอร์ชัน
 - ℹ️ Debug ใช้ test ad ของ Google เสมอ (เหมือน Android) · Archive จะไม่ผ่านถ้ายังเป็น test id
 
 **Build**
-1. ☐ เปิด `frontend/iosApp/iosApp.xcodeproj` → Xcode จะดึง Swift packages (Firebase 12, RevenueCat 5, Google Mobile Ads 12, UMP 3) ให้เอง
+1. ☑ เปิด `frontend/iosApp/iosApp.xcodeproj` → Xcode จะดึง Swift packages (Firebase 12, RevenueCat 5, Google Mobile Ads 12, UMP 3) ให้เอง
    — ถ้าดึงแล้วเป็นเวอร์ชันหลักที่ใหม่กว่า และชื่อ API ใน `frontend/iosApp/iosApp/Bridges/IosAdsAndAnalytics.swift` ไม่ตรง ให้ส่ง error มา
 2. ☑ ใส่ `TEAM_ID` แล้ว (`YK3KGN787C`) และ bundle id เป็น `com.iching.ai` ตรงกับ Firebase
 3. ☐ Signing & Capabilities: ยืนยันว่ามี **Sign in with Apple** และ **App Attest** (มาจาก `iosApp.entitlements`)
