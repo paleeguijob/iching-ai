@@ -36,4 +36,5 @@ backend/.firebase/
 
 # Release builds and R8 mappings: kept outside git (mapping.txt is over GitHub's 100MB limit)
 *.aab
+*.apk
 release-mappings/
