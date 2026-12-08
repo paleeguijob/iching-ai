@@ -107,6 +107,20 @@
 
 ## 3. Build Android
 
+### Build บนเครื่องอื่น: ดึง credential จาก Secret Manager
+
+ไฟล์ลับทั้งหมดที่ build ต้องใช้ถูกรวมเป็น secret เดียวชื่อ `client-secrets` ในโปรเจกต์ GCP `iching-2001a` (เก็บเป็น tar.gz แบบ base64):
+`frontend/release.jks`, `frontend/keystore.properties`, `frontend/local.properties` (ไม่รวม `sdk.dir`), `frontend/androidApp/google-services.json`, `frontend/iosApp/iosApp/GoogleService-Info.plist`, `frontend/iosApp/Configuration/Secrets.xcconfig`, `backend/functions/.secret.local`
+
+```bash
+gcloud auth login && gcloud config set project iching-2001a
+scripts/secrets.sh pull     # เขียนไฟล์ลงตำแหน่งเดิม ถ้าไฟล์ในเครื่องต่างจากบน cloud จะเก็บของเดิมไว้เป็น .bak
+```
+
+- แก้ key ในเครื่องแล้ว → `scripts/secrets.sh push` เพื่อสร้าง version ใหม่ (version เก่ายังอยู่ ย้อนได้)
+- `scripts/secrets.sh list` ดูว่า bundle ล่าสุดมีไฟล์อะไร
+- secret ของ Cloud Functions ตัวจริง (`GEMINI_API_KEY`, `REVENUECAT_API_KEY`, `REVENUECAT_WEBHOOK_AUTH`) อยู่ใน Secret Manager แยกกันอยู่แล้ว ไม่ต้องใช้สคริปต์นี้
+
 1. ☐ เปิดโฟลเดอร์ **`frontend/`** ใน Android Studio → Sync (ถ้า plugin/SDK เวอร์ชันใน `gradle/libs.versions.toml` ไม่ตรงกับที่มี ให้กด update ตามที่ IDE แนะนำ)
 2. ☐ `./gradlew :core:domain:jvmTest :core:data:testAndroid` แล้วรันบนเครื่องจริง
 3. ☐ สร้าง upload keystore แล้วเขียน `frontend/keystore.properties` (**สำรองไฟล์ .jks และรหัสผ่านไว้นอกเครื่อง**):
