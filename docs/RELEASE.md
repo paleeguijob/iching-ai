@@ -246,7 +246,7 @@ scripts/secrets.sh pull     # เขียนไฟล์ลงตำแหน�
 **Build**
 1. ☐ เปิด `frontend/iosApp/iosApp.xcodeproj` → Xcode จะดึง Swift packages (Firebase 12, RevenueCat 5, Google Mobile Ads 12, UMP 3) ให้เอง
    — ถ้าดึงแล้วเป็นเวอร์ชันหลักที่ใหม่กว่า และชื่อ API ใน `frontend/iosApp/iosApp/Bridges/IosAdsAndAnalytics.swift` ไม่ตรง ให้ส่ง error มา
-2. ☐ ใส่ `TEAM_ID` ใน `frontend/iosApp/Configuration/Config.xcconfig` (bundle id จะเป็น `com.iching.ai<TEAM_ID>` ตามเทมเพลตเดิม — ถ้าต้องการ `com.iching.ai` ตรง ๆ ให้แก้ `PRODUCT_BUNDLE_IDENTIFIER`)
+2. ☑ ใส่ `TEAM_ID` แล้ว (`YK3KGN787C`) และ bundle id เป็น `com.iching.ai` ตรงกับ Firebase
 3. ☐ Signing & Capabilities: ยืนยันว่ามี **Sign in with Apple** และ **App Attest** (มาจาก `iosApp.entitlements`)
 4. ☐ Product → Archive → อัปโหลด TestFlight (ห้ามใช้ test key เพราะ TestFlight นับเป็น release build)
 
