@@ -34,6 +34,7 @@ backend/.firebase/
 # Brainstorming mockups
 .superpowers/
 
-# Release builds copied out of the build folder for upload
+# Release builds and R8 mappings: kept outside git (mapping.txt is over GitHub's 100MB limit)
 *.aab
 *.apk
+release-mappings/
