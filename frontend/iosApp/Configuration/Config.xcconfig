@@ -5,7 +5,7 @@ APP_NAME=IChingAI
 // Keep the version name equal to androidApp/build.gradle.kts. The build number may run ahead of
 // Android versionCode: App Store Connect needs a new one for every upload (2.1.1 went up twice).
 APP_VERSION_NAME=2.1.1
-APP_VERSION_CODE=213
+APP_VERSION_CODE=214
 
 // Free Apple accounts can't sign Sign in with Apple or App Attest:
 // set this empty in Secrets.xcconfig to run Debug on a real device.
