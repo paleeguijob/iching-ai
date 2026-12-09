@@ -228,6 +228,19 @@ def html(name):
             v["cue2"] = round(timings[vars_["cue2_line"]]["start"] - start, 3)
         line0 = timings[first]["start"] - start
         span0 = timings[first]["end"] - timings[first]["start"]
+        if "cue_frac" in vars_:
+            v["cue"] = round(line0 + span0 * vars_["cue_frac"], 3)
+        if src == "pick":
+            v.setdefault("kicker", "ดวงปีใหม่ 2570")
+        if src == "grid":
+            v.setdefault("kicker", "ดวงปีใหม่ 2570")
+            v.setdefault("title", "เลือก 1 ภาพ")
+            tiles = vars_.get("tiles", [("cat_work", ""), ("cat_love", ""), ("cat_money", ""), ("cat_mind", "")])
+            for j, (art, _) in enumerate(tiles):
+                v[f"t{j + 1}"] = f"assets/art/{art}.png"
+        if src == "faces":
+            cl = timings[vars_["cue_line"]]
+            v["cue2"] = round(cl["start"] - start + (cl["end"] - cl["start"]) * 0.5, 3)
         if src == "slip":
             v["k1_at"] = round(line0 + span0 * 0.45, 3)
             v["k2_at"] = round(line0 + span0 * 0.7, 3)
@@ -246,7 +259,8 @@ def html(name):
             v["top"] = hexlines("000", 36, 36, rows=3)
             v["bot"] = hexlines("111", 36, 36, rows=3)
         if src == "reveal":
-            v["hexlines"] = hexlines(vars_["lines"], 16, 10)
+            pat = vars_["lines"]
+            v["hexlines"] = hexlines(pat, 16, 10) if len(pat) == 6 else hexlines(pat, 26, 18, rows=len(pat))
             span = timings[first]["end"] - timings[first]["start"]
             v["k1_at"] = round(timings[first]["start"] - start + span * 0.45, 3)
             v["k2_at"] = round(timings[first]["start"] - start + span * 0.72, 3)

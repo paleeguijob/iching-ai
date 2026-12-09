@@ -1,0 +1,53 @@
+<template>
+  <style>
+    @font-face { font-family: Charm; src: url('assets/fonts/charm_700.ttf'); font-weight: 700; }
+    @font-face { font-family: PlexThai; src: url('assets/fonts/plex_thai_looped_400.ttf'); font-weight: 400; }
+    @font-face { font-family: PlexThai; src: url('assets/fonts/plex_thai_looped_600.ttf'); font-weight: 600; }
+    #sum { position: absolute; inset: 0; }
+    #sum-title { position: absolute; left: 120px; width: 768px; top: 290px; text-align: center; font: 700 84px Charm; color: #FFF4DA;
+      text-shadow: 0 8px 30px rgba(0, 0, 0, 0.6); }
+    #sum-card { position: absolute; left: 120px; top: 440px; width: 720px; height: 660px; border-radius: 40px; background: #FBF3EC;
+      border: 5px solid #E9C27A; box-shadow: 0 20px 50px rgba(0, 0, 20, 0.55); }
+    .sum-row { position: absolute; left: 30px; width: 660px; height: 140px; border-radius: 24px; }
+    .sum-row .n { position: absolute; left: 20px; top: 10px; width: 110px; font: 600 96px PlexThai; color: #A8322A; text-align: center; line-height: 1.2; }
+    .sum-row .eq { position: absolute; left: 140px; top: 46px; font: 400 36px PlexThai; color: #7A4A3A; }
+    .sum-row .ln { position: absolute; left: 320px; top: 52px; width: 190px; height: 32px; display: flex; justify-content: space-between; }
+    .sum-row .ln span { display: block; height: 32px; border-radius: 8px; background: #B8382C; }
+    .sum-row .tag { position: absolute; left: 530px; top: 44px; width: 120px; font: 600 36px PlexThai; color: #2B3142; text-align: center; }
+    .sum-row .chg { position: absolute; left: 515px; top: 34px; width: 140px; height: 70px; border-radius: 35px; background: #2B3142;
+      color: #FFF4DA; font: 600 32px PlexThai; display: flex; align-items: center; justify-content: center; }
+    #sum-r6 { top: 30px; } #sum-r7 { top: 185px; } #sum-r8 { top: 340px; } #sum-r9 { top: 495px; }
+  </style>
+  <div id="sum" data-composition-id="sum" data-width="1080" data-height="1920">
+    <div id="sum-title">รวมแต้ม = เส้น</div>
+    <div id="sum-card">
+      <div class="sum-row" id="sum-r6"><div class="n">6</div><div class="eq">2+2+2</div>
+        <div class="ln"><span style="width:42%"></span><span style="width:42%"></span></div><div class="tag">หยิน</div><div class="chg">เส้นแปร</div></div>
+      <div class="sum-row" id="sum-r7"><div class="n">7</div><div class="eq">3+2+2</div>
+        <div class="ln"><span style="width:100%"></span></div><div class="tag">หยาง</div></div>
+      <div class="sum-row" id="sum-r8"><div class="n">8</div><div class="eq">3+3+2</div>
+        <div class="ln"><span style="width:42%"></span><span style="width:42%"></span></div><div class="tag">หยิน</div></div>
+      <div class="sum-row" id="sum-r9"><div class="n">9</div><div class="eq">3+3+3</div>
+        <div class="ln"><span style="width:100%"></span></div><div class="tag">หยาง</div><div class="chg">เส้นแปร</div></div>
+    </div>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      const p = "#sum";
+      const rows = ["-r6", "-r7", "-r8", "-r9"].map((r) => p + r);
+      tl.set([p + " .ln", p + " .tag", p + " .chg"], { opacity: 0 }, 0);
+      tl.fromTo(p + "-card", { opacity: 0, y: 80 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 0);
+      tl.fromTo(rows.map((r) => r + " .n"), { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)", stagger: 0.18 }, 0.3);
+      tl.fromTo(rows.map((r) => r + " .eq"), { opacity: 0 }, { opacity: 1, duration: 0.25, stagger: 0.18 }, 0.45);
+      // "เลขคี่เป็นหยาง เลขคู่เป็นหยิน": odd rows first, then even rows
+      tl.fromTo([p + "-r7 .ln", p + "-r9 .ln", p + "-r7 .tag"], { opacity: 0, scaleX: 0.2 }, { opacity: 1, scaleX: 1, duration: 0.3, ease: "power2.out", stagger: 0.1 }, 4.789);
+      tl.fromTo([p + "-r6 .ln", p + "-r8 .ln", p + "-r8 .tag"], { opacity: 0, scaleX: 0.2 }, { opacity: 1, scaleX: 1, duration: 0.3, ease: "power2.out", stagger: 0.1 }, 4.789 + 1.2);
+      // "หกกับเก้า คือเส้นแปร"
+      tl.set([p + "-r6 .tag", p + "-r9 .tag"], { opacity: 0 }, 7.994);
+      tl.fromTo(p + " .chg", { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1, duration: 0.35, ease: "back.out(2.2)", stagger: 0.15 }, 7.994);
+      tl.to([p + "-r6", p + "-r9"], { backgroundColor: "#F6E2B8", duration: 0.3 }, 7.994);
+      window.__timelines["sum"] = tl;
+    })();
+  </script>
+</template>
