@@ -5,6 +5,7 @@
 ใช้ชุด "ยังไม่เปิดเซียมซี" (`siamsiEnabled = false`) ถ้าเปิดแล้วให้เติมย่อหน้าเซียมซีจาก listing ของ Play
 
 จำนวนตัวอักษรวัดด้วย Python `len()` ตามข้อความในกล่องโค้ด
+ห้ามใส่อีโมจิใน Description: App Store Connect ปฏิเสธว่า "contains one or more invalid characters" (ใช้ • ได้)
 
 ---
 
@@ -50,29 +51,29 @@
 ```
 อี้จิง AI คือแอปเสี่ยงทายและดูดวงจีนจากคัมภีร์อี้จิง (I Ching) ตำราพยากรณ์เก่าแก่กว่าสามพันปี ตั้งคำถามที่อยู่ในใจ โยนเหรียญสามเหรียญหกครั้งตามวิธีดั้งเดิม แล้วรับคำทำนายที่อ่านเข้าใจง่ายจากนักพรต AI ซึ่งอ้างอิงตัวบทคัมภีร์ทุกครั้ง
 
-☯ เสี่ยงทายอี้จิงแบบดั้งเดิม
+เสี่ยงทายอี้จิงแบบดั้งเดิม
 • โยนเหรียญสามเหรียญหกครั้ง ได้กวาครบ 64 กวา 384 เส้น
 • ภาพและเสียงแบบม้วนคัมภีร์
 • เห็นกวาหลัก เส้นแปร และกวาปลายทาง พร้อมคำตัดสินจากตัวบทเดิม
 
-🔮 คำทำนายเข้าใจง่ายจาก AI
+คำทำนายเข้าใจง่ายจาก AI
 • นักพรต AI ตีความกวาให้ตรงกับคำถามของคุณ เรื่องงาน การเงิน ความรัก สุขภาพใจ หรือการตัดสินใจครั้งสำคัญ
 • ทุกคำทำนายยึดตัวบทคัมภีร์อี้จิงเป็นแก่น ไม่แต่งขึ้นลอย ๆ
 • อ่านตัวบทคัมภีร์ดิบได้เสมอ แม้ไม่ได้ใช้คำทำนาย AI
 
-📅 ดวงรายวันและดวงปีใหม่
+ดวงรายวันและดวงปีใหม่
 • กวาประจำวัน ข้อคิดสั้น ๆ สำหรับเริ่มต้นวันใหม่
 • เสี่ยงทายดวงประจำปีในช่วงปีใหม่จีน
 
-📖 บันทึกชะตา
+บันทึกชะตา
 • เก็บประวัติคำถามและคำทำนายทุกครั้ง
 • จดบันทึกส่วนตัว และกลับมาดูว่าคำทำนาย "เกิดขึ้นจริงไหม"
 
-✨ แชร์และปรับแต่ง
+แชร์และปรับแต่ง
 • แชร์การ์ดคำทำนายสวย ๆ สไตล์ม้วนคัมภีร์ไปยัง LINE, Instagram, Facebook
 • เลือกธีมสีที่ชอบ ใช้ได้ทั้งภาษาไทยและอังกฤษ
 
-💎 Premium
+Premium
 • รับคำทำนายได้วันละ 5 ครั้ง โดยไม่ต้องดูโฆษณา
 • ถามต่อกับนักพรตในกวาเดิมได้
 • ฟังเสียงอ่านคำทำนาย และเก็บบันทึกชะตาได้ไม่จำกัด
@@ -121,30 +122,30 @@ iching,yijing,oracle,divination,hexagram,fortune,coins,tao,taoist,chinese,zhouyi
 ```
 I Ching AI brings the I Ching, the Book of Changes, to your iPhone. It is a Chinese oracle more than three thousand years old. Hold a question in mind, toss three coins six times in the traditional way, and receive a clear, easy-to-read reading from an AI hermit that always draws on the original text.
 
-☯ Traditional I Ching reading
+Traditional I Ching reading
 • Toss three coins six times to cast any of the 64 hexagrams and 384 lines
 • A scroll-style look with sound
 • See your primary hexagram, changing lines and resulting hexagram, with the judgment from the original text
 
-🔮 Clear readings from AI
+Clear readings from AI
 • The AI hermit interprets your hexagram for your own question: work, money, love, peace of mind, or a big decision
 • Every reading is rooted in the I Ching text, not made up from nothing
 • You can always read the plain scripture text, even without an AI reading
 
-📅 Daily hexagram and New Year reading
+Daily hexagram and New Year reading
 • A daily hexagram with a short thought to start your day
 • Cast a reading for the year ahead around Chinese New Year
 
-📖 Fortune journal
+Fortune journal
 • Keep a history of every question and reading
 • Write private notes, and come back later to mark "Did it come true?"
 
-✨ Share and personalize
+Share and personalize
 • Share a beautiful scroll-style reading card with your friends
 • Pick the color theme you like
 • Use the app in English or Thai
 
-💎 Premium
+Premium
 • 5 readings a day with no ads
 • Ask the hermit follow-up questions about the same hexagram
 • Listen to your reading read aloud, and keep an unlimited fortune journal
@@ -183,7 +184,7 @@ Terms of Use: https://iching-2001a.web.app/en/terms
 | Contact Info → **Email Address** (จาก Sign in with Apple) | App Functionality | Yes | No |
 | User Content → **Other User Content** (คำถาม บันทึก) | App Functionality | Yes | No |
 | Identifiers → **User ID** (Firebase UID, RevenueCat) | App Functionality | Yes | No |
-| Identifiers → **Device ID** (IDFA เมื่ออนุญาต ATT) | Third-Party Advertising | Yes | **Yes** |
+| Identifiers → **Device ID** (hash ไว้จำกัดสิทธิ์ฟรีต่อเครื่อง + IDFA เมื่ออนุญาต ATT) | App Functionality, Third-Party Advertising | Yes | **Yes** |
 | Purchases → **Purchase History** | App Functionality | Yes | No |
 | Usage Data → **Product Interaction** (Analytics) | Analytics | Yes | No |
 | Usage Data → **Advertising Data** (AdMob) | Third-Party Advertising | No | **Yes** |
