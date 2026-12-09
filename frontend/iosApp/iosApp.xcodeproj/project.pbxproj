@@ -23,6 +23,8 @@
 		E39C3C68C4BD7E71E77A525F /* IosPurchases.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8CBD0D68863643C1AEEF844 /* IosPurchases.swift */; };
 		F0612326652A8DDE72166A55 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = A672A6F6E1584F63E8AC27FD /* FirebaseAuth */; };
 		F3AC57D1D36A04552B9CBC3A /* IosAdsAndAnalytics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A02F09FBE12B56F704A8FCA /* IosAdsAndAnalytics.swift */; };
+		D1E2F3A4B5C6D7E8F9A0B1C2 /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = E1F2A3B4C5D6E7F8A9B0C1D2 /* GoogleSignIn */; };
+		D1E2F3A4B5C6D7E8F9A0B1C3 /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = E1F2A3B4C5D6E7F8A9B0C1D3 /* FirebaseMessaging */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -50,6 +52,8 @@
 				C8218C916761B7BF11D5DA88 /* FirebaseAppCheck in Frameworks */,
 				90EC778AB1A357BD640D3DA6 /* FirebaseAnalytics in Frameworks */,
 				8F333919973A82D364037735 /* FirebaseCrashlytics in Frameworks */,
+				D1E2F3A4B5C6D7E8F9A0B1C2 /* GoogleSignIn in Frameworks */,
+				D1E2F3A4B5C6D7E8F9A0B1C3 /* FirebaseMessaging in Frameworks */,
 				1FD0935977DFCDC54C3E93FE /* RevenueCat in Frameworks */,
 				519B005E81461F6BC6D3BC90 /* GoogleMobileAds in Frameworks */,
 				A3EF6D440C0D6F24B3B4CC2D /* GoogleUserMessagingPlatform in Frameworks */,
@@ -153,6 +157,8 @@
 				B8AF9CD9A93B29A585B8FA59 /* RevenueCat */,
 				C9283F122057EC4FCDC350EA /* GoogleMobileAds */,
 				A8A79EDF1C5DEF2917D524A9 /* GoogleUserMessagingPlatform */,
+				E1F2A3B4C5D6E7F8A9B0C1D2 /* GoogleSignIn */,
+				E1F2A3B4C5D6E7F8A9B0C1D3 /* FirebaseMessaging */,
 			);
 			productName = iosApp;
 			productReference = 7555FF7B242A565900829871 /* IChingAI.app */;
@@ -188,6 +194,7 @@
 				5364507DC0A1AEB8897EBFAB /* XCRemoteSwiftPackageReference "purchases-ios-spm" */,
 				2C1A24272181229267CEB41B /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */,
 				A98A6CCB1EB1212DF2C96739 /* XCRemoteSwiftPackageReference "swift-package-manager-google-user-messaging-platform" */,
+				F1A2B3C4D5E6F7A8B9C0D1E2 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */,
 			);
 			productRefGroup = 7555FF7C242A565900829871 /* Products */;
 			projectDirPath = "";
@@ -523,6 +530,14 @@
 				minimumVersion = 3.0.0;
 			};
 		};
+		F1A2B3C4D5E6F7A8B9C0D1E2 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/google/GoogleSignIn-iOS";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 10.0.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -560,6 +575,16 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 2C1A24272181229267CEB41B /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */;
 			productName = GoogleMobileAds;
+		};
+		E1F2A3B4C5D6E7F8A9B0C1D2 /* GoogleSignIn */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = F1A2B3C4D5E6F7A8B9C0D1E2 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */;
+			productName = GoogleSignIn;
+		};
+		E1F2A3B4C5D6E7F8A9B0C1D3 /* FirebaseMessaging */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 78966F542B1F2CC61EDA2921 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseMessaging;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

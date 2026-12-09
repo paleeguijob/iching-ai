@@ -22,8 +22,16 @@ final class IosReview: NSObject, NativeReview {
         }
     }
 
-    /// Empty until the App Store id exists (docs/RELEASE.md section 9); Settings then hides the rate-app row.
-    func storeUrls() -> [String] { [] }
+    /// The App Store page, best first: the review form, then the web page that "Share the app" sends.
+    /// APP_STORE_ID in Config.xcconfig is App Store Connect → App Information → Apple ID. Empty hides both rows.
+    func storeUrls() -> [String] {
+        let id = (Bundle.main.object(forInfoDictionaryKey: "AppStoreId") as? String) ?? ""
+        guard !id.isEmpty, !id.hasPrefix("$("), id.allSatisfy(\.isNumber) else { return [] }
+        return [
+            "itms-apps://apps.apple.com/app/id\(id)?action=write-review",
+            "https://apps.apple.com/app/id\(id)",
+        ]
+    }
 
     func platform() -> String { "ios" }
 }

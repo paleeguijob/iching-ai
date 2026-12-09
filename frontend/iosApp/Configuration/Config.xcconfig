@@ -32,3 +32,7 @@ ADMOB_REWARDED_IN_APP[config=Release]=$(ADMOB_REWARDED_IOS)
 
 // Optional, not committed: put real values in Secrets.xcconfig next to this file.
 #include? "Secrets.xcconfig"
+
+// App Store Connect → App Information → Apple ID (digits only). Turns on "Rate the app" and "Share the app"
+// in Settings; empty hides both rows.
+APP_STORE_ID=
