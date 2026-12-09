@@ -8,6 +8,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -134,11 +135,14 @@ fun HomeScreen(
     val daily by viewModel.dailyHexagram.collectAsStateWithLifecycle()
     val year by viewModel.yearHexagram.collectAsStateWithLifecycle()
 
-    Box(Modifier.fillMaxSize().background(sheet)) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(sheet)) {
         Column(
             Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState())
+                // Home fits the screen, and a page that cannot scroll never bounces on iOS: one spare dp lets it
+                // stretch on a pull like the other tabs, while scrolling it moves nothing you can see.
+                .heightIn(min = maxHeight + 1.dp),
         ) {
             Column(
                 Modifier
