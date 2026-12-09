@@ -58,6 +58,7 @@
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>tel</string>
+		<string>itms-apps</string>
 	</array>
 	<!-- Google + selected third-party buyers, from developers.google.com/admob/ios/3p-skadnetworks (updated 2026-01-30). -->
 	<key>SKAdNetworkItems</key>
