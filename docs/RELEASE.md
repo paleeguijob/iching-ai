@@ -223,32 +223,47 @@ scripts/secrets.sh pull     # เขียนไฟล์ลงตำแหน�
 
 **ต้องแก้โค้ดก่อน**
 - ☑ **ถอนสิทธิ์ Sign in with Apple ตอนลบบัญชี** — ก่อนลบ แอปขอยืนยันกับ Apple อีกครั้งแล้วเรียก `Auth.revokeToken(withAuthorizationCode:)` (`IosAuth.revokeAppleAccess`) ถ้าผู้ใช้ปิดหน้าต่าง Apple บัญชีจะไม่ถูกลบ
-- ☐ **Push กวาประจำวัน (v1.1)** — อัปโหลด APNs key ใน Firebase, เพิ่ม `FirebaseMessaging` ใน Xcode และทำ `IosNotifications` ใน `Bridges/IosAdsAndAnalytics.swift` ให้ทำงานจริง (ตอนนี้ `isSupported()` คืน `false` แอปจึงซ่อนสวิตช์) แล้วเรียก `PendingNavigation.requestDaily()` เมื่อแตะแจ้งเตือน
+- ☑ **Push กวาประจำวัน** — โค้ดเสร็จแล้ว (2026-12-09): `IosNotifications` + `AppDelegate` ใน `Bridges/IosAdsAndAnalytics.swift` (สมัคร topic เดียวกับ Android, รอ APNs token ก่อน, แตะแจ้งเตือนแล้วเปิดหน้ากวาประจำวัน/กวาประจำปี) · entitlement `aps-environment` + Background Modes → Remote notifications · APNs Auth Key `93L5FD5VZZ` ("IChingAI APNs", Sandbox & Production) อัปโหลดใน Firebase → Cloud Messaging ทั้ง development และ production แล้ว (2026-12-09) · ยังต้องทดสอบบนเครื่องจริง (Simulator ส่ง push จริงไม่ได้)
 - ☐ **สี status bar ของธีมมืด (v1.1)** — `SystemBars.ios.kt` ยังไม่ทำงาน ตัวอักษร status bar จะเป็นสีเข้มบนพื้นเข้มในธีมราตรีหมึก
 - ☐ **เขย่าเซียมซีด้วยเซ็นเซอร์ (v1.4)** — `ShakeDetector.ios.kt` ยังไม่ต่อ CoreMotion ตอนนี้บน iOS เขย่าได้ด้วยการกดค้างที่กระบอกเท่านั้น
-- ☐ **ปุ่ม "ให้คะแนนแอป" (v1.4)** — ได้ App Store id แล้วให้ `IosReview.storeUrls()` ใน `Bridges/IosReview.swift` คืน `["https://apps.apple.com/app/id<id>?action=write-review"]` (ตอนนี้คืนรายการว่าง แอปจึงซ่อนแถวนี้บน iOS; หน้าต่างให้ดาวในแอปทำงานแล้ว)
+- ☑ **ปุ่ม "ให้คะแนนแอป" และ "แชร์แอปให้เพื่อน"** — `APP_STORE_ID=6844557860` ใน `frontend/iosApp/Configuration/Config.xcconfig` (Apple ID ของแอปใน App Store Connect) · ลิงก์ใช้ได้จริงเมื่อแอปขึ้น App Store แล้ว
+- ☑ **บัญชีข้ามแพลตฟอร์ม** (2026-12-09) — iOS มี Sign in with Google (GoogleSignIn-iOS, URL scheme = `REVERSED_CLIENT_ID`) และ Android มี Sign in with Apple (web flow ของ Firebase ใช้ Services ID `com.iching.ai.signin` ข้างล่าง; ลบบัญชีแล้วถอนสิทธิ์ Apple ด้วย `revokeAccessToken`) คนย้ายเครื่องข้ามระบบจึงเข้าบัญชีเดิมได้
 - ☑ แยก RevenueCat test key แล้ว: ใส่ `REVENUECAT_IOS_TEST_KEY = test_...` ใน `Secrets.xcconfig` (ใช้เฉพาะ Debug) · Release build ไม่ผ่านถ้า `REVENUECAT_IOS_KEY` เป็น `test_` และ Archive ต้องมี key `appl_` · SDK ที่ล็อกไว้คือ 5.100.0
 
 **Firebase**
-- ☐ Authentication: เปิด **Apple** และกรอก "OAuth code flow configuration" ให้ครบ (Apple Team ID `YK3KGN787C`, Key ID และ private key `.p8` ของ key ที่เปิด Sign in with Apple ใน developer.apple.com → Keys) — ถ้าไม่กรอก Firebase จะถอนสิทธิ์ Apple ตอนลบบัญชีไม่ได้
-- ☐ ลงทะเบียนแอป iOS (bundle id เดียวกับใน Xcode) → วาง `GoogleService-Info.plist` ที่ `frontend/iosApp/iosApp/`
+- ☑ Authentication: เปิด **Apple** แล้ว (Services ID `com.iching.ai.signin`, Key ID `234LNWX862`) และกรอก "OAuth code flow configuration" ให้ครบ (Apple Team ID `YK3KGN787C`, Key ID และ private key `.p8` ของ key ที่เปิด Sign in with Apple ใน developer.apple.com → Keys) — ถ้าไม่กรอก Firebase จะถอนสิทธิ์ Apple ตอนลบบัญชีไม่ได้
+- ☑ ลงทะเบียนแอป iOS (bundle id เดียวกับใน Xcode) → วาง `GoogleService-Info.plist` ที่ `frontend/iosApp/iosApp/`
 - ☑ App Check: **App Attest** (ลงทะเบียนแล้ว 2026-12-08, TTL 1 ชม.) · debug token ของ "Aii iPhone" ลงทะเบียนแล้ว — เครื่องอื่นอ่าน `GACAppCheckDebugToken` จาก `Library/Preferences/com.iching.ai.plist` ของ debug build
+- ☑ **Team ID ของแอป iOS ใน Firebase** (Project settings → General → iching iOS → Team ID = `YK3KGN787C`, ตั้งแล้ว 2026-12-08) — ถ้าไม่มี App Attest แลก token ไม่ได้ build จาก TestFlight/App Store จะไม่ส่ง App Check header ทุก request โดน 401 `app_check_missing` (แอปเลยไม่เห็นการ์ดเซียมซีและดูดวงไม่ได้) · Debug build ไม่เจอเพราะใช้ debug token
 
 **RevenueCat**
-- ☐ เพิ่มแอป App Store + อัปโหลด In-App Purchase Key จาก App Store Connect
-- ☐ สร้างสินค้าด้วย id เดียวกับ Android แล้วผูกกับ entitlement/offering เดิม
-- ☐ สร้าง `frontend/iosApp/Configuration/Secrets.xcconfig` → `REVENUECAT_IOS_KEY = appl_...`
+- ☑ เพิ่มแอป App Store "IChing (App Store)" ในโปรเจกต์ IChing เดิม + อัปโหลด In-App Purchase Key · ตั้ง App Store Server Notifications (Production/Sandbox) เป็น URL ของ RevenueCat แล้ว
+- ☐ (ไม่บังคับ) อัปโหลด App Store Connect API key (Team key, App Manager) ใน RevenueCat — ใช้ Import สินค้าและเช็กสถานะ ตอนนี้สินค้าขึ้น "Could not check" แต่ไม่กระทบการซื้อ
+- ☑ สร้างสินค้าด้วย id เดียวกับ Android แล้วผูกกับ entitlement `iching_premium` (ไม่ใช่ `iching_pro`) และ offering เดิม · ใน App Store Connect: group `Premium` (monthly ฿49, yearly ฿390 + free trial 1 สัปดาห์), consumable `iching_coins_10` ฿29, ชื่อ/คำอธิบายไทย+อังกฤษ
+- ☑ `Secrets.xcconfig` มี `REVENUECAT_IOS_KEY` (appl_) และ `REVENUECAT_IOS_TEST_KEY` (test key เดียวกับ Android) แล้ว — อยู่ใน Secret Manager (`scripts/secrets.sh pull`)
+- ☐ ตอนนี้ Simulator ยังดึงสินค้าจาก App Store ไม่ได้ ("None of the products ... could be fetched") — รอ Paid Apps Agreement เป็น Active และสินค้าเป็น Ready to Submit แล้วลองอีกครั้งโดยลบ `REVENUECAT_IOS_TEST_KEY` ชั่วคราว
 
 **AdMob**
-- ☐ สร้างแอป iOS + ad unit Rewarded → ใน `Secrets.xcconfig` ใส่ `ADMOB_APP_ID_IOS = ...`, `ADMOB_REWARDED_IOS = ...`
-- ☐ อัปเดตรายการ `SKAdNetworkItems` ใน `Info.plist` ให้ครบตามเอกสาร AdMob ล่าสุด (ตอนนี้ใส่ของ Google ไว้ 1 รายการ)
+- ☑ สร้างแอป iOS "อี้จิง AI iOS" + ad unit Rewarded แล้ว ใส่ `ADMOB_APP_ID_IOS` / `ADMOB_REWARDED_IOS` ใน `Secrets.xcconfig`
+- ☐ Privacy & messaging: เพิ่มแอป iOS ในข้อความ GDPR และสร้าง IDFA explainer
+- ☑ `SKAdNetworkItems` ครบ 50 รายการตามหน้า 3p-skadnetworks ของ AdMob (อัปเดต 30 ม.ค. 2026) — เช็กหน้านั้นซ้ำก่อนส่งแต่ละเวอร์ชัน
+- ℹ️ Debug ใช้ test ad ของ Google เสมอ (เหมือน Android) · Archive จะไม่ผ่านถ้ายังเป็น test id
+- ☐ **ผูกแอป iOS กับ App Store ใน AdMob หลังแอปขึ้น store** — ตอนนี้ (2026-12-08) สถานะ "ต้องตรวจสอบ · จำกัดจำนวนโฆษณา" เพราะยังไม่ได้เพิ่มร้านค้า build จาก TestFlight จึงแทบไม่ได้โฆษณาจริง (ไม่ใช่บั๊ก) · พอแอปเผยแพร่แล้ว: AdMob → แอป → อี้จิง AI iOS → เพิ่มร้านค้า แล้วรอ AdMob ตรวจ (ใช้ app-ads.txt เดียวกับ Android) · ห้ามคนทดสอบกดโฆษณาจริงของเราเอง
 
 **Build**
-1. ☐ เปิด `frontend/iosApp/iosApp.xcodeproj` → Xcode จะดึง Swift packages (Firebase 12, RevenueCat 5, Google Mobile Ads 12, UMP 3) ให้เอง
+1. ☑ เปิด `frontend/iosApp/iosApp.xcodeproj` → Xcode จะดึง Swift packages (Firebase 12, RevenueCat 5, Google Mobile Ads 12, UMP 3) ให้เอง
    — ถ้าดึงแล้วเป็นเวอร์ชันหลักที่ใหม่กว่า และชื่อ API ใน `frontend/iosApp/iosApp/Bridges/IosAdsAndAnalytics.swift` ไม่ตรง ให้ส่ง error มา
 2. ☑ ใส่ `TEAM_ID` แล้ว (`YK3KGN787C`) และ bundle id เป็น `com.iching.ai` ตรงกับ Firebase
 3. ☐ Signing & Capabilities: ยืนยันว่ามี **Sign in with Apple** และ **App Attest** (มาจาก `iosApp.entitlements`)
-4. ☐ Product → Archive → อัปโหลด TestFlight (ห้ามใช้ test key เพราะ TestFlight นับเป็น release build)
+4. ☑ Product → Archive → อัปโหลด TestFlight แล้ว: 2.1.1 (211) เมื่อ 2026-12-08 ด้วย Xcode 27.2 (27B52)
+   — ต้องใช้ Xcode รุ่นปกติ App Store Connect ไม่รับ build จาก Xcode beta ("Unsupported SDK or Xcode version")
+   — คำสั่ง: `xcodebuild -scheme iosApp -configuration Release -destination generic/platform=iOS -archivePath build/<name>.xcarchive -allowProvisioningUpdates archive` แล้ว `xcodebuild -exportArchive` ด้วย ExportOptions `method=app-store-connect`, `destination=upload`
+   — เลข version อยู่ที่ `Configuration/Config.xcconfig` (`APP_VERSION_NAME` / `APP_VERSION_CODE`) ให้เท่ากับ Android และเพิ่ม build ทุกครั้งที่อัปโหลดใหม่
+   — 2026-12-09 อัปโหลด 2.1.1 (212) จาก branch `ios/overscroll-and-home-layout` (มีแก้ overscroll/หน้าแรก) และเลือก 212 แทน 211 ในหน้าเวอร์ชันแล้ว · archive ต้องมีที่ว่างในดิสก์พอ ไม่งั้น Gradle daemon ตายกลางทาง ("daemon has disappeared")
+   — 2026-12-09 อัปโหลด 2.1.1 (213) แทน เพิ่ม commit "Let Home bounce on iOS" (938ca5a) ที่ 212 ไม่มี
+5. ☑ ภาพหน้าจอ iPhone อยู่ที่ `docs/store/screenshots/ios/{th,en}/` (1320×2868 จาก Simulator iPhone 17 Pro Max) · ช่อง "iPhone with Dynamic Island (medium display)" ใน App Store Connect รับ 1206×2622 จึงอัปโหลดชุดย่อใน `docs/store/screenshots/ios/upload-6.3/` (ไทย/อังกฤษ ชุดละ 8 ภาพ) · `review-paywall.png` ใช้เป็น review screenshot ของสินค้าทั้ง 3 ตัว
+   — Simulator ต้องมี App Check debug token ลงทะเบียนใน Firebase ("iPhone 17 Pro Max Simulator" เพิ่มแล้ว 2026-12-09) ไม่งั้นเรียก backend ไม่ได้และการ์ดเซียมซีไม่ขึ้น
+   — พิมพ์ภาษาไทยใน Simulator: `printf '...' | LC_ALL=en_US.UTF-8 xcrun simctl pbcopy <udid>` แล้วกด Paste ในช่อง (ถ้าไม่ตั้ง UTF-8 ตัวอักษรจะเพี้ยน)
 
 **App Store Connect**
 - ☐ สมัคร **App Store Small Business Program** (ค่าธรรมเนียม 15%) และกรอก Agreements/Tax/Banking ให้เสร็จก่อนสร้างสินค้า

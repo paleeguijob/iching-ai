@@ -8,10 +8,10 @@ interface ReviewStrings {
 
 object ThReviewStrings : ReviewStrings {
     override val rateApp = "ให้คะแนนแอป"
-    override val rateAppSubtitle = "รีวิวใน Google Play ช่วยให้คนอื่นเจอแอปนี้"
+    override val rateAppSubtitle = "รีวิวของท่านช่วยให้คนอื่นเจอแอปนี้"
 }
 
 object EnReviewStrings : ReviewStrings {
     override val rateApp = "Rate the app"
-    override val rateAppSubtitle = "A review on Google Play helps others find this app"
+    override val rateAppSubtitle = "Your review helps others find this app"
 }

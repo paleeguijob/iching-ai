@@ -1,11 +1,14 @@
 import FirebaseAppCheck
 import FirebaseCore
+import GoogleSignIn
 import RevenueCat
 import SwiftUI
 import ComposeApp
 
 @main
 struct iOSApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+
     init() {
         // App Check must be set up before FirebaseApp.configure().
         AppCheck.setAppCheckProviderFactory(IchingAppCheckFactory())
@@ -22,7 +25,7 @@ struct iOSApp: App {
             purchases: IosPurchases(configured: hasRevenueCat),
             ads: IosAds.shared,
             analytics: IosAnalytics(),
-            notifications: IosNotifications(),
+            notifications: IosNotifications.shared,
             review: IosReview()
         )
         MainViewControllerKt.doInitKoin(bridges: bridges)
@@ -32,6 +35,7 @@ struct iOSApp: App {
         WindowGroup {
             ContentView()
                 .onAppear { IosAds.shared.gatherConsentAndStart() }
+                .onOpenURL { GIDSignIn.sharedInstance.handle($0) }
         }
     }
 

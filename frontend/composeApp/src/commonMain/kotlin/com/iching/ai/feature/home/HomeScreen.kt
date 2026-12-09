@@ -8,6 +8,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -31,6 +32,7 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.ui.text.style.TextOverflow
 import com.iching.ai.domain.model.Hexagram
+import com.iching.ai.ui.components.extendColorAbove
 import com.iching.ai.ui.components.HexagramFigure
 import com.iching.ai.domain.model.AppLanguage
 import com.iching.ai.ui.strings.LocalAppLanguage
@@ -47,6 +49,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
@@ -132,19 +135,23 @@ fun HomeScreen(
     val daily by viewModel.dailyHexagram.collectAsStateWithLifecycle()
     val year by viewModel.yearHexagram.collectAsStateWithLifecycle()
 
-    Box(Modifier.fillMaxSize().background(sheet)) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(sheet)) {
         Column(
             Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState())
+                // Home fits the screen, and a page that cannot scroll never bounces on iOS: one spare dp lets it
+                // stretch on a pull like the other tabs, while scrolling it moves nothing you can see.
+                .heightIn(min = maxHeight + 1.dp),
         ) {
             Column(
                 Modifier
                     .fillMaxWidth()
+                    .extendColorAbove(heroField)
                     .background(heroField)
                     .statusBarsPadding()
                     .padding(horizontal = ZenSpacing.screen)
-                    .padding(bottom = 28.dp + SheetOverlap),
+                    .padding(bottom = 20.dp + SheetOverlap),
             ) {
                 // Settings live in the tab bar's "More"; the row keeps the height the gear gave it.
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -152,7 +159,7 @@ fun HomeScreen(
                     Spacer(Modifier.width(10.dp))
                     Text(strings.appName, style = MaterialTheme.typography.titleMedium, color = ZenColors.InkBlack, maxLines = 1, modifier = Modifier.weight(1f))
                 }
-                Row(Modifier.fillMaxWidth().padding(top = ZenSpacing.lg), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().padding(top = ZenSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         strings.hubQuestion,
                         style = MaterialTheme.typography.displaySmall,
@@ -160,7 +167,15 @@ fun HomeScreen(
                         modifier = Modifier.weight(1f).semantics { heading() },
                     )
                     // The sage speaks today's hexagram: a cloud of speech above his head, its two puffs trailing down to him.
-                    Column(Modifier.width(172.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    // Lifted into the empty right side of the name row above, so the cloud sits higher and the head is shorter.
+                    Column(
+                        Modifier.width(172.dp).layout { measurable, constraints ->
+                            val placeable = measurable.measure(constraints)
+                            val lift = BubbleLift.roundToPx()
+                            layout(placeable.width, (placeable.height - lift).coerceAtLeast(0)) { placeable.place(0, -lift) }
+                        },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
                         // The year hexagram, once cast, speaks in place of today's.
                         val spoken = year?.let { it to true } ?: daily?.let { it to false }
                         spoken?.let { (hexagram, isYear) ->
@@ -293,6 +308,9 @@ private fun dailyBubbleName(hexagram: Hexagram, lang: AppLanguage): String {
         else -> "$number ${hexagram.shortName(lang)} · $meaning"
     }
 }
+
+/** How far the sage's speech cloud rises into the name row's empty right side. */
+private val BubbleLift = 28.dp
 
 /** How far the rounded sheet rides up over the warm band. */
 private val SheetOverlap = 20.dp

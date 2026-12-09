@@ -394,7 +394,7 @@ reading.sectionTitle(ดวงเด่น)	ดวงเด่น	Going well
 reading.sectionTitle(ควรระวัง)	ควรระวัง	Watch out
 reading.sectionTitle(คำแนะนำ)	คำแนะนำ	What to do
 review.rateApp	ให้คะแนนแอป	Rate the app
-review.rateAppSubtitle	รีวิวใน Google Play ช่วยให้คนอื่นเจอแอปนี้	A review on Google Play helps others find this app
+review.rateAppSubtitle	รีวิวของท่านช่วยให้คนอื่นเจอแอปนี้	Your review helps others find this app
 settings.accountId(text)	รหัสบัญชี ‹x›	Account ID ‹x›
 settings.coinsNote(1)	เหรียญ ๑ (ไม่มีวันหมดอายุ)	Coins: 1 (never expire)
 settings.coinsNote(3)	เหรียญ ๓ (ไม่มีวันหมดอายุ)	Coins: 3 (never expire)
