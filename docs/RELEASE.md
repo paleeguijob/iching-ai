@@ -233,6 +233,7 @@ scripts/secrets.sh pull     # เขียนไฟล์ลงตำแหน�
 - ☑ Authentication: เปิด **Apple** แล้ว (Services ID `com.iching.ai.signin`, Key ID `234LNWX862`) และกรอก "OAuth code flow configuration" ให้ครบ (Apple Team ID `YK3KGN787C`, Key ID และ private key `.p8` ของ key ที่เปิด Sign in with Apple ใน developer.apple.com → Keys) — ถ้าไม่กรอก Firebase จะถอนสิทธิ์ Apple ตอนลบบัญชีไม่ได้
 - ☑ ลงทะเบียนแอป iOS (bundle id เดียวกับใน Xcode) → วาง `GoogleService-Info.plist` ที่ `frontend/iosApp/iosApp/`
 - ☑ App Check: **App Attest** (ลงทะเบียนแล้ว 2026-12-08, TTL 1 ชม.) · debug token ของ "Aii iPhone" ลงทะเบียนแล้ว — เครื่องอื่นอ่าน `GACAppCheckDebugToken` จาก `Library/Preferences/com.iching.ai.plist` ของ debug build
+- ☑ **Team ID ของแอป iOS ใน Firebase** (Project settings → General → iching iOS → Team ID = `YK3KGN787C`, ตั้งแล้ว 2026-12-08) — ถ้าไม่มี App Attest แลก token ไม่ได้ build จาก TestFlight/App Store จะไม่ส่ง App Check header ทุก request โดน 401 `app_check_missing` (แอปเลยไม่เห็นการ์ดเซียมซีและดูดวงไม่ได้) · Debug build ไม่เจอเพราะใช้ debug token
 
 **RevenueCat**
 - ☑ เพิ่มแอป App Store "IChing (App Store)" ในโปรเจกต์ IChing เดิม + อัปโหลด In-App Purchase Key · ตั้ง App Store Server Notifications (Production/Sandbox) เป็น URL ของ RevenueCat แล้ว
@@ -246,6 +247,7 @@ scripts/secrets.sh pull     # เขียนไฟล์ลงตำแหน�
 - ☐ Privacy & messaging: เพิ่มแอป iOS ในข้อความ GDPR และสร้าง IDFA explainer
 - ☑ `SKAdNetworkItems` ครบ 50 รายการตามหน้า 3p-skadnetworks ของ AdMob (อัปเดต 30 ม.ค. 2026) — เช็กหน้านั้นซ้ำก่อนส่งแต่ละเวอร์ชัน
 - ℹ️ Debug ใช้ test ad ของ Google เสมอ (เหมือน Android) · Archive จะไม่ผ่านถ้ายังเป็น test id
+- ☐ **ผูกแอป iOS กับ App Store ใน AdMob หลังแอปขึ้น store** — ตอนนี้ (2026-12-08) สถานะ "ต้องตรวจสอบ · จำกัดจำนวนโฆษณา" เพราะยังไม่ได้เพิ่มร้านค้า build จาก TestFlight จึงแทบไม่ได้โฆษณาจริง (ไม่ใช่บั๊ก) · พอแอปเผยแพร่แล้ว: AdMob → แอป → อี้จิง AI iOS → เพิ่มร้านค้า แล้วรอ AdMob ตรวจ (ใช้ app-ads.txt เดียวกับ Android) · ห้ามคนทดสอบกดโฆษณาจริงของเราเอง
 
 **Build**
 1. ☑ เปิด `frontend/iosApp/iosApp.xcodeproj` → Xcode จะดึง Swift packages (Firebase 12, RevenueCat 5, Google Mobile Ads 12, UMP 3) ให้เอง
