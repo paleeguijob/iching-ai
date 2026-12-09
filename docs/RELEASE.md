@@ -259,6 +259,7 @@ scripts/secrets.sh pull     # เขียนไฟล์ลงตำแหน�
    — คำสั่ง: `xcodebuild -scheme iosApp -configuration Release -destination generic/platform=iOS -archivePath build/<name>.xcarchive -allowProvisioningUpdates archive` แล้ว `xcodebuild -exportArchive` ด้วย ExportOptions `method=app-store-connect`, `destination=upload`
    — เลข version อยู่ที่ `Configuration/Config.xcconfig` (`APP_VERSION_NAME` / `APP_VERSION_CODE`) ให้เท่ากับ Android และเพิ่ม build ทุกครั้งที่อัปโหลดใหม่
    — 2026-12-09 อัปโหลด 2.1.1 (212) จาก branch `ios/overscroll-and-home-layout` (มีแก้ overscroll/หน้าแรก) และเลือก 212 แทน 211 ในหน้าเวอร์ชันแล้ว · archive ต้องมีที่ว่างในดิสก์พอ ไม่งั้น Gradle daemon ตายกลางทาง ("daemon has disappeared")
+   — 2026-12-09 อัปโหลด 2.1.1 (213) แทน เพิ่ม commit "Let Home bounce on iOS" (938ca5a) ที่ 212 ไม่มี
 5. ☑ ภาพหน้าจอ iPhone อยู่ที่ `docs/store/screenshots/ios/{th,en}/` (1320×2868 จาก Simulator iPhone 17 Pro Max) · ช่อง "iPhone with Dynamic Island (medium display)" ใน App Store Connect รับ 1206×2622 จึงอัปโหลดชุดย่อใน `docs/store/screenshots/ios/upload-6.3/` (ไทย/อังกฤษ ชุดละ 8 ภาพ) · `review-paywall.png` ใช้เป็น review screenshot ของสินค้าทั้ง 3 ตัว
    — Simulator ต้องมี App Check debug token ลงทะเบียนใน Firebase ("iPhone 17 Pro Max Simulator" เพิ่มแล้ว 2026-12-09) ไม่งั้นเรียก backend ไม่ได้และการ์ดเซียมซีไม่ขึ้น
    — พิมพ์ภาษาไทยใน Simulator: `printf '...' | LC_ALL=en_US.UTF-8 xcrun simctl pbcopy <udid>` แล้วกด Paste ในช่อง (ถ้าไม่ตั้ง UTF-8 ตัวอักษรจะเพี้ยน)
