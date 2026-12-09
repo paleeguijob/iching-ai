@@ -35,4 +35,4 @@ ADMOB_REWARDED_IN_APP[config=Release]=$(ADMOB_REWARDED_IOS)
 
 // App Store Connect → App Information → Apple ID (digits only). Turns on "Rate the app" and "Share the app"
 // in Settings; empty hides both rows.
-APP_STORE_ID=
+APP_STORE_ID=6844557860
