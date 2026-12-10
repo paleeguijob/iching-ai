@@ -137,6 +137,29 @@ settings → paywall
 6. Swift: แยก `IosAdsAndAnalytics.swift` เป็น Ads / Analytics
 7. ทำให้ pattern เป็นแบบเดียวกันทั้งแอป: `collectAsStateWithLifecycle`, ViewModel เปิด `StateFlow` ตัวเดียวต่อหน้าจอ, ไม่มี `LaunchedEffect(Unit)` ที่ทำงานซ้ำตอน recomposition
 
+### ผล Phase 4 (2026-12-10)
+
+1. **follow-up/report ของ Divination กับ SiamSi** ใช้ตัวช่วยเดียวกันใน `:core:oracle` (`streamFollowUp`, `askFollowUp`,
+   `settleFollowUps`, `reportInterpretation`, `reportMessage`, `FollowUpMessages`) เป็นฟังก์ชัน ไม่ใช่ base class
+   — พฤติกรรมที่เปลี่ยน: เซียมซีบอก "ไม่มีเน็ต" เมื่อเน็ตหลุดแบบเดียวกับอี้จิง (เดิมบอกว่า "ล้มเหลว"),
+   และอี้จิงรับมือ exception ระหว่าง stream ได้แบบเดียวกับเซียมซี
+   — ส่วนดูโฆษณาไม่ได้รวม เพราะสองหน้าทำงานต่างกันมาก (เซียมซีมี sheet)
+2. **`AppSession`** 618 → 500 บรรทัด: แยก `DailyPushSync` (สิทธิ์แจ้งเตือน + topic FCM), `FirebaseApiSession`,
+   `SessionResults` (PurchaseResult/AdResult/LinkOutcome/DailyPushResult) — API ของ `AppSession` เหมือนเดิม;
+   การซื้อกับการลงชื่อเข้าใช้ยังอยู่ใน `AppSession` เพราะใช้ status และสถานะการลงชื่อเข้าใช้ร่วมกัน
+3. **ไฟล์หน้าจอ:** `JournalScreens` (901) → `JournalScreen` (570) + `JournalEntryScreen` (378);
+   `SettingsScreen` (821) → `SettingsScreen` (396) + `SettingsComponents` (450)
+4. **`HttpOracleApi`** (474 → 316) + `ApiDtos.kt` (รูป JSON) + `StreamEvents.kt` (แปลง event ของ stream)
+   — แก้ warning เดิมใน `:core:data` ด้วย: `readUTF8Line` ที่ deprecated → `readLine`, `!!` ที่ไม่จำเป็น,
+   `Unit` ที่ไม่ได้ใช้, ปิด warning expect/actual ของ Room ด้วย `-Xexpect-actual-classes`
+5. **Backend:** `api.ts` (901 → 603) + `contracts.ts` (interface ที่ API ใช้) + `http.ts` (ตัวช่วย request/SSE)
+   + `revenuecat.ts` (webhook + REST client) — `api.ts` ยัง re-export ทุกอย่าง จึงไม่ต้องแก้ index.ts/store.ts/เทสต์;
+   route handler ยังอยู่ใน `createApi` เพราะใช้ closure ของ deps ร่วมกัน · ยังไม่อัปเดต firebase-functions/typescript
+   (ต้องดาวน์โหลดแพ็กเกจ รอถามก่อน)
+6. **Swift:** `IosAdsAndAnalytics.swift` → `IosAds`, `IosAnalytics`, `IosNotifications`, `AppDelegate` (ลงทะเบียนใน pbxproj แล้ว)
+7. **Pattern:** shell เปลี่ยนเป็น `collectAsStateWithLifecycle` เหมือนทั้งแอป; `LaunchedEffect(Unit)` ที่เหลือเป็นงานครั้งเดียว
+   ตอนเข้าหน้า ไม่ทำซ้ำตอน recomposition จึงคงไว้
+
 ## Phase 5 — ตรวจสอบทุก phase
 - ทุก PR ต้องผ่าน: `allTests` (commonTest + androidHostTest), `:androidApp:assembleRelease` + `assembleBenchmark` (R8/ProGuard ไม่พัง), build iOS บน simulator, `npm test` ของ backend
 - ทดสอบมือในแอปจริง: ดูดวงอี้จิง, เซียมซี, journal, paywall, ภาษา TH/EN

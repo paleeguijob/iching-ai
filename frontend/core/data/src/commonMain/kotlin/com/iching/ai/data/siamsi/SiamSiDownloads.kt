@@ -44,7 +44,6 @@ class FileSiamSiCache(private val dir: Path, private val fs: FileSystem) : SiamS
         // The set first, then its version: a crash in between leaves an old version that is fetched again.
         fs.write(dir / "$id.json") { writeUtf8(raw) }
         fs.write(dir / "$id.version") { writeUtf8(version.toString()) }
-        Unit
     }
 }
 

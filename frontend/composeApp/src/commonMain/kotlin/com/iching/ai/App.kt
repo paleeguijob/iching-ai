@@ -14,7 +14,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -27,6 +26,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -79,12 +79,12 @@ private val TABS = listOf(
 @Composable
 fun App() {
     val observeSettings = koinInject<ObserveSettingsUseCase>()
-    val settings by remember { observeSettings() }.collectAsState(initial = null)
+    val settings by remember { observeSettings() }.collectAsStateWithLifecycle(initialValue = null)
     val current = settings
     SideEffect { current?.let { ZenColors.useTheme(it.selectedTheme) } }
     val languageHolder = koinInject<AppLanguageHolder>()
-    val language by languageHolder.language.collectAsState()
-    val englishEnabled by languageHolder.englishEnabled.collectAsState()
+    val language by languageHolder.language.collectAsStateWithLifecycle()
+    val englishEnabled by languageHolder.englishEnabled.collectAsStateWithLifecycle()
     ZenTheme {
       CompositionLocalProvider(LocalStrings provides stringsFor(language), LocalAppLanguage provides language) {
         val updateSettings = koinInject<UpdateSettingsUseCase>()
@@ -144,7 +144,7 @@ private fun MainNavigation() {
             PosterLink.JOURNAL -> openTab(TABS[2])
         }
 
-        val pendingDaily by PendingNavigation.daily.collectAsState()
+        val pendingDaily by PendingNavigation.daily.collectAsStateWithLifecycle()
         LaunchedEffect(pendingDaily) {
             if (pendingDaily) {
                 nav.navigate(DailyRoute) { launchSingleTop = true }
@@ -152,7 +152,7 @@ private fun MainNavigation() {
             }
         }
 
-        val pendingYear by PendingNavigation.year.collectAsState()
+        val pendingYear by PendingNavigation.year.collectAsStateWithLifecycle()
         LaunchedEffect(pendingYear) {
             if (pendingYear) {
                 nav.navigate(YearRoute) { launchSingleTop = true }

@@ -6,20 +6,16 @@
  *                         X-Firebase-AppCheck: <App Check token>
  *                         X-Device-Id: <stable per-install id>   (hashed before storage)
  */
-import { createHash } from "node:crypto";
 import { campaignActive, DEFAULT_CAMPAIGN } from "./campaign";
-import { Cast, castHexagram, Coin, LineValue, resolveLines } from "./cast";
+import { Cast, castHexagram, resolveLines } from "./cast";
 import { cleanStream } from "./clean";
-import { estimateCostThb, GeminiError, Usage } from "./gemini";
-import { Scripture } from "./hexagrams";
+import { estimateCostThb, GeminiError } from "./gemini";
 import { Lang, requestLang } from "./lang";
 import {
   buildFollowUpPrompt,
   buildReadingPrompt,
   sectionsAsPlainText,
   buildSiamSiPrompt,
-  Category,
-  FollowUpTurn,
   MAX_FOLLOW_UP_CHARS,
   parseCategory,
   Prompt,
@@ -27,13 +23,11 @@ import {
   scriptureContext,
   siamsiContext,
 } from "./prompt";
-import { findStick, SiamSiSet } from "./siamsi";
+import { findStick } from "./siamsi";
 import {
   bangkokDay,
-  Charge,
   ChargeDecision,
   chargeReading,
-  DeviceDoc,
   grantAdReward,
   isPremium,
   MAX_FREE_RESUMES,
@@ -43,203 +37,19 @@ import {
   resumeReading,
   RuntimeConfig,
   status,
-  UserDoc,
 } from "./quota";
 import { checkSafety } from "./safety";
-import { mergeStreaks, parseStreak, StreakDoc } from "./streak";
+import { mergeStreaks, parseStreak } from "./streak";
 import { SummarySplitter } from "./summary";
+import { HttpReq, HttpRes, HttpError, StoredReading, YearHexagram, Deps, COINS_PER_PACK } from "./contracts";
+import { hashDevice, Sse, body, castFromStored, castEvent } from "./http";
 
-// ---------- transport ----------
+export * from "./contracts";
+export { createRevenueCatWebhook, parseEntitlements, revenueCatClient, uidsFromEvent } from "./revenuecat";
+export type { RevenueCatEvent } from "./revenuecat";
 
-export interface HttpReq {
-  method: string;
-  path: string;
-  body: unknown;
-  query: Record<string, unknown>;
-  get(header: string): string | undefined;
-}
-
-export interface HttpRes {
-  status(code: number): HttpRes;
-  json(body: unknown): void;
-  setHeader(name: string, value: string): void;
-  write(chunk: string): boolean;
-  end(): void;
-  flushHeaders?(): void;
-  on(event: "close", cb: () => void): void;
-  headersSent: boolean;
-  writableEnded: boolean;
-}
-
-/** Feedback from Settings: at most this many characters, and this many messages per seeker per Bangkok day. */
 const FEEDBACK_MAX_CHARS = 1000;
 const FEEDBACK_PER_DAY = 5;
-
-export class HttpError extends Error {
-  constructor(readonly status: number, readonly code: string, message = code, readonly extra: Record<string, unknown> = {}) {
-    super(message);
-  }
-}
-
-// ---------- storage ----------
-
-export interface StoredReading {
-  id: string;
-  question: string;
-  category: Category | null;
-  /** Set when this reading interprets the account's year hexagram. */
-  yearOf: number | null;
-  lines: LineValue[];
-  coins: Coin[][];
-  primaryId: number;
-  relatingId: number | null;
-  aiText: string | null;
-  /** One line for the share card; missing on readings made before it existed. */
-  shareSummary?: string | null;
-  source: "ai" | "scripture";
-  model: string | null;
-  tokensIn: number;
-  tokensOut: number;
-  charge: Charge | null;
-  /** The connection dropped mid-reading: [charge] was kept, and [resumes] free retries have been used. */
-  interrupted: { charge: Charge; resumes: number } | null;
-  followUps: (FollowUpTurn & { at: number })[];
-  followUpCount: number;
-  outcome: "yes" | "no" | "partly" | null;
-  outcomeNote: string | null;
-  createdAt: number;
-  /** Set on a Siam Si reading, which has no cast (lines/coins empty, primaryId 0). */
-  siamsi?: { set: string; stick: number } | null;
-  /** Language the reading was made in; readings from before 2.0 have none and are Thai. */
-  lang?: Lang;
-}
-
-/** The one hexagram an account keeps for a campaign year; cast once on the server, never recast. */
-export interface YearHexagram {
-  year: number;
-  primaryId: number;
-  lines: LineValue[];
-  coins: Coin[][];
-  castAt: number;
-}
-
-export interface QuotaTxResult<T> {
-  user?: UserDoc;
-  device?: DeviceDoc | null;
-  result: T;
-}
-
-export interface Store {
-  /** Reads users/{uid} and devices/{deviceHash} (when given) in one transaction and writes back what [fn] returns. */
-  quotaTx<T>(uid: string, deviceHash: string | null, fn: (user: UserDoc, device: DeviceDoc | null) => QuotaTxResult<T>): Promise<T>;
-  createReading(uid: string, reading: Omit<StoredReading, "id">): Promise<string>;
-  getReading(uid: string, id: string): Promise<StoredReading | null>;
-  updateReading(uid: string, id: string, patch: Partial<Omit<StoredReading, "id">>): Promise<void>;
-  deleteReading(uid: string, id: string): Promise<void>;
-  /** Atomically bumps followUpCount when below [limit]; returns false when the limit is reached. */
-  reserveFollowUp(uid: string, id: string, limit: number): Promise<boolean>;
-  releaseFollowUp(uid: string, id: string): Promise<void>;
-  appendFollowUp(uid: string, id: string, turn: FollowUpTurn & { at: number }): Promise<void>;
-  /** Newest first; only readings made at or after [since] (epoch ms) when it is given. */
-  listReadings(uid: string, limit: number, since?: number): Promise<StoredReading[]>;
-  addReport(report: { uid: string; readingId: string; reason: string; note: string; createdAt: number }): Promise<void>;
-  /**
-   * Saves [feedback] unless its sender already sent [limit] messages on Bangkok [day]; returns false then. The count
-   * and the save happen in one transaction, so parallel sends cannot get past the limit.
-   */
-  addFeedbackWithinLimit(
-    feedback: { uid: string; message: string; appVersion: string; platform: string; premium: boolean; createdAt: number },
-    day: string,
-    limit: number,
-  ): Promise<boolean>;
-  setPremiumUntil(uid: string, premiumUntil: number | null): Promise<void>;
-  /** Adds coins once per transaction id, across all accounts; returns false if it was already granted. */
-  grantCoins(uid: string, transactionId: string, coins: number): Promise<boolean>;
-  /** Takes back a refunded pack (never below zero), once; a pack refunded before it was granted is never granted. */
-  revokeCoins(uid: string, transactionId: string, coins: number): Promise<boolean>;
-  /** Applies [fn] to the stored streak (empty when there is none) in one transaction; returns what was saved. */
-  updateStreak(uid: string, fn: (stored: StreakDoc) => StreakDoc): Promise<StreakDoc>;
-  /** Moves coins, readings and the streak from [fromUid] to [toUid], then deletes [fromUid]'s data. Safe to repeat. */
-  mergeUser(fromUid: string, toUid: string): Promise<void>;
-  deleteUser(uid: string): Promise<void>;
-  getYearHexagram(uid: string, year: number): Promise<YearHexagram | null>;
-  /** Keeps the first claim: returns the stored hexagram when there is one, else saves [candidate]. Also unlocks the cinnabar_gold theme, in the same transaction. */
-  claimYearHexagram(uid: string, candidate: YearHexagram): Promise<YearHexagram>;
-}
-
-export interface Entitlements {
-  premiumUntil: number | null;
-  /** Consumable coin purchases, by store transaction id. */
-  coinPurchases: { transactionId: string; productId: string }[];
-}
-
-export interface Deps {
-  verifyIdToken(token: string): Promise<{ uid: string }>;
-  verifyAppCheck(token: string): Promise<void>;
-  store: Store;
-  scripture: Scripture;
-  /** Siam Si sets by id (data/siamsi/). */
-  siamsi: Map<string, SiamSiSet>;
-  config(): Promise<RuntimeConfig>;
-  streamModel(prompt: Prompt, model: string, signal: AbortSignal): AsyncGenerator<string, Usage>;
-  /** RevenueCat lookup; null when RevenueCat is not configured. */
-  fetchEntitlements: ((uid: string) => Promise<Entitlements>) | null;
-  deleteAuthUser(uid: string): Promise<void>;
-  /** Whether the login is still anonymous; null when it no longer exists. */
-  isAnonymousUser(uid: string): Promise<boolean | null>;
-  deletePurchaser: ((uid: string) => Promise<void>) | null;
-  now(): number;
-  log: { info(msg: string, data?: object): void; warn(msg: string, data?: object): void; error(msg: string, data?: object): void };
-  /** Skip App Check (emulator only). */
-  skipAppCheck?: boolean;
-}
-
-export const COINS_PER_PACK: Record<string, number> = { iching_coins_10: 10 };
-
-// ---------- helpers ----------
-
-const hashDevice = (raw: string | undefined): string | null => {
-  const id = raw?.trim();
-  if (!id || id.length < 8 || id.length > 200) return null;
-  return createHash("sha256").update(`iching-device:${id}`).digest("hex").slice(0, 40);
-};
-
-class Sse {
-  private closed = false;
-  constructor(private readonly res: HttpRes) {
-    res.status(200);
-    res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
-    res.setHeader("Cache-Control", "no-cache, no-transform");
-    res.setHeader("X-Accel-Buffering", "no");
-    res.flushHeaders?.();
-    res.on("close", () => (this.closed = true));
-  }
-  get isClosed() {
-    return this.closed || this.res.writableEnded;
-  }
-  send(event: string, data: unknown) {
-    if (!this.isClosed) this.res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
-  }
-  end() {
-    if (!this.res.writableEnded) this.res.end();
-  }
-}
-
-const body = (req: HttpReq): Record<string, unknown> =>
-  req.body && typeof req.body === "object" ? (req.body as Record<string, unknown>) : {};
-
-function castFromStored(scripture: Scripture, r: StoredReading): Cast {
-  return resolveLines(scripture, r.lines, r.coins);
-}
-
-const castEvent = (readingId: string, cast: Cast, question: string) => ({
-  readingId,
-  question,
-  lines: cast.lines,
-  coins: cast.coins,
-  primaryId: cast.primary.id,
-  relatingId: cast.relating?.id ?? null,
-});
 
 // ---------- the API ----------
 
@@ -791,111 +601,3 @@ export function createApi(deps: Deps) {
     }
   };
 }
-
-// ---------- RevenueCat ----------
-
-export interface RevenueCatEvent {
-  type?: string;
-  app_user_id?: string;
-  original_app_user_id?: string;
-  aliases?: string[];
-  transferred_from?: string[];
-  transferred_to?: string[];
-  product_id?: string;
-  transaction_id?: string;
-}
-
-/** Firebase uids the webhook event refers to (RevenueCat anonymous ids are skipped). */
-export function uidsFromEvent(event: RevenueCatEvent): string[] {
-  const ids = new Set<string>();
-  const add = (id?: string) => id && !id.startsWith("$RCAnonymousID") && ids.add(id);
-  add(event.app_user_id);
-  add(event.original_app_user_id);
-  (event.aliases ?? []).forEach(add);
-  (event.transferred_from ?? []).forEach(add);
-  (event.transferred_to ?? []).forEach(add);
-  return [...ids];
-}
-
-/**
- * Webhook: RevenueCat's own advice is to re-read the subscriber on every event rather than
- * interpreting each event type, so ordering and retries cannot leave a wrong state. The exception
- * is a refunded coin pack: coins are our own ledger, so only this event can take them back.
- */
-export function createRevenueCatWebhook(deps: Pick<Deps, "store" | "fetchEntitlements" | "log">, authSecret: () => string) {
-  return async function handle(req: HttpReq, res: HttpRes): Promise<void> {
-    const expected = authSecret();
-    if (!expected || req.get("authorization") !== `Bearer ${expected}`) {
-      res.status(401).json({ error: "unauthorized" });
-      return;
-    }
-    const event = (body(req).event ?? {}) as RevenueCatEvent;
-    if (event.type === "TEST" || !deps.fetchEntitlements) {
-      res.status(200).json({ ok: true });
-      return;
-    }
-    try {
-      const refundedCoins = event.type === "CANCELLATION" && event.product_id ? COINS_PER_PACK[event.product_id] : undefined;
-      const holder = uidsFromEvent(event)[0];
-      if (refundedCoins && event.transaction_id && holder) await deps.store.revokeCoins(holder, event.transaction_id, refundedCoins);
-      for (const uid of uidsFromEvent(event)) {
-        const ent = await deps.fetchEntitlements(uid);
-        await deps.store.setPremiumUntil(uid, ent.premiumUntil);
-        for (const p of ent.coinPurchases) {
-          const coins = COINS_PER_PACK[p.productId];
-          if (coins) await deps.store.grantCoins(uid, p.transactionId, coins);
-        }
-      }
-      deps.log.info("revenuecat_event", { type: event.type, uids: uidsFromEvent(event) });
-      res.status(200).json({ ok: true });
-    } catch (e) {
-      deps.log.error("revenuecat_webhook_failed", { detail: (e as Error).message });
-      // Non-2xx makes RevenueCat retry later.
-      res.status(500).json({ error: "retry" });
-    }
-  };
-}
-
-interface RcSubscriber {
-  subscriber?: {
-    entitlements?: Record<string, { expires_date?: string | null }>;
-    non_subscriptions?: Record<string, { id?: string; store_transaction_id?: string }[]>;
-  };
-}
-
-export const PREMIUM_ENTITLEMENT = "iching_premium";
-const FOREVER = Date.UTC(2100, 0, 1);
-
-export function parseEntitlements(json: RcSubscriber, now: number): Entitlements {
-  const premium = json.subscriber?.entitlements?.[PREMIUM_ENTITLEMENT];
-  let premiumUntil: number | null = null;
-  if (premium) {
-    premiumUntil = premium.expires_date ? Date.parse(premium.expires_date) : FOREVER;
-    if (!Number.isFinite(premiumUntil) || premiumUntil <= now) premiumUntil = null;
-  }
-  const coinPurchases: Entitlements["coinPurchases"] = [];
-  for (const [productId, list] of Object.entries(json.subscriber?.non_subscriptions ?? {})) {
-    for (const p of list) {
-      const transactionId = p.store_transaction_id || p.id;
-      if (transactionId) coinPurchases.push({ transactionId, productId });
-    }
-  }
-  return { premiumUntil, coinPurchases };
-}
-
-/** GET https://api.revenuecat.com/v1/subscribers/{uid} with the secret API key. */
-export function revenueCatClient(apiKey: () => string, now: () => number, fetchImpl: typeof fetch = fetch) {
-  const headers = () => ({ Authorization: `Bearer ${apiKey()}`, "Content-Type": "application/json" });
-  return {
-    async fetchEntitlements(uid: string): Promise<Entitlements> {
-      const r = await fetchImpl(`https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(uid)}`, { headers: headers() });
-      if (!r.ok) throw new Error(`RevenueCat HTTP ${r.status}`);
-      return parseEntitlements((await r.json()) as RcSubscriber, now());
-    },
-    async deleteSubscriber(uid: string): Promise<void> {
-      const r = await fetchImpl(`https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(uid)}`, { method: "DELETE", headers: headers() });
-      if (!r.ok && r.status !== 404) throw new Error(`RevenueCat HTTP ${r.status}`);
-    },
-  };
-}
-

@@ -25,7 +25,13 @@ import com.iching.ai.domain.usecase.SaveReadingUseCase
 import com.iching.ai.domain.usecase.TossCoinsUseCase
 import com.iching.ai.oracle.FollowUpState
 import com.iching.ai.oracle.FollowUpUi
+import com.iching.ai.oracle.askFollowUp
+import com.iching.ai.oracle.followUpMessages
 import com.iching.ai.oracle.followUpsLeft
+import com.iching.ai.oracle.reportInterpretation
+import com.iching.ai.oracle.reportMessage
+import com.iching.ai.oracle.settleFollowUps
+import com.iching.ai.oracle.streamFollowUp
 import com.iching.ai.session.AdResult
 import com.iching.ai.session.AppSession
 import com.iching.ai.session.PurchaseResult
@@ -512,46 +518,17 @@ class DivinationViewModel(
         val id = s.serverReadingId ?: return
         val text = message.trim().take(300)
         if (text.isEmpty() || s.followUpBusy || s.followUpsLeft <= 0) return
-        _state.update { it.copy(followUpBusy = true, followUps = it.followUps + FollowUpUi(text, "", streaming = true), message = null) }
+        _state.update { it.copy(followUpBusy = true, followUps = askFollowUp(it.followUps, text), message = null) }
         session.log("follow_up_sent")
         viewModelScope.launch {
-            var answer = StringBuilder()
-            fun setAnswer(value: String, streaming: Boolean) = _state.update {
-                it.copy(followUps = it.followUps.dropLast(1) + FollowUpUi(text, value, streaming))
-            }
-            api.followUp(id, text).collect { event ->
-                when (event) {
-                    is DivinationEvent.Created -> Unit
-                    is DivinationEvent.Delta -> {
-                        answer.append(event.text)
-                        setAnswer(answer.toString(), true)
-                    }
-                    is DivinationEvent.Done -> setAnswer(answer.toString().trim(), false)
-                    is DivinationEvent.Safety -> {
-                        answer = StringBuilder(event.message)
-                        setAnswer(event.message, false)
-                    }
-                    is DivinationEvent.Limited -> {
-                        _state.update { it.copy(followUps = it.followUps.dropLast(1), message = languageHolder.strings.divination.followUpLimitReached) }
-                    }
-                    is DivinationEvent.Failed -> {
-                        _state.update { it.copy(followUps = it.followUps.dropLast(1), message = followUpError(event.reason)) }
-                    }
-                    is DivinationEvent.Cast -> Unit
-                }
-            }
-            // A stream that ended without "done" keeps whatever arrived.
-            _state.update { st ->
-                st.copy(followUpBusy = false, followUps = st.followUps.map { if (it.streaming) it.copy(streaming = false) else it })
-            }
+            streamFollowUp(
+                api, id, text, languageHolder.strings.divination.followUpMessages(),
+                answer = { turn -> _state.update { it.copy(followUps = it.followUps.dropLast(1) + turn) } },
+                refused = { reason -> _state.update { it.copy(followUps = it.followUps.dropLast(1), message = reason) } },
+            )
+            _state.update { it.copy(followUpBusy = false, followUps = settleFollowUps(it.followUps)) }
             persist()
         }
-    }
-
-    private fun followUpError(reason: FailureReason) = when (reason) {
-        FailureReason.PREMIUM_REQUIRED -> languageHolder.strings.divination.followUpNeedsPremium
-        FailureReason.NETWORK -> languageHolder.strings.divination.followUpNoNetwork
-        else -> languageHolder.strings.divination.followUpFailed
     }
 
     // ---------- report ----------
@@ -559,11 +536,8 @@ class DivinationViewModel(
     fun onReport(reason: String) {
         val id = _state.value.serverReadingId ?: return
         viewModelScope.launch {
-            val ok = runCatching { api.report(id, reason, "") }.isSuccess
-            _state.update {
-                it.copy(reported = ok, message = languageHolder.strings.divination.let { d -> if (ok) d.reportThanks else d.reportFailed })
-            }
-            if (ok) session.log("report_sent", mapOf("reason" to reason))
+            val ok = reportInterpretation(api, id, reason, session::log)
+            _state.update { it.copy(reported = ok, message = languageHolder.strings.divination.reportMessage(ok)) }
         }
     }
 

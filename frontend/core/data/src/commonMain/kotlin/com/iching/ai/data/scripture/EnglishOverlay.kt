@@ -83,11 +83,11 @@ fun applyEnglish(th: List<Hexagram>, en: EnglishScripture): List<Hexagram> = th.
     h.copy(
         nameTh = "${e.nameEn} — ${e.meaningEn}",
         nameEn = e.nameEn,
-        keywords = keywords!!,
+        keywords = keywords,
         judgment = e.judgmentEn,
         image = e.imageEn,
         description = e.descriptionEn,
-        lines = lines!!,
+        lines = lines,
         allLines = e.allLinesEn,
         dailyMessage = e.dailyMessageEn,
         yearMessage = e.yearMessageEn?.toDomain(),

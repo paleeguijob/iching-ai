@@ -223,7 +223,7 @@ scripts/secrets.sh pull     # เขียนไฟล์ลงตำแหน�
 
 **ต้องแก้โค้ดก่อน**
 - ☑ **ถอนสิทธิ์ Sign in with Apple ตอนลบบัญชี** — ก่อนลบ แอปขอยืนยันกับ Apple อีกครั้งแล้วเรียก `Auth.revokeToken(withAuthorizationCode:)` (`IosAuth.revokeAppleAccess`) ถ้าผู้ใช้ปิดหน้าต่าง Apple บัญชีจะไม่ถูกลบ
-- ☑ **Push กวาประจำวัน** — โค้ดเสร็จแล้ว (2026-12-09): `IosNotifications` + `AppDelegate` ใน `Bridges/IosAdsAndAnalytics.swift` (สมัคร topic เดียวกับ Android, รอ APNs token ก่อน, แตะแจ้งเตือนแล้วเปิดหน้ากวาประจำวัน/กวาประจำปี) · entitlement `aps-environment` + Background Modes → Remote notifications · APNs Auth Key `93L5FD5VZZ` ("IChingAI APNs", Sandbox & Production) อัปโหลดใน Firebase → Cloud Messaging ทั้ง development และ production แล้ว (2026-12-09) · ยังต้องทดสอบบนเครื่องจริง (Simulator ส่ง push จริงไม่ได้)
+- ☑ **Push กวาประจำวัน** — โค้ดเสร็จแล้ว (2026-12-09): `IosNotifications` + `AppDelegate` ใน `Bridges/IosNotifications.swift` และ `Bridges/AppDelegate.swift` (สมัคร topic เดียวกับ Android, รอ APNs token ก่อน, แตะแจ้งเตือนแล้วเปิดหน้ากวาประจำวัน/กวาประจำปี) · entitlement `aps-environment` + Background Modes → Remote notifications · APNs Auth Key `93L5FD5VZZ` ("IChingAI APNs", Sandbox & Production) อัปโหลดใน Firebase → Cloud Messaging ทั้ง development และ production แล้ว (2026-12-09) · ยังต้องทดสอบบนเครื่องจริง (Simulator ส่ง push จริงไม่ได้)
 - ☐ **สี status bar ของธีมมืด (v1.1)** — `SystemBars.ios.kt` ยังไม่ทำงาน ตัวอักษร status bar จะเป็นสีเข้มบนพื้นเข้มในธีมราตรีหมึก
 - ☐ **เขย่าเซียมซีด้วยเซ็นเซอร์ (v1.4)** — `ShakeDetector.ios.kt` ยังไม่ต่อ CoreMotion ตอนนี้บน iOS เขย่าได้ด้วยการกดค้างที่กระบอกเท่านั้น
 - ☑ **ปุ่ม "ให้คะแนนแอป" และ "แชร์แอปให้เพื่อน"** — `APP_STORE_ID=6844557860` ใน `frontend/iosApp/Configuration/Config.xcconfig` (Apple ID ของแอปใน App Store Connect) · ลิงก์ใช้ได้จริงเมื่อแอปขึ้น App Store แล้ว
@@ -252,7 +252,7 @@ scripts/secrets.sh pull     # เขียนไฟล์ลงตำแหน�
 
 **Build**
 1. ☑ เปิด `frontend/iosApp/iosApp.xcodeproj` → Xcode จะดึง Swift packages (Firebase 12, RevenueCat 5, Google Mobile Ads 12, UMP 3) ให้เอง
-   — ถ้าดึงแล้วเป็นเวอร์ชันหลักที่ใหม่กว่า และชื่อ API ใน `frontend/iosApp/iosApp/Bridges/IosAdsAndAnalytics.swift` ไม่ตรง ให้ส่ง error มา
+   — ถ้าดึงแล้วเป็นเวอร์ชันหลักที่ใหม่กว่า และชื่อ API ใน `frontend/iosApp/iosApp/Bridges/IosAds.swift` ไม่ตรง ให้ส่ง error มา
 2. ☑ ใส่ `TEAM_ID` แล้ว (`YK3KGN787C`) และ bundle id เป็น `com.iching.ai` ตรงกับ Firebase
 3. ☐ Signing & Capabilities: ยืนยันว่ามี **Sign in with Apple** และ **App Attest** (มาจาก `iosApp.entitlements`)
 4. ☑ Product → Archive → อัปโหลด TestFlight แล้ว: 2.1.1 (211) เมื่อ 2026-12-08 ด้วย Xcode 27.2 (27B52)

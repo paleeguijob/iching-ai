@@ -1,9 +1,8 @@
 package com.iching.ai.session
 
-import com.iching.ai.data.api.ApiSession
 import com.iching.ai.domain.model.Account
-import com.iching.ai.domain.model.AppLanguage
 import com.iching.ai.domain.model.AccountStatus
+import com.iching.ai.domain.model.AppLanguage
 import com.iching.ai.domain.model.ProductKind
 import com.iching.ai.domain.model.SignInProvider
 import com.iching.ai.domain.model.StoreProduct
@@ -14,82 +13,19 @@ import com.iching.ai.domain.repository.FailureReason
 import com.iching.ai.domain.repository.JournalRepository
 import com.iching.ai.domain.repository.OracleApi
 import com.iching.ai.domain.repository.SettingsRepository
-import com.iching.ai.platform.NativeAuth
 import com.iching.ai.platform.NativeBridges
-import com.iching.ai.platform.NativeException
 import com.iching.ai.platform.awaitNative
-import com.iching.ai.platform.dailyTopicFor
-import com.iching.ai.platform.otherTopic
+import kotlin.time.Clock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlin.time.Clock
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
-
-/** Supplies Firebase credentials to the HTTP client, signing in anonymously on first use. */
-class FirebaseApiSession(
-    private val auth: NativeAuth,
-    /** The wire code of the language in force, looked up per request. */
-    private val languageCode: () -> String = { "th" },
-) : ApiSession {
-    private val signInLock = Mutex()
-
-    suspend fun ensureSignedIn(): String = signInLock.withLock {
-        auth.currentUserId() ?: try {
-            awaitNative { auth.signInAnonymously(it) }
-        } catch (e: NativeException) {
-            throw ApiException(FailureReason.UNAUTHENTICATED, e.message ?: "Sign-in failed")
-        }
-    }
-
-    override suspend fun idToken(forceRefresh: Boolean): String {
-        ensureSignedIn()
-        return try {
-            awaitNative { auth.idToken(forceRefresh, it) }
-        } catch (e: NativeException) {
-            throw ApiException(FailureReason.UNAUTHENTICATED, e.message ?: "No ID token")
-        }
-    }
-
-    // A missing App Check token is not fatal here: the server decides whether to enforce it.
-    override suspend fun appCheckToken(): String? =
-        runCatching { awaitNative { auth.appCheckToken(it) } }.getOrNull()
-
-    override val deviceId: String get() = auth.deviceId()
-    override val appVersion: String get() = auth.appVersion()
-    override val language: String get() = languageCode()
-}
-
-sealed interface PurchaseResult {
-    /** [coinsAdded] is how far the balance rose, as far as the balance beforehand was known. */
-    data class Success(val status: AccountStatus, val coinsAdded: Int = 0) : PurchaseResult
-    data object Cancelled : PurchaseResult
-
-    /** The store took the payment but the server has not confirmed it yet; restoring picks it up. */
-    data object Pending : PurchaseResult
-
-    /** The store is still waiting for the money (e.g. a slower payment method); nothing to do but wait. */
-    data object AwaitingPayment : PurchaseResult
-    data class Error(val message: String) : PurchaseResult
-}
-
-/** How connecting an account went; [carriedOver] is false when something bought here still has to follow. */
-data class LinkOutcome(val account: Account, val carriedOver: Boolean)
-
-sealed interface AdResult {
-    data class Granted(val status: AccountStatus) : AdResult
-    data object NotCompleted : AdResult
-    data object LimitReached : AdResult
-    data class Error(val message: String) : AdResult
-}
 
 @Serializable
 private data class ProductJson(
@@ -104,15 +40,13 @@ private data class ProductJson(
     val priceMicros: Long? = null,
 )
 
-enum class DailyPushResult { ENABLED, DISABLED, PERMISSION_DENIED }
+/** How long after a reading finishes a return to Home still counts as coming back from it. */
+const val READING_FRESH_MILLIS = 30 * 60 * 1000L
 
 /**
  * App-wide account state: who is signed in, what they may do today, and the actions that change
  * it (ads, purchases, linking Apple/Google, deleting the account). Screens observe [status].
  */
-/** How long after a reading finishes a return to Home still counts as coming back from it. */
-const val READING_FRESH_MILLIS = 30 * 60 * 1000L
-
 class AppSession(
     private val bridges: NativeBridges,
     private val apiSession: FirebaseApiSession,
@@ -203,7 +137,7 @@ class AppSession(
             }
             bridges.ads.preload()
         }
-        scope.launch { syncDailyPush() }
+        scope.launch { dailyPush.sync() }
     }
 
     val appVersion: String get() = bridges.auth.appVersion()
@@ -211,67 +145,15 @@ class AppSession(
     fun notificationsGranted(): Boolean = bridges.notifications.permissionGranted()
     fun openNotificationSettings() = bridges.notifications.openSystemSettings()
 
-    suspend fun setDailyPush(enabled: Boolean): DailyPushResult {
-        if (enabled && !bridges.notifications.permissionGranted()) {
-            val answer = try {
-                awaitNative { bridges.notifications.requestPermission(it) }
-            } catch (e: NativeException) {
-                "denied"
-            }
-            if (answer != "granted") return DailyPushResult.PERMISSION_DENIED
-        }
-        settings.update { it.copy(dailyPushEnabled = enabled, dailyPushSynced = false) }
-        log("push_toggle", mapOf("enabled" to enabled.toString()))
-        // Not awaited: an FCM topic change can wait a long time for connectivity.
-        scope.launch { syncDailyPush() }
-        return if (enabled) DailyPushResult.ENABLED else DailyPushResult.DISABLED
-    }
+    private val dailyPush = DailyPushSync(bridges, settings, scope, ::log)
 
-    /** The language whose daily topic the device should hold; follows the language in force. */
-    private var pushLanguage = AppLanguage.TH
-    private val pushSyncLock = Mutex()
+    suspend fun setDailyPush(enabled: Boolean): DailyPushResult = dailyPush.set(enabled)
 
     /** The language in force when the app starts: what the topic was last synced to, so nothing is resubscribed. */
-    fun initPushLanguage(lang: AppLanguage) {
-        pushLanguage = lang
-    }
+    fun initPushLanguage(lang: AppLanguage) = dailyPush.initLanguage(lang)
 
     /** The language in force changed: move a seeker who has the daily push on over to that language's topic. */
-    suspend fun onLanguageChanged(lang: AppLanguage) {
-        if (lang == pushLanguage) return
-        pushLanguage = lang
-        if (settings.settings.firstOrNull()?.dailyPushEnabled != true) return
-        settings.update { it.copy(dailyPushSynced = false) }
-        syncDailyPush()
-    }
-
-    /**
-     * Brings the FCM topic in line with the setting. One sync runs at a time, and it repeats until the
-     * setting and language it applied are still the current ones. A failure (offline) is retried on the next launch.
-     */
-    private suspend fun syncDailyPush() {
-        try {
-            pushSyncLock.withLock {
-                while (true) {
-                    val current = settings.settings.firstOrNull() ?: return
-                    if (current.dailyPushSynced || !dailyPushSupported) return
-                    val enabled = current.dailyPushEnabled
-                    val lang = pushLanguage
-                    awaitNative { bridges.notifications.setDailySubscribed(enabled, dailyTopicFor(lang), otherTopic(lang), it) }
-                    var done = false
-                    settings.update {
-                        done = it.dailyPushEnabled == enabled && pushLanguage == lang
-                        if (done) it.copy(dailyPushSynced = true) else it
-                    }
-                    if (done) return
-                }
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            bridges.analytics.recordError("daily_push_sync: ${e.message}")
-        }
-    }
+    suspend fun onLanguageChanged(lang: AppLanguage) = dailyPush.onLanguageChanged(lang)
 
     private suspend fun onSignedIn(uid: String) {
         _account.value = currentAccount()
@@ -584,7 +466,7 @@ class AppSession(
         settings.clear()
         if (pushWasOn) {
             settings.update { it.copy(dailyPushEnabled = false, dailyPushSynced = false) }
-            scope.launch { syncDailyPush() }
+            scope.launch { dailyPush.sync() }
         }
         _account.value = null
         _status.value = AccountStatus.UNKNOWN_FREE

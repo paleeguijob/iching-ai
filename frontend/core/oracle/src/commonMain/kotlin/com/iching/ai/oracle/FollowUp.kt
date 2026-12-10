@@ -27,11 +27,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.iching.ai.domain.repository.DivinationEvent
+import com.iching.ai.domain.repository.FailureReason
+import com.iching.ai.domain.repository.OracleApi
 import com.iching.ai.ui.components.SectionLabel
 import com.iching.ai.ui.components.ZenCard
 import com.iching.ai.ui.icons.AppIcons
+import com.iching.ai.ui.strings.DivinationStrings
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.theme.ZenColors
+import kotlinx.coroutines.CancellationException
 
 data class FollowUpUi(val question: String, val answer: String, val streaming: Boolean)
 
@@ -41,6 +46,81 @@ data class FollowUpState(val premium: Boolean, val turns: List<FollowUpUi>, val 
 /** Questions still allowed on one reading: every finished turn counts against [perReading]. */
 fun followUpsLeft(perReading: Int, turns: List<FollowUpUi>): Int =
     (perReading - turns.count { !it.streaming }).coerceAtLeast(0)
+
+/** What the chat says when the server will not answer a follow-up question. */
+data class FollowUpMessages(val limitReached: String, val needsPremium: String, val noNetwork: String, val failed: String)
+
+/** The I Ching page's wording; Siam Si passes its own [limitReached]. */
+fun DivinationStrings.followUpMessages(limitReached: String = followUpLimitReached) =
+    FollowUpMessages(limitReached, followUpNeedsPremium, followUpNoNetwork, followUpFailed)
+
+/** [turns] with [question] added as the turn now being answered. */
+fun askFollowUp(turns: List<FollowUpUi>, question: String): List<FollowUpUi> = turns + FollowUpUi(question, "", streaming = true)
+
+/** [turns] once the stream has ended: whatever arrived for an answer cut short is kept as it is. */
+fun settleFollowUps(turns: List<FollowUpUi>): List<FollowUpUi> = turns.map { if (it.streaming) it.copy(streaming = false) else it }
+
+/**
+ * Streams the hermit's answer to [question], the last turn of the chat. [answer] replaces that turn as the text
+ * arrives; [refused] removes it and says why, when the server will not answer or cannot be reached.
+ */
+suspend fun streamFollowUp(
+    api: OracleApi,
+    readingId: String,
+    question: String,
+    messages: FollowUpMessages,
+    answer: (FollowUpUi) -> Unit,
+    refused: (message: String) -> Unit,
+) {
+    var text = StringBuilder()
+    try {
+        api.followUp(readingId, question).collect { event ->
+            when (event) {
+                is DivinationEvent.Delta -> {
+                    text.append(event.text)
+                    answer(FollowUpUi(question, text.toString(), streaming = true))
+                }
+                is DivinationEvent.Done -> answer(FollowUpUi(question, text.toString().trim(), streaming = false))
+                is DivinationEvent.Safety -> {
+                    text = StringBuilder(event.message)
+                    answer(FollowUpUi(question, event.message, streaming = false))
+                }
+                is DivinationEvent.Limited -> refused(messages.limitReached)
+                is DivinationEvent.Failed -> refused(
+                    when (event.reason) {
+                        FailureReason.PREMIUM_REQUIRED -> messages.needsPremium
+                        FailureReason.NETWORK -> messages.noNetwork
+                        else -> messages.failed
+                    },
+                )
+                is DivinationEvent.Created, is DivinationEvent.Cast -> Unit
+            }
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        refused(messages.noNetwork)
+    }
+}
+
+/**
+ * Reports a generated interpretation as unsuitable (store rules for AI content). True when the server took the
+ * report, which is then logged as `report_sent` with [params].
+ */
+suspend fun reportInterpretation(
+    api: OracleApi,
+    readingId: String,
+    reason: String,
+    log: (String, Map<String, String>) -> Unit,
+    params: Map<String, String> = emptyMap(),
+): Boolean {
+    val ok = runCatching { api.report(readingId, reason, "") }.isSuccess
+    if (ok) log("report_sent", mapOf("reason" to reason) + params)
+    return ok
+}
+
+/** What the reading says after a report: thanks, or that it did not go through. */
+fun DivinationStrings.reportMessage(ok: Boolean): String = if (ok) reportThanks else reportFailed
 
 /** Premium chat with the hermit about the same cast (up to N turns), or a teaser for free users. */
 @Composable

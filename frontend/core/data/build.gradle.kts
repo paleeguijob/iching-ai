@@ -40,6 +40,11 @@ val generateBuildConfig = tasks.register("generateBuildConfig") {
 }
 
 kotlin {
+    // Room's generated database constructor is an expect/actual object.
+    compilerOptions {
+        freeCompilerArgs.add("-Xexpect-actual-classes")
+    }
+
     android {
         namespace = "com.iching.ai.data"
         androidResources {

@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -13,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
@@ -161,7 +161,7 @@ internal fun NavGraphBuilder.yearScreens(nav: NavController) {
     screen<YearRoute> { entry ->
         val session = koinInject<AppSession>()
         val yearViewModel: YearViewModel = koinViewModel()
-        val yearState by yearViewModel.state.collectAsState()
+        val yearState by yearViewModel.state.collectAsStateWithLifecycle()
         var sharing by remember { mutableStateOf(false) }
         YearHexagramScreen(
             viewModel = yearViewModel,

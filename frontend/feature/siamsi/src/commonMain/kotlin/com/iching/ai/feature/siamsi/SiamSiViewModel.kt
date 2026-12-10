@@ -26,12 +26,17 @@ import com.iching.ai.domain.siamsi.consumePending
 import com.iching.ai.domain.siamsi.drawStick
 import com.iching.ai.domain.siamsi.tossPua
 import com.iching.ai.navigation.SiamSiRoute
-import com.iching.ai.oracle.FollowUpUi
 import com.iching.ai.oracle.InterpretUi
 import com.iching.ai.oracle.PreCastOffer
 import com.iching.ai.oracle.PreCastSheetKind
 import com.iching.ai.oracle.PreCastSheetUi
+import com.iching.ai.oracle.askFollowUp
+import com.iching.ai.oracle.followUpMessages
 import com.iching.ai.oracle.preCastOffer
+import com.iching.ai.oracle.reportInterpretation
+import com.iching.ai.oracle.reportMessage
+import com.iching.ai.oracle.settleFollowUps
+import com.iching.ai.oracle.streamFollowUp
 import com.iching.ai.session.AdResult
 import com.iching.ai.session.AppSession
 import com.iching.ai.session.PurchaseResult
@@ -448,34 +453,14 @@ class SiamSiViewModel(
         val text = message.trim().take(300)
         val left = session.status.value.followUpsPerReading - ui.followUps.size
         if (text.isEmpty() || ui.followUpBusy || !ui.done || left <= 0) return
-        _interpret.update { it.copy(followUpBusy = true, followUps = it.followUps + FollowUpUi(text, "", streaming = true), message = null) }
+        _interpret.update { it.copy(followUpBusy = true, followUps = askFollowUp(it.followUps, text), message = null) }
         viewModelScope.launch {
-            val answer = StringBuilder()
-            fun setAnswer(value: String, streaming: Boolean) =
-                _interpret.update { it.copy(followUps = it.followUps.dropLast(1) + FollowUpUi(text, value, streaming)) }
-            fun drop(reason: String) = _interpret.update { it.copy(followUps = it.followUps.dropLast(1), message = reason) }
-            try {
-                api.followUp(id, text).collect { event ->
-                    when (event) {
-                        is DivinationEvent.Delta -> {
-                            answer.append(event.text)
-                            setAnswer(answer.toString(), true)
-                        }
-                        is DivinationEvent.Done -> setAnswer(answer.toString().trim(), false)
-                        is DivinationEvent.Safety -> setAnswer(event.message, false)
-                        is DivinationEvent.Limited -> drop(strings.followUpLimit)
-                        is DivinationEvent.Failed -> drop(
-                            if (event.reason == FailureReason.PREMIUM_REQUIRED) divination.followUpNeedsPremium else divination.followUpFailed,
-                        )
-                        is DivinationEvent.Created, is DivinationEvent.Cast -> Unit
-                    }
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                drop(divination.followUpNoNetwork)
-            }
-            _interpret.update { st -> st.copy(followUpBusy = false, followUps = st.followUps.map { if (it.streaming) it.copy(streaming = false) else it }) }
+            streamFollowUp(
+                api, id, text, divination.followUpMessages(limitReached = strings.followUpLimit),
+                answer = { turn -> _interpret.update { it.copy(followUps = it.followUps.dropLast(1) + turn) } },
+                refused = { reason -> _interpret.update { it.copy(followUps = it.followUps.dropLast(1), message = reason) } },
+            )
+            _interpret.update { it.copy(followUpBusy = false, followUps = settleFollowUps(it.followUps)) }
             persist { r ->
                 r.copy(followUps = _interpret.value.followUps.filter { it.answer.isNotBlank() }.map { FollowUpTurn(it.question, it.answer) })
             }
@@ -487,11 +472,8 @@ class SiamSiViewModel(
         val id = saved?.serverId ?: return
         if (_interpret.value.reported) return
         viewModelScope.launch {
-            val ok = runCatching { api.report(id, reason, "") }.isSuccess
-            _interpret.update {
-                it.copy(reported = ok, message = if (ok) divination.reportThanks else divination.reportFailed)
-            }
-            if (ok) session.log("report_sent", mapOf("reason" to reason, "placement" to "siamsi"))
+            val ok = reportInterpretation(api, id, reason, session::log, mapOf("placement" to "siamsi"))
+            _interpret.update { it.copy(reported = ok, message = divination.reportMessage(ok)) }
         }
     }
 
