@@ -57,6 +57,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -113,6 +115,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
@@ -125,6 +129,7 @@ import androidx.compose.ui.text.input.ImeAction
 import com.iching.ai.domain.model.QuestionCategory
 import com.iching.ai.ui.strings.CommonStrings
 import kotlin.math.abs
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 @Composable
@@ -328,15 +333,20 @@ private fun JournalSearchField(query: String, onQueryChange: (String) -> Unit, m
     val strings = LocalStrings.current.journal
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
+    // The field owns its text; every edit is passed up so the list filters as the person types.
+    val state = rememberTextFieldState(query)
+    val latestOnQueryChange by rememberUpdatedState(onQueryChange)
+    LaunchedEffect(state) {
+        snapshotFlow { state.text.toString() }.drop(1).collect { latestOnQueryChange(it) }
+    }
     BasicTextField(
-        value = query,
-        onValueChange = onQueryChange,
-        singleLine = true,
+        state = state,
+        lineLimits = TextFieldLineLimits.SingleLine,
         textStyle = MaterialTheme.typography.bodyMedium.copy(color = ZenColors.InkBlack),
         cursorBrush = SolidColor(ZenColors.CinnabarRed),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         modifier = modifier.focusRequester(focus),
-        decorationBox = { field ->
+        decorator = { field ->
             Row(
                 Modifier
                     .clip(RoundedCornerShape(percent = 50))
@@ -347,7 +357,7 @@ private fun JournalSearchField(query: String, onQueryChange: (String) -> Unit, m
                 Icon(AppIcons.Search, contentDescription = null, tint = ZenColors.InkSoft, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Box(Modifier.weight(1f)) {
-                    if (query.isEmpty()) {
+                    if (state.text.isEmpty()) {
                         Text(strings.searchPlaceholder, style = MaterialTheme.typography.bodyMedium, color = ZenColors.InkFaint, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     field()
