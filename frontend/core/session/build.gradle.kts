@@ -8,7 +8,8 @@ kotlin {
         commonMain.dependencies {
             api(projects.core.domain)
             api(projects.core.platform)
-            implementation(projects.core.data)
+            // FirebaseApiSession implements data's ApiSession, so whoever builds one sees that type.
+            api(projects.core.data)
             implementation(projects.core.strings)
             implementation(libs.kotlinx.datetime)
             implementation(libs.kotlinx.serialization.json)
