@@ -2,9 +2,10 @@ TEAM_ID=YK3KGN787C
 BUNDLE_ID=com.iching.ai
 APP_NAME=IChingAI
 
-// Keep equal to versionName / versionCode in androidApp/build.gradle.kts.
+// Keep the version name equal to androidApp/build.gradle.kts. The build number may run ahead of
+// Android versionCode: App Store Connect needs a new one for every upload (2.1.1 went up twice).
 APP_VERSION_NAME=2.1.1
-APP_VERSION_CODE=211
+APP_VERSION_CODE=214
 
 // Free Apple accounts can't sign Sign in with Apple or App Attest:
 // set this empty in Secrets.xcconfig to run Debug on a real device.
@@ -31,3 +32,7 @@ ADMOB_REWARDED_IN_APP[config=Release]=$(ADMOB_REWARDED_IOS)
 
 // Optional, not committed: put real values in Secrets.xcconfig next to this file.
 #include? "Secrets.xcconfig"
+
+// App Store Connect → App Information → Apple ID (digits only). Turns on "Rate the app" and "Share the app"
+// in Settings; empty hides both rows.
+APP_STORE_ID=6844557860

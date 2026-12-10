@@ -25,9 +25,10 @@
     (() => {
       const tl = gsap.timeline({ paused: true });
       const p = "#{{id}}";
-      tl.fromTo(p + "-ask", { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(1.8)" }, 0);
+      const hasAsk = document.querySelector(p + "-ask").textContent.trim() !== "";
+      if (hasAsk) tl.fromTo(p + "-ask", { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(1.8)" }, 0);
       tl.fromTo(p + "-phone", { opacity: 0, y: 160, rotation: 4 }, { opacity: 1, y: 0, rotation: -3, duration: 0.6, ease: "power3.out" }, 0.1);
-      tl.to(p + "-ask", { opacity: 0, y: -30, duration: 0.25, ease: "power2.in" }, {{cue}} - 0.25);
+      if (hasAsk) tl.to(p + "-ask", { opacity: 0, y: -30, duration: 0.25, ease: "power2.in" }, Math.max(0.5, {{cue}} - 0.25));
       tl.fromTo(p + "-brand", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }, {{cue}});
       tl.fromTo(p + "-pill", { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(2)" }, {{cue}} + 0.25);
       tl.fromTo(p + "-pill", { scale: 1 }, { scale: 1.05, duration: 0.5, ease: "sine.inOut", yoyo: true, repeat: 5 }, {{cue}} + 0.8);

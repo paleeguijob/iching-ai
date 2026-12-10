@@ -1,19 +1,15 @@
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import com.iching.ai.buildlogic.localProperty
 import java.util.Properties
 
 plugins {
-    alias(libs.plugins.androidApplication)
-    alias(libs.plugins.composeCompiler)
+    id("iching.android.application")
+    alias(libs.plugins.androidxBaselineprofile)
     alias(libs.plugins.googleServices)
     alias(libs.plugins.firebaseCrashlytics)
 }
 
 // Keys live in local.properties (not committed). Release falls back to Google's public AdMob *test* ids.
-val localProps = Properties().apply {
-    val file = rootProject.file("local.properties")
-    if (file.exists()) file.inputStream().use(::load)
-}
-fun prop(name: String, default: String) = (findProperty(name) as String?) ?: localProps.getProperty(name) ?: default
+fun prop(name: String, default: String) = localProperty(name) ?: default
 
 val admobTestAppId = "ca-app-pub-3940256099942544~3347511713"
 val admobTestRewarded = "ca-app-pub-3940256099942544/5224354917"
@@ -34,6 +30,7 @@ val keystoreProps = Properties().apply {
 dependencies {
     implementation(projects.composeApp)
     implementation(projects.core.domain)
+    implementation(projects.core.session)
     implementation(libs.androidx.activity.compose)
     implementation(libs.compose.foundation)
     implementation(libs.koin.android)
@@ -56,22 +53,27 @@ dependencies {
     implementation(libs.glance.appwidget)
     implementation(libs.glance.material3)
     implementation(libs.work.runtime.ktx)
+    implementation(libs.androidx.profileinstaller)
+    baselineProfile(project(":baselineprofile"))
 
     testImplementation(libs.kotlin.test.junit)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
 
 android {
     namespace = "com.iching.ai"
-    compileSdk = libs.versions.android.compileSdk.get().toInt()
 
     defaultConfig {
         applicationId = "com.iching.ai"
-        minSdk = libs.versions.android.minSdk.get().toInt()
-        targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 211
         versionName = "2.1.1"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures {
         buildConfig = true
@@ -117,16 +119,6 @@ android {
             buildConfigField("String", "ADMOB_REWARDED_ANDROID", "\"$admobTestRewarded\"")
             manifestPlaceholders["admobAppId"] = admobTestAppId
         }
-    }
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
-    }
-}
-
-kotlin {
-    compilerOptions {
-        jvmTarget = JvmTarget.JVM_11
     }
 }
 

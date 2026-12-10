@@ -3,10 +3,12 @@ import CryptoKit
 import FirebaseCore
 import FirebaseAppCheck
 import FirebaseAuth
+import GoogleSignIn
 import UIKit
 import ComposeApp
 
-/// Firebase Auth + App Check for iOS, with Sign in with Apple for linking the anonymous account.
+/// Firebase Auth + App Check for iOS. Sign in with Apple or Google links the anonymous account, so a seeker
+/// who moves between iPhone and Android keeps the same account (Android offers both as well).
 final class IosAuth: NSObject, NativeAuth {
     private var appleFlow: AppleSignInFlow?
 
@@ -47,11 +49,44 @@ final class IosAuth: NSObject, NativeAuth {
     }
 
     func supportsApple() -> Bool { true }
-    // Google sign-in is offered on Android only; iOS uses Sign in with Apple (App Store guideline 4.8).
-    func supportsGoogle() -> Bool { false }
+    // Sign in with Apple stays the first choice (App Store guideline 4.8); Google is for people coming from Android.
+    func supportsGoogle() -> Bool { FirebaseApp.app()?.options.clientID != nil }
 
     func linkGoogle(callback: ResultCallback) {
-        callback.onResult(value: nil, error: "Google sign-in is not offered on iOS")
+        guard let clientID = FirebaseApp.app()?.options.clientID else {
+            callback.onResult(value: nil, error: "CLIENT_ID missing from GoogleService-Info.plist")
+            return
+        }
+        guard let presenter = Self.topViewController() else {
+            callback.onResult(value: nil, error: "no window")
+            return
+        }
+        GIDSignIn.sharedInstance.configuration = GIDConfiguration(clientID: clientID)
+        GIDSignIn.sharedInstance.signIn(withPresenting: presenter) { result, error in
+            if let error = error as NSError? {
+                let cancelled = error.domain == kGIDSignInErrorDomain && error.code == GIDSignInError.canceled.rawValue
+                callback.onResult(value: nil, error: cancelled ? "cancelled" : error.localizedDescription)
+                return
+            }
+            guard let user = result?.user, let idToken = user.idToken?.tokenString else {
+                callback.onResult(value: nil, error: "No Google ID token")
+                return
+            }
+            Self.linkOrSignIn(
+                GoogleAuthProvider.credential(withIDToken: idToken, accessToken: user.accessToken.tokenString),
+                callback: callback
+            )
+        }
+    }
+
+    private static func topViewController() -> UIViewController? {
+        let root = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap(\.windows)
+            .first { $0.isKeyWindow }?.rootViewController
+        var top = root
+        while let presented = top?.presentedViewController { top = presented }
+        return top
     }
 
     func linkApple(callback: ResultCallback) {
@@ -99,7 +134,7 @@ final class IosAuth: NSObject, NativeAuth {
         flow.start()
     }
 
-    /// Keeps the anonymous user's data by linking; if this Apple ID is already a user, switch to it.
+    /// Keeps the anonymous user's data by linking; if this Apple ID or Google account is already a user, switch to it.
     private static func linkOrSignIn(_ credential: AuthCredential, callback: ResultCallback) {
         let finish: (AuthDataResult?, Error?) -> Void = { result, error in
             callback.onResult(value: result?.user.uid, error: result == nil ? (error?.localizedDescription ?? "sign-in failed") : nil)
@@ -118,7 +153,10 @@ final class IosAuth: NSObject, NativeAuth {
         }
     }
 
-    func signOut() { try? Auth.auth().signOut() }
+    func signOut() {
+        GIDSignIn.sharedInstance.signOut()
+        try? Auth.auth().signOut()
+    }
 
     func deviceId() -> String { UIDevice.current.identifierForVendor?.uuidString ?? "unknown-ios" }
 

@@ -1,0 +1,33 @@
+{
+  "source": "Gemini TTS gemini-3.8-flash-tts, voice Sulafat",
+  "lines": {
+    "k1": {
+      "start": 0.3,
+      "end": 3.333
+    },
+    "k2": {
+      "start": 3.613,
+      "end": 6.371
+    },
+    "k3": {
+      "start": 6.651,
+      "end": 11.04
+    },
+    "k4": {
+      "start": 11.32,
+      "end": 14.245
+    },
+    "k5": {
+      "start": 14.525,
+      "end": 19.113
+    },
+    "k6": {
+      "start": 19.393,
+      "end": 21.867
+    },
+    "k7": {
+      "start": 22.147,
+      "end": 26.076
+    }
+  }
+}

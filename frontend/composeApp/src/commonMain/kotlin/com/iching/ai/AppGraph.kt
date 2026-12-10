@@ -1,0 +1,303 @@
+package com.iching.ai
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation3.runtime.EntryProviderScope
+import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.ui.LocalNavAnimatedContentScope
+import com.iching.ai.domain.model.PosterLink
+import com.iching.ai.domain.model.QuestionCategory
+import com.iching.ai.domain.model.campaignIdFor
+import com.iching.ai.feature.daily.DailyScreen
+import com.iching.ai.feature.divination.DivinationScreen
+import com.iching.ai.feature.home.AskYearScreen
+import com.iching.ai.feature.home.HomeScreen
+import com.iching.ai.feature.home.HomeViewModel
+import com.iching.ai.feature.home.IChingScreen
+import com.iching.ai.feature.journal.JournalAction
+import com.iching.ai.feature.journal.JournalEntryScreen
+import com.iching.ai.feature.journal.JournalScreen
+import com.iching.ai.feature.library.HexagramDetailScreen
+import com.iching.ai.feature.library.LibraryScreen
+import com.iching.ai.feature.onboarding.GuideScreen
+import com.iching.ai.feature.paywall.PaywallScreen
+import com.iching.ai.feature.settings.LanguageSettingsScreen
+import com.iching.ai.feature.settings.SettingsScreen
+import com.iching.ai.feature.share.ShareCardSheet
+import com.iching.ai.feature.share.yearShareContent
+import com.iching.ai.feature.siamsi.SiamSiHomeViewModel
+import com.iching.ai.feature.siamsi.SiamSiPickScreen
+import com.iching.ai.feature.siamsi.SiamSiScreen
+import com.iching.ai.feature.year.YearHexagramScreen
+import com.iching.ai.feature.year.YearUi
+import com.iching.ai.feature.year.YearViewModel
+import com.iching.ai.navigation.DailyRoute
+import com.iching.ai.navigation.DivinationRoute
+import com.iching.ai.navigation.GuideRoute
+import com.iching.ai.navigation.HexagramRoute
+import com.iching.ai.navigation.HomeRoute
+import com.iching.ai.navigation.IChingRoute
+import com.iching.ai.navigation.JournalEntryRoute
+import com.iching.ai.navigation.JournalRoute
+import com.iching.ai.navigation.LanguageSettingsRoute
+import com.iching.ai.navigation.LibraryRoute
+import com.iching.ai.navigation.Navigator
+import com.iching.ai.navigation.PaywallRoute
+import com.iching.ai.navigation.SettingsRoute
+import com.iching.ai.navigation.SiamSiPickRoute
+import com.iching.ai.navigation.SiamSiRoute
+import com.iching.ai.navigation.YearAskRoute
+import com.iching.ai.navigation.YearRoute
+import com.iching.ai.navigation.cachedWhileTransitioning
+import com.iching.ai.session.AppSession
+import com.iching.ai.ui.components.LocalPageMoving
+import com.iching.ai.ui.strings.LocalAppLanguage
+import com.iching.ai.ui.strings.LocalStrings
+import com.iching.ai.ui.strings.zodiacYearLabel
+import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
+
+// Every page of the app and how it moves to the others. The wiring stays in the shell, not in the feature
+// modules: Home, I Ching, and Siam Si Pick share their ViewModels from MainNavigation, and a feature module
+// never depends on another one.
+
+internal const val TAB_ENTRY_METADATA_KEY = "iching.tab"
+private val TAB_ENTRY_METADATA: Map<String, Any> = mapOf(TAB_ENTRY_METADATA_KEY to true)
+
+internal fun appEntryProvider(
+    navigator: Navigator,
+    homeViewModel: HomeViewModel,
+    siamSiHomeViewModel: SiamSiHomeViewModel,
+    openLink: (PosterLink) -> Unit,
+): (NavKey) -> NavEntry<NavKey> = entryProvider {
+    askingScreens(navigator, homeViewModel, siamSiHomeViewModel, openLink)
+    yearScreens(navigator)
+    readingScreens(navigator)
+    journalScreens(navigator)
+    settingsScreens(navigator)
+}
+
+private inline fun <reified T : NavKey> EntryProviderScope<NavKey>.screen(
+    isTab: Boolean = false,
+    noinline content: @Composable (T) -> Unit,
+) {
+    entry<T>(metadata = if (isTab) TAB_ENTRY_METADATA else emptyMap()) { route ->
+        val animatedScope = LocalNavAnimatedContentScope.current
+        CompositionLocalProvider(LocalPageMoving provides { animatedScope.transition.isRunning }) {
+            Box(Modifier.fillMaxSize().cachedWhileTransitioning(animatedScope)) { content(route) }
+        }
+    }
+}
+
+/** Home and the ways of asking it opens: I Ching, Siam Si and the daily hexagram. */
+private fun EntryProviderScope<NavKey>.askingScreens(
+    navigator: Navigator,
+    homeViewModel: HomeViewModel,
+    siamSiHomeViewModel: SiamSiHomeViewModel,
+    openLink: (PosterLink) -> Unit,
+) {
+    screen<HomeRoute>(isTab = true) {
+        HomeScreen(
+            viewModel = homeViewModel,
+            siamsiEnabled = siamSiHomeViewModel.enabled,
+            onOpenIChing = { navigator.navigate(IChingRoute(), singleTop = true) },
+            onOpenSiamSi = { navigator.navigate(SiamSiPickRoute(), singleTop = true) },
+            onOpenDaily = { navigator.navigate(DailyRoute, singleTop = true) },
+            onOpenYear = { navigator.navigate(YearRoute, singleTop = true) },
+            onOpenLink = openLink,
+        )
+    }
+    // Both pages share Home's view models, which live as long as MainNavigation does: one poster popup,
+    // one pre-cast sheet that survives the paywall, and Siam Si's server state loaded once.
+    screen<IChingRoute> { route ->
+        IChingScreen(
+            viewModel = homeViewModel,
+            initialQuestion = route.question,
+            initialCategory = route.category,
+            onBack = { navigator.pop(route) },
+            onCast = { question, category -> navigator.navigate(DivinationRoute(question, category?.wire)) },
+            onOpenPaywall = { navigator.navigate(PaywallRoute) },
+        )
+    }
+    screen<SiamSiPickRoute> { route ->
+        var logged by rememberSaveable { mutableStateOf(false) }
+        LaunchedEffect(Unit) {
+            if (!logged) {
+                logged = true
+                siamSiHomeViewModel.onChosenFromHome()
+            }
+        }
+        SiamSiPickScreen(
+            viewModel = siamSiHomeViewModel,
+            initialSetId = route.setId,
+            onBack = { navigator.pop(route) },
+            onDraw = { navigator.navigate(it) },
+            onOpenPaywall = { navigator.navigate(PaywallRoute) },
+        )
+    }
+    screen<SiamSiRoute> { route ->
+        SiamSiScreen(
+            viewModel = koinViewModel { parametersOf(route) },
+            onBack = { navigator.pop(route) },
+            onOpenPaywall = { navigator.navigate(PaywallRoute) },
+            onHome = { navigator.homeFrom(route) },
+            onCloseCard = { if (route.journalId != null) navigator.pop(route) else navigator.homeFrom(route) },
+        )
+    }
+    screen<DailyRoute> { route ->
+        DailyScreen(
+            viewModel = koinViewModel(),
+            onBack = { navigator.pop(route) },
+            onOpenHexagram = { navigator.navigate(HexagramRoute(it)) },
+            onOpenLink = openLink,
+            onOpenYear = { navigator.navigate(YearRoute) },
+        )
+    }
+}
+
+/** The year's hexagram and asking the hermit about the year. */
+private fun EntryProviderScope<NavKey>.yearScreens(navigator: Navigator) {
+    screen<YearRoute> { route ->
+        val session = koinInject<AppSession>()
+        val yearViewModel: YearViewModel = koinViewModel()
+        val yearState by yearViewModel.state.collectAsStateWithLifecycle()
+        var sharing by remember { mutableStateOf(false) }
+        YearHexagramScreen(
+            viewModel = yearViewModel,
+            onBack = { navigator.pop(route) },
+            onOpenHexagram = { navigator.navigate(HexagramRoute(it)) },
+            onShare = { sharing = true },
+            onAskHermit = {
+                val year = (yearState as? YearUi.Result)?.year
+                if (year != null) {
+                    session.log("year_ai_tap", mapOf("campaign_id" to campaignIdFor(session.status.value.campaign, year)))
+                    navigator.navigate(YearAskRoute(year))
+                }
+            },
+        )
+        val result = yearState as? YearUi.Result
+        if (sharing && result != null) {
+            ShareCardSheet(
+                content = yearShareContent(result.hexagram, zodiacYearLabel(result.year, LocalAppLanguage.current), LocalStrings.current.share),
+                log = { name, params ->
+                    session.log(name, params)
+                    // The sheet reports a finished share once; the year campaign counts it as its own event.
+                    if (name == "share_card") {
+                        session.log(
+                            "year_share",
+                            mapOf("campaign_id" to campaignIdFor(session.status.value.campaign, result.year), "target" to "image"),
+                        )
+                    }
+                },
+                onDismiss = { sharing = false },
+            )
+        }
+    }
+    screen<YearAskRoute> { route ->
+        AskYearScreen(
+            viewModel = koinViewModel(),
+            onBack = { navigator.pop(route) },
+            onCast = { question ->
+                // Replaces the question screen. Closing the reading's card goes Home, like any new reading.
+                navigator.replaceTop(DivinationRoute(question, QuestionCategory.NEWYEAR.wire, yearOf = route.year))
+            },
+            onOpenPaywall = { navigator.navigate(PaywallRoute) },
+        )
+    }
+}
+
+/** A reading, and the library of hexagrams it links to. */
+private fun EntryProviderScope<NavKey>.readingScreens(navigator: Navigator) {
+    screen<DivinationRoute> { route ->
+        DivinationScreen(
+            viewModel = koinViewModel {
+                parametersOf(*listOfNotNull<Any>(route.question, QuestionCategory.fromWire(route.category), route.resumeId, route.yearOf).toTypedArray())
+            },
+            onBack = { navigator.pop(route) },
+            onOpenHexagram = { navigator.navigate(HexagramRoute(it)) },
+            onOpenPaywall = { navigator.navigate(PaywallRoute) },
+            onDone = { navigator.homeFrom(route) },
+            // A reading reopened from the journal closes back to the journal; a new one closes to Home.
+            onCloseCard = { if (route.resumeId != null) navigator.pop(route) else navigator.homeFrom(route) },
+        )
+    }
+    screen<LibraryRoute>(isTab = true) {
+        LibraryScreen(viewModel = koinViewModel(), onOpenHexagram = { navigator.navigate(HexagramRoute(it)) })
+    }
+    screen<HexagramRoute> { route ->
+        HexagramDetailScreen(
+            viewModel = koinViewModel(key = "hexagram-${route.id}") { parametersOf(route.id) },
+            onBack = { navigator.pop(route) },
+        )
+    }
+}
+
+/** The journal and one entry in it. */
+private fun EntryProviderScope<NavKey>.journalScreens(navigator: Navigator) {
+    screen<JournalRoute>(isTab = true) {
+        JournalScreen(
+            viewModel = koinViewModel(),
+            onOpenEntry = { navigator.navigate(JournalEntryRoute(it)) },
+            onAction = { action ->
+                when (action) {
+                    is JournalAction.AskAgain -> navigator.navigate(action.route)
+                    is JournalAction.HearHermit -> navigator.navigate(action.route)
+                    is JournalAction.DrawAgain -> navigator.navigate(action.route)
+                    is JournalAction.Interpret -> navigator.navigate(action.route)
+                }
+            },
+            onStartIching = { navigator.navigate(IChingRoute()) },
+            onStartSiamsi = { navigator.navigate(SiamSiPickRoute()) },
+            onStartCasting = { navigator.openHomeTab() },
+            onOpenPaywall = { navigator.navigate(PaywallRoute) },
+        )
+    }
+    screen<JournalEntryRoute> { route ->
+        JournalEntryScreen(
+            viewModel = koinViewModel { parametersOf(route.id) },
+            onBack = { navigator.pop(route) },
+            onOpenHexagram = { navigator.navigate(HexagramRoute(it)) },
+            onInterpretSiamSi = { siamSiRoute -> navigator.replaceTop(siamSiRoute) },
+            onAskHermit = { reading ->
+                // Replaces the entry: once the hermit has spoken, back leads to the refreshed journal.
+                navigator.replaceTop(DivinationRoute(reading.question, reading.category?.wire, resumeId = reading.id))
+            },
+        )
+    }
+}
+
+/** Settings and the pages it opens. */
+private fun EntryProviderScope<NavKey>.settingsScreens(navigator: Navigator) {
+    screen<SettingsRoute>(isTab = true) {
+        SettingsScreen(
+            viewModel = koinViewModel(),
+            onAccountDeleted = { navigator.openHomeTab() },
+            onOpenPaywall = { navigator.navigate(PaywallRoute) },
+            onOpenYear = { navigator.navigate(YearRoute) },
+            onOpenGuide = { navigator.navigate(GuideRoute) },
+            onOpenLanguage = { navigator.navigate(LanguageSettingsRoute) },
+        )
+    }
+    screen<LanguageSettingsRoute> { route ->
+        LanguageSettingsScreen(viewModel = koinViewModel(), onBack = { navigator.pop(route) })
+    }
+    screen<GuideRoute> { route ->
+        GuideScreen(onClose = { navigator.pop(route) })
+    }
+    screen<PaywallRoute> { route ->
+        PaywallScreen(viewModel = koinViewModel(), onClose = { navigator.pop(route) })
+    }
+}

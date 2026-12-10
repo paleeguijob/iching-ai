@@ -1,11 +1,8 @@
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-import java.util.Properties
+import com.iching.ai.buildlogic.localProperty
 
 plugins {
-    alias(libs.plugins.kotlinMultiplatform)
-    alias(libs.plugins.androidMultiplatformLibrary)
-    alias(libs.plugins.composeMultiplatform)
-    alias(libs.plugins.composeCompiler)
+    id("iching.kmp.android.library")
+    id("iching.kmp.compose")
     alias(libs.plugins.kotlinxSerialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.room)
@@ -13,25 +10,13 @@ plugins {
 
 // Base URL of the `api` Cloud Function, from local.properties or -PICHING_API_BASE_URL=...
 // e.g. https://asia-southeast1-<project-id>.cloudfunctions.net/api
-val apiBaseUrl: String = run {
-    val file = rootProject.file("local.properties")
-    val props = Properties()
-    if (file.exists()) file.inputStream().use(props::load)
-    (findProperty("ICHING_API_BASE_URL") as String?)
-        ?: props.getProperty("ICHING_API_BASE_URL")
-        ?: "https://asia-southeast1-YOUR_FIREBASE_PROJECT_ID.cloudfunctions.net/api"
-}
+val apiBaseUrl: String = localProperty("ICHING_API_BASE_URL")
+    ?: "https://asia-southeast1-YOUR_FIREBASE_PROJECT_ID.cloudfunctions.net/api"
 // Firebase Hosting site with the privacy policy / terms / delete-account pages.
-val webBaseUrl: String = run {
-    val file = rootProject.file("local.properties")
-    val props = Properties()
-    if (file.exists()) file.inputStream().use(props::load)
-    (findProperty("ICHING_WEB_BASE_URL") as String?)
-        ?: props.getProperty("ICHING_WEB_BASE_URL")
-        ?: "https://YOUR_FIREBASE_PROJECT_ID.web.app"
-}
+val webBaseUrl: String = localProperty("ICHING_WEB_BASE_URL")
+    ?: "https://YOUR_FIREBASE_PROJECT_ID.web.app"
 val generatedConfigDir = layout.buildDirectory.dir("generated/buildconfig/commonMain/kotlin")
-val generateBuildConfig by tasks.registering {
+val generateBuildConfig = tasks.register("generateBuildConfig") {
     val url = apiBaseUrl.trimEnd('/')
     val web = webBaseUrl.trimEnd('/')
     val outDir = generatedConfigDir
@@ -55,20 +40,16 @@ val generateBuildConfig by tasks.registering {
 }
 
 kotlin {
-    iosArm64()
-    iosSimulatorArm64()
+    // Room's generated database constructor is an expect/actual object.
+    compilerOptions {
+        freeCompilerArgs.add("-Xexpect-actual-classes")
+    }
 
-    androidLibrary {
+    android {
         namespace = "com.iching.ai.data"
-        compileSdk = libs.versions.android.compileSdk.get().toInt()
-        minSdk = libs.versions.android.minSdk.get().toInt()
-        compilerOptions {
-            jvmTarget = JvmTarget.JVM_11
-        }
         androidResources {
             enable = true
         }
-        withHostTestBuilder {}
     }
 
     sourceSets {
@@ -94,8 +75,6 @@ kotlin {
             implementation(libs.ktor.client.darwin)
         }
         commonTest.dependencies {
-            implementation(libs.kotlin.test)
-            implementation(libs.kotlinx.coroutines.test)
             implementation(libs.ktor.client.mock)
         }
     }
