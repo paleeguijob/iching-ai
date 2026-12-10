@@ -44,38 +44,38 @@ import kotlinx.coroutines.coroutineScope
 /** Where the 3D illustrations ship, under composeResources. Until a file exists its slot draws in code. */
 object ArtPaths {
     /** The sage on Home's warm band: the seated, waving sage that also greets on the first intro page. */
-    const val HERO = "files/art/onb_welcome.webp"
+    const val HERO = "files/art/onb_welcome.png"
     /** Three bronze coins: Home's I Ching tile and the I Ching page's ritual. */
-    const val ICHING = "files/art/home_iching.webp"
+    const val ICHING = "files/art/home_iching.png"
     /** The fortune-stick cylinder: Home's Siam Si tile and the set picker. */
-    const val SIAMSI = "files/art/home_siamsi.webp"
+    const val SIAMSI = "files/art/home_siamsi.png"
     /** Hexagram pieces (docs/design/3d-hexagram-pieces.md): every hexagram figure is built from these. */
-    const val HEX_YANG = "files/art/hex_yang.webp"
-    const val HEX_YIN = "files/art/hex_yin.webp"
-    const val HEX_YANG_MOVING = "files/art/hex_yang_moving.webp"
-    const val HEX_YIN_MOVING = "files/art/hex_yin_moving.webp"
+    const val HEX_YANG = "files/art/hex_yang.png"
+    const val HEX_YIN = "files/art/hex_yin.png"
+    const val HEX_YANG_MOVING = "files/art/hex_yang_moving.png"
+    const val HEX_YIN_MOVING = "files/art/hex_yin_moving.png"
     /** One fortune stick, rendered lying flat with its red tip on the right; the journal turns it upright. */
-    const val SIAMSI_STICK = "files/art/siamsi_stick.webp"
+    const val SIAMSI_STICK = "files/art/siamsi_stick.png"
     /** The two faces of the tossing coin, straight on and trimmed to the coin's edge; the app flips and rims them. */
-    const val COIN_HEADS = "files/art/coin_heads.webp"
-    const val COIN_TAILS = "files/art/coin_tails.webp"
+    const val COIN_HEADS = "files/art/coin_heads.png"
+    const val COIN_TAILS = "files/art/coin_tails.png"
     /** The empty Siam Si cylinder, upright; the app stands the sticks in it and shakes it. */
-    const val SIAMSI_CYLINDER = "files/art/siamsi_cylinder.webp"
+    const val SIAMSI_CYLINDER = "files/art/siamsi_cylinder.png"
     /** One pua block landed หงาย (curved back up) and one landed คว่ำ (flat face up). */
-    const val PUA_UP = "files/art/pua_up.webp"
-    const val PUA_DOWN = "files/art/pua_down.webp"
+    const val PUA_UP = "files/art/pua_up.png"
+    const val PUA_DOWN = "files/art/pua_down.png"
     /** The sage in other poses, each telling what its page is about. */
-    const val SAGE_WRITING = "files/art/sage_writing.webp"
-    const val SAGE_SEARCHING = "files/art/sage_searching.webp"
-    const val SAGE_PUZZLED = "files/art/sage_puzzled.webp"
-    const val SAGE_CHEER = "files/art/sage_cheer.webp"
+    const val SAGE_WRITING = "files/art/sage_writing.png"
+    const val SAGE_SEARCHING = "files/art/sage_searching.png"
+    const val SAGE_PUZZLED = "files/art/sage_puzzled.png"
+    const val SAGE_CHEER = "files/art/sage_cheer.png"
     /** The sage's head in a cream disc, beside his guidance. */
-    const val SAGE_AVATAR = "files/art/sage_avatar.webp"
-    const val PAYWALL_HERO = "files/art/paywall_hero.webp"
+    const val SAGE_AVATAR = "files/art/sage_avatar.png"
+    const val PAYWALL_HERO = "files/art/paywall_hero.png"
     /** The Premium badge on the More tab's card; until it ships, the card draws a gem of its own. */
-    const val PREMIUM_BADGE = "files/art/premium_badge.webp"
-    const val DAILY_HERO = "files/art/daily_hero.webp"
-    const val ONB_WELCOME = "files/art/onb_welcome.webp"
+    const val PREMIUM_BADGE = "files/art/premium_badge.png"
+    const val DAILY_HERO = "files/art/daily_hero.png"
+    const val ONB_WELCOME = "files/art/onb_welcome.png"
     /** The eight trigrams, each a 3D render of its nature (heaven, earth, thunder…): the library and the share card. */
     fun trigram(trigram: com.iching.ai.domain.model.Trigram): String = "files/art/tri_" + when (trigram) {
         com.iching.ai.domain.model.Trigram.QIAN -> "heaven"
@@ -86,10 +86,10 @@ object ArtPaths {
         com.iching.ai.domain.model.Trigram.XUN -> "wind"
         com.iching.ai.domain.model.Trigram.LI -> "fire"
         com.iching.ai.domain.model.Trigram.DUI -> "lake"
-    } + ".webp"
+    } + ".png"
     /** One icon per question topic, for the I Ching page's topic cards. */
     fun category(category: com.iching.ai.domain.model.QuestionCategory): String? =
-        if (category.pickable) "files/art/cat_${category.wire}.webp" else null
+        if (category.pickable) "files/art/cat_${category.wire}.png" else null
 }
 
 /** Max decoded bitmaps retained simultaneously; evicts least-recently-used non-pinned entries. */
@@ -179,7 +179,7 @@ private sealed interface ArtState {
 }
 
 /**
- * A slot for one of the app's 3D illustrations, read from `composeResources/[path]` (lossless WebP).
+ * A slot for one of the app's 3D illustrations, read from `composeResources/[path]` (a transparent PNG).
  * Until that file ships, [fallback] draws the object in code, so a missing asset never leaves a hole.
  * Nothing draws for the moment it takes to look, so the fallback never flashes before a real image.
  */
