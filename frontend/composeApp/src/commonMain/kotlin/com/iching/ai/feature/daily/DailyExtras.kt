@@ -15,9 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CardGiftcard
-import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -32,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import com.iching.ai.feature.home.CampaignLine
 import com.iching.ai.feature.home.StreakWeek
 import com.iching.ai.ui.components.ZenCard
+import com.iching.ai.ui.icons.AppIcons
 import com.iching.ai.ui.theme.ZenColors
 import com.iching.ai.ui.theme.ZenSpacing
 
@@ -62,9 +60,9 @@ internal fun StreakWeekRow(week: StreakWeek, modifier: Modifier = Modifier) {
                         contentAlignment = Alignment.Center,
                     ) {
                         when {
-                            day.done -> Icon(Icons.Outlined.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                            day.done -> Icon(AppIcons.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
                             day.milestone -> Icon(
-                                Icons.Outlined.CardGiftcard,
+                                AppIcons.CardGiftcard,
                                 contentDescription = null,
                                 tint = ZenColors.CinnabarRed,
                                 modifier = Modifier.size(16.dp),

@@ -1,19 +1,14 @@
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import com.iching.ai.buildlogic.localProperty
 import java.util.Properties
 
 plugins {
-    alias(libs.plugins.androidApplication)
-    alias(libs.plugins.composeCompiler)
+    id("iching.android.application")
     alias(libs.plugins.googleServices)
     alias(libs.plugins.firebaseCrashlytics)
 }
 
 // Keys live in local.properties (not committed). Release falls back to Google's public AdMob *test* ids.
-val localProps = Properties().apply {
-    val file = rootProject.file("local.properties")
-    if (file.exists()) file.inputStream().use(::load)
-}
-fun prop(name: String, default: String) = (findProperty(name) as String?) ?: localProps.getProperty(name) ?: default
+fun prop(name: String, default: String) = localProperty(name) ?: default
 
 val admobTestAppId = "ca-app-pub-3940256099942544~3347511713"
 val admobTestRewarded = "ca-app-pub-3940256099942544/5224354917"
@@ -64,12 +59,9 @@ dependencies {
 
 android {
     namespace = "com.iching.ai"
-    compileSdk = libs.versions.android.compileSdk.get().toInt()
 
     defaultConfig {
         applicationId = "com.iching.ai"
-        minSdk = libs.versions.android.minSdk.get().toInt()
-        targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 211
         versionName = "2.1.1"
     }
@@ -117,16 +109,6 @@ android {
             buildConfigField("String", "ADMOB_REWARDED_ANDROID", "\"$admobTestRewarded\"")
             manifestPlaceholders["admobAppId"] = admobTestAppId
         }
-    }
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
-    }
-}
-
-kotlin {
-    compilerOptions {
-        jvmTarget = JvmTarget.JVM_11
     }
 }
 

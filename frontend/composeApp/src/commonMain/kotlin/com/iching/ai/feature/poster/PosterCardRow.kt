@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -25,6 +23,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.iching.ai.ui.icons.AppIcons
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.theme.ZenColors
 import com.iching.ai.ui.theme.ZenSpacing
@@ -59,7 +58,7 @@ fun PosterCardRow(card: PosterCard, onClick: () -> Unit, onDismiss: () -> Unit) 
             Text(card.cta, style = MaterialTheme.typography.labelMedium, color = ZenColors.CinnabarRed)
         }
         IconButton(onClick = onDismiss, modifier = Modifier.align(Alignment.Top)) {
-            Icon(Icons.Outlined.Close, contentDescription = LocalStrings.current.poster.closeCard, tint = ZenColors.InkFaint, modifier = Modifier.size(18.dp))
+            Icon(AppIcons.Close, contentDescription = LocalStrings.current.poster.closeCard, tint = ZenColors.InkFaint, modifier = Modifier.size(18.dp))
         }
     }
 }

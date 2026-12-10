@@ -7,6 +7,7 @@ import com.iching.ai.ui.components.WarmTopBar
 import com.iching.ai.ui.components.WarmTabHeader
 import com.iching.ai.ui.components.warmColors
 import com.iching.ai.ui.components.ZenCardRow
+import com.iching.ai.ui.icons.AppIcons
 import com.iching.ai.ui.theme.tabContentBottomPadding
 import com.iching.ai.ui.theme.LocalTabBarHeight
 import com.iching.ai.ui.theme.ZenSpacing
@@ -49,10 +50,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -102,11 +99,11 @@ fun LibraryScreen(viewModel: LibraryViewModel, onOpenHexagram: (Int) -> Unit) {
                         onValueChange = viewModel::onQueryChange,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
                         singleLine = true,
-                        leadingIcon = { Icon(Icons.Outlined.Search, null, tint = ZenColors.InkFaint) },
+                        leadingIcon = { Icon(AppIcons.Search, null, tint = ZenColors.InkFaint) },
                         trailingIcon = {
                             if (state.query.isNotEmpty()) {
                                 IconButton(onClick = { viewModel.onQueryChange("") }) {
-                                    Icon(Icons.Outlined.Close, library.clear, tint = ZenColors.InkFaint)
+                                    Icon(AppIcons.Close, library.clear, tint = ZenColors.InkFaint)
                                 }
                             }
                         },

@@ -9,9 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +23,7 @@ import com.iching.ai.domain.model.AppLanguage
 import com.iching.ai.ui.components.PaperBackground
 import com.iching.ai.ui.components.ZenCard
 import com.iching.ai.ui.components.ZenCardDivider
+import com.iching.ai.ui.icons.AppIcons
 import com.iching.ai.ui.strings.LocalAppLanguage
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.theme.ZenColors
@@ -61,6 +59,6 @@ private fun LanguageRow(name: String, selected: Boolean, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        if (selected) Icon(Icons.Outlined.Check, contentDescription = null, tint = ZenColors.CinnabarRed)
+        if (selected) Icon(AppIcons.Check, contentDescription = null, tint = ZenColors.CinnabarRed)
     }
 }

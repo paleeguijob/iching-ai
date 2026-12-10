@@ -14,6 +14,7 @@ import androidx.compose.animation.AnimatedVisibility
 import com.iching.ai.ui.components.FloatingArt
 import com.iching.ai.ui.components.Illustration
 import com.iching.ai.ui.components.ArtPaths
+import com.iching.ai.ui.icons.AppIcons
 import com.iching.ai.ui.theme.ZenSpacing
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -33,9 +34,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -81,7 +79,7 @@ fun PaywallScreen(viewModel: PaywallViewModel, onClose: () -> Unit) {
     PaperBackground(showMountains = false) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onClose) { Icon(Icons.Outlined.Close, contentDescription = strings.common.close, tint = ZenColors.InkBlack) }
+                IconButton(onClick = onClose) { Icon(AppIcons.Close, contentDescription = strings.common.close, tint = ZenColors.InkBlack) }
             }
             Column(
                 Modifier
@@ -108,7 +106,7 @@ fun PaywallScreen(viewModel: PaywallViewModel, onClose: () -> Unit) {
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     paywall.benefits.forEach { benefit ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Outlined.CheckCircle, null, tint = ZenColors.BambooDeep, modifier = Modifier.size(20.dp))
+                            Icon(AppIcons.CheckCircle, null, tint = ZenColors.BambooDeep, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(10.dp))
                             Text(benefit, style = MaterialTheme.typography.bodyMedium)
                         }

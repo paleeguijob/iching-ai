@@ -25,8 +25,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -44,6 +42,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.iching.ai.ui.icons.AppIcons
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.theme.ZenColors
 import com.iching.ai.ui.theme.ZenSpacing
@@ -125,7 +124,7 @@ fun WarmTopBar(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     /** The leading button: back by default; a page that closes rather than goes back passes a cross. */
-    backIcon: ImageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+    backIcon: ImageVector = AppIcons.ArrowBack,
     backLabel: String = LocalStrings.current.common.back,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {

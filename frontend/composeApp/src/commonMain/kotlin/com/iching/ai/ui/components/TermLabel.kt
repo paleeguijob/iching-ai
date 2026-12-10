@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +28,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import com.iching.ai.ui.icons.AppIcons
 import com.iching.ai.ui.theme.ZenColors
 import kotlinx.coroutines.launch
 
@@ -76,7 +75,7 @@ fun TermLabel(
             // Wraps rather than clips in a narrow chip; the mark stays beside the last line.
             Text(text, style = style, color = color, maxLines = 2, modifier = Modifier.weight(1f, fill = false))
             Spacer(Modifier.width(3.dp))
-            Icon(Icons.Outlined.Info, contentDescription = null, tint = color.copy(alpha = 0.7f), modifier = Modifier.size(12.dp))
+            Icon(AppIcons.Info, contentDescription = null, tint = color.copy(alpha = 0.7f), modifier = Modifier.size(12.dp))
         }
     }
 }

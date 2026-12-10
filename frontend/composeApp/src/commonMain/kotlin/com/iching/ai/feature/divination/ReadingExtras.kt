@@ -1,5 +1,6 @@
 package com.iching.ai.feature.divination
 
+import com.iching.ai.ui.icons.AppIcons
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.theme.ZenSpacing
 import com.iching.ai.ui.components.ZenTextButton
@@ -21,11 +22,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Send
-import androidx.compose.material.icons.outlined.Favorite
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -107,7 +103,7 @@ fun ReadingNoticeCard(
             .padding(16.dp),
     ) {
         Row(verticalAlignment = Alignment.Top) {
-            Icon(Icons.Outlined.Info, null, tint = ZenColors.CinnabarRed, modifier = Modifier.size(20.dp).padding(top = 2.dp))
+            Icon(AppIcons.Info, null, tint = ZenColors.CinnabarRed, modifier = Modifier.size(20.dp).padding(top = 2.dp))
             Spacer(Modifier.width(10.dp))
             Text(message, style = MaterialTheme.typography.bodySmall, color = ZenColors.InkBlack)
         }
@@ -175,7 +171,7 @@ fun FollowUpSection(
         if (!state.status.premium) {
             ZenCard(onClick = onOpenPaywall) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.Lock, null, tint = ZenColors.BambooDeep)
+                Icon(AppIcons.Lock, null, tint = ZenColors.BambooDeep)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(strings.followUpTeaser(3), style = MaterialTheme.typography.bodyMedium)
@@ -228,7 +224,7 @@ private fun FollowUpThread(state: DivinationUiState, onSend: (String) -> Unit) {
                         CircularProgressIndicator(Modifier.size(20.dp), color = ZenColors.BambooDeep, strokeWidth = 2.dp)
                     } else {
                         IconButton(onClick = { onSend(draft); draft = "" }, enabled = draft.isNotBlank()) {
-                            Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = strings.send, tint = ZenColors.CinnabarRed)
+                            Icon(AppIcons.Send, contentDescription = strings.send, tint = ZenColors.CinnabarRed)
                         }
                     }
                 },
@@ -288,7 +284,7 @@ fun SafetyStage(message: String, onDone: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Icon(Icons.Outlined.Favorite, null, tint = ZenColors.CinnabarRed, modifier = Modifier.size(36.dp))
+        Icon(AppIcons.Favorite, null, tint = ZenColors.CinnabarRed, modifier = Modifier.size(36.dp))
         Text(message, style = MaterialTheme.typography.bodyLarge, color = ZenColors.InkBlack)
         ZenPrimaryButton(strings.helplineLabel, onClick = { runCatching { uri.openUri(strings.helplineUri) } }, modifier = Modifier.fillMaxWidth(), color = ZenColors.CinnabarRed)
         ZenSecondaryButton(strings.emergencyLabel, onClick = { runCatching { uri.openUri(strings.emergencyUri) } }, modifier = Modifier.fillMaxWidth())

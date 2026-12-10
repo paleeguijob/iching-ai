@@ -7,6 +7,7 @@ import com.iching.ai.ui.components.WarmTabHeader
 import com.iching.ai.ui.components.warmColors
 import com.iching.ai.navigation.SiamSiRoute
 import com.iching.ai.ui.components.ZenCardRow
+import com.iching.ai.ui.icons.AppIcons
 import com.iching.ai.ui.theme.tabContentBottomPadding
 import com.iching.ai.ui.theme.LocalTabBarHeight
 import com.iching.ai.ui.theme.ZenSpacing
@@ -49,9 +50,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -116,9 +114,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.focus.FocusRequester
@@ -206,7 +201,7 @@ private fun JournalPages(
                         searching = false
                         onQueryChange("")
                     }) {
-                        Icon(Icons.Outlined.Close, contentDescription = strings.closeSearch, tint = ZenColors.InkBlack)
+                        Icon(AppIcons.Close, contentDescription = strings.closeSearch, tint = ZenColors.InkBlack)
                     }
                 } else {
                     Column(Modifier.weight(1f)) {
@@ -214,7 +209,7 @@ private fun JournalPages(
                         Text(strings.subtitle(state.journalDays, state.shownCount), style = MaterialTheme.typography.labelSmall, color = ZenColors.InkSoft)
                     }
                     IconButton(onClick = { searching = true }) {
-                        Icon(Icons.Outlined.Search, contentDescription = strings.searchDescription, tint = ZenColors.InkBlack)
+                        Icon(AppIcons.Search, contentDescription = strings.searchDescription, tint = ZenColors.InkBlack)
                     }
                 }
             }
@@ -349,7 +344,7 @@ private fun JournalSearchField(query: String, onQueryChange: (String) -> Unit, m
                     .padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Outlined.Search, contentDescription = null, tint = ZenColors.InkSoft, modifier = Modifier.size(18.dp))
+                Icon(AppIcons.Search, contentDescription = null, tint = ZenColors.InkSoft, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Box(Modifier.weight(1f)) {
                     if (query.isEmpty()) {
@@ -516,7 +511,7 @@ private fun ActionPill(label: String, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = ZenColors.CinnabarRed, maxLines = 1)
-        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = ZenColors.CinnabarRed, modifier = Modifier.size(16.dp))
+        Icon(AppIcons.KeyboardArrowRight, contentDescription = null, tint = ZenColors.CinnabarRed, modifier = Modifier.size(16.dp))
     }
 }
 
@@ -616,7 +611,7 @@ fun JournalEntryScreen(
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             WarmTopBar(journal.title, onBack = onBack, modifier = Modifier.padding(horizontal = ZenSpacing.screen).padding(bottom = 8.dp)) {
                 IconButton(onClick = { confirmDelete = true }) {
-                    Icon(Icons.Outlined.DeleteOutline, contentDescription = journal.deleteDescription, tint = ZenColors.InkSoft)
+                    Icon(AppIcons.DeleteOutline, contentDescription = journal.deleteDescription, tint = ZenColors.InkSoft)
                 }
             }
             val e = entry ?: return@Column

@@ -3,6 +3,7 @@ package com.iching.ai.feature.settings
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.WindowInsets
+import com.iching.ai.ui.icons.AppIcons
 import com.iching.ai.ui.strings.LocalAppLanguage
 import com.iching.ai.ui.strings.formatNumber
 import com.iching.ai.ui.components.extendColorAbove
@@ -76,11 +77,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -564,7 +560,7 @@ private fun ThemePicker(
                         contentAlignment = Alignment.Center,
                     ) {
                         if (!isUnlocked) {
-                            Icon(Icons.Outlined.Lock, null, tint = paletteFor(theme).inkFaint, modifier = Modifier.size(12.dp))
+                            Icon(AppIcons.Lock, null, tint = paletteFor(theme).inkFaint, modifier = Modifier.size(12.dp))
                         }
                     }
                 }
@@ -653,7 +649,7 @@ private fun LinkRow(
             Text(text, style = MaterialTheme.typography.bodyMedium, color = if (enabled) color else color.copy(alpha = 0.4f))
             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.labelSmall, color = ZenColors.InkFaint)
         }
-        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = ZenColors.InkFaint)
+        Icon(AppIcons.KeyboardArrowRight, null, tint = ZenColors.InkFaint)
     }
 }
 

@@ -27,14 +27,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.ui.text.style.TextOverflow
 import com.iching.ai.domain.model.Hexagram
 import com.iching.ai.ui.components.extendColorAbove
 import com.iching.ai.ui.components.HexagramFigure
 import com.iching.ai.domain.model.AppLanguage
+import com.iching.ai.ui.icons.AppIcons
 import com.iching.ai.ui.strings.LocalAppLanguage
 import com.iching.ai.ui.strings.formatNumber
 import com.iching.ai.ui.strings.meaning
@@ -277,7 +275,7 @@ private fun DailyBubble(hexagram: Hexagram, isYear: Boolean, onClick: () -> Unit
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(strings.dailyBubbleCta, style = MaterialTheme.typography.labelSmall, color = ZenColors.BambooDeep, maxLines = 1)
                 Icon(
-                    Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                    AppIcons.KeyboardArrowRight,
                     contentDescription = null,
                     tint = ZenColors.BambooDeep,
                     modifier = Modifier.size(14.dp),

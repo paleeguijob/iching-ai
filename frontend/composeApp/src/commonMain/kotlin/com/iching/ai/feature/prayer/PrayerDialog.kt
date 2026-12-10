@@ -19,9 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.VolumeUp
-import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -54,6 +51,7 @@ import com.iching.ai.platform.rememberSpeechPlayer
 import com.iching.ai.ui.components.ZenPrimaryButton
 import com.iching.ai.ui.components.ZenTextButton
 import com.iching.ai.ui.components.ZenDialog
+import com.iching.ai.ui.icons.AppIcons
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.strings.PrayerText
 import com.iching.ai.ui.theme.ZenColors
@@ -99,7 +97,7 @@ fun PrayerDialog(prayer: PrayerText, confirm: String, onPrayed: () -> Unit, onDi
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = ZenColors.InkBlack),
             ) {
                 Icon(
-                    if (speaking) Icons.Outlined.Stop else Icons.AutoMirrored.Outlined.VolumeUp,
+                    if (speaking) AppIcons.Stop else AppIcons.VolumeUp,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
                 )

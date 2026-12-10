@@ -27,10 +27,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.FileDownload
-import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -62,6 +58,7 @@ import com.iching.ai.ui.components.WarmTopBar
 import com.iching.ai.ui.components.ZenPrimaryButton
 import com.iching.ai.ui.components.warmColors
 import com.iching.ai.ui.components.ZenDialog
+import com.iching.ai.ui.icons.AppIcons
 import com.iching.ai.ui.strings.LocalAppLanguage
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.strings.meaning
@@ -145,7 +142,7 @@ private fun CardPageFrame(onClose: () -> Unit, modifier: Modifier, content: @Com
         WarmTopBar(
             title = LocalStrings.current.share.pageTitle,
             onBack = onClose,
-            backIcon = Icons.Outlined.Close,
+            backIcon = AppIcons.Close,
             backLabel = LocalStrings.current.common.close,
             modifier = Modifier.padding(bottom = 8.dp),
         )
@@ -328,13 +325,13 @@ private fun CardWithActions(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceEvenly,
         ) {
-            RoundAction(Icons.Outlined.IosShare, strings.share, enabled = ready && !busy) {
+            RoundAction(AppIcons.IosShare, strings.share, enabled = ready && !busy) {
                 act { layer ->
                     val shared = layer.cardPng()?.let { sharer.share(it, strings.shareText) } ?: false
                     if (shared) onShared() else note = strings.failed to false
                 }
             }
-            RoundAction(Icons.Outlined.FileDownload, strings.save, enabled = ready && !busy) {
+            RoundAction(AppIcons.FileDownload, strings.save, enabled = ready && !busy) {
                 act { layer ->
                     val saved = layer.cardPng()?.let { saver.save(it, fileName()) } ?: false
                     if (saved) onSaved()

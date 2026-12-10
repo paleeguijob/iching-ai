@@ -19,9 +19,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -62,6 +59,7 @@ import com.iching.ai.ui.components.ZenCard
 import com.iching.ai.ui.components.ZenCardDivider
 import com.iching.ai.ui.components.ZenPrimaryButton
 import com.iching.ai.ui.components.ZenSecondaryButton
+import com.iching.ai.ui.icons.AppIcons
 import com.iching.ai.ui.theme.ZenColors
 import com.iching.ai.ui.theme.ZenSpacing
 import com.iching.ai.ui.strings.LocalStrings
@@ -205,7 +203,7 @@ private fun SlipCard(set: SiamSiSet, stick: SiamSiStick) {
                 ) {
                     Text(strings.storyTitle, style = MaterialTheme.typography.bodySmall, color = ZenColors.InkBlack, modifier = Modifier.weight(1f))
                     Icon(
-                        if (storyOpen) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown,
+                        if (storyOpen) AppIcons.KeyboardArrowUp else AppIcons.KeyboardArrowDown,
                         contentDescription = if (storyOpen) strings.storyHide else strings.storyShow,
                         tint = ZenColors.InkFaint,
                         modifier = Modifier.size(20.dp),

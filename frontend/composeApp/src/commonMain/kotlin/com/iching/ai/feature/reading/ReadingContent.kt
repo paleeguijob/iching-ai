@@ -1,6 +1,7 @@
 package com.iching.ai.feature.reading
 
 import com.iching.ai.ui.components.SageAvatar
+import com.iching.ai.ui.icons.AppIcons
 import com.iching.ai.ui.theme.ZenSpacing
 import com.iching.ai.ui.components.TermLabel
 import com.iching.ai.ui.components.ZenCard
@@ -25,11 +26,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowForward
-import androidx.compose.material.icons.outlined.ExpandLess
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -103,7 +99,7 @@ fun CastSummary(
                 HexagramCard(primary, lines, label = strings.primaryLabel, explanation = LocalStrings.current.divination.termPrimaryMeaning, onClick = onHexagramClick)
                 if (relating != null) {
                     Icon(
-                        Icons.AutoMirrored.Outlined.ArrowForward,
+                        AppIcons.ArrowForward,
                         contentDescription = strings.changesInto,
                         tint = ZenColors.CinnabarRed.copy(alpha = 0.7f),
                         // Level with the middle of the hexagram figures.
@@ -285,7 +281,7 @@ fun AiContentLabel(source: InterpretationSource?, onReport: (() -> Unit)?, repor
         )
         if (onReport != null) {
             TextButton(onClick = onReport, enabled = !reported) {
-                Icon(Icons.Outlined.Info, null, tint = ZenColors.InkFaint, modifier = Modifier.size(14.dp))
+                Icon(AppIcons.Info, null, tint = ZenColors.InkFaint, modifier = Modifier.size(14.dp))
                 Spacer(Modifier.width(4.dp))
                 Text(
                     if (reported) strings.reported else strings.reportAction,
@@ -312,7 +308,7 @@ fun ScriptureSection(primary: Hexagram, relating: Hexagram?, changingPositions: 
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(strings.scriptureTitle, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-            Icon(if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null, tint = ZenColors.InkSoft)
+            Icon(if (expanded) AppIcons.ExpandLess else AppIcons.ExpandMore, null, tint = ZenColors.InkSoft)
         }
         AnimatedVisibility(expanded) {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.padding(bottom = 16.dp)) {

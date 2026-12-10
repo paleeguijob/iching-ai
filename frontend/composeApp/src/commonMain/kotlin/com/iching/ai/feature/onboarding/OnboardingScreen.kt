@@ -3,6 +3,7 @@ package com.iching.ai.feature.onboarding
 import com.iching.ai.ui.components.FloatingArt
 import com.iching.ai.ui.components.Illustration
 import com.iching.ai.ui.components.ArtPaths
+import com.iching.ai.ui.icons.AppIcons
 import com.iching.ai.ui.strings.LocalStrings
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
@@ -36,8 +37,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -135,7 +134,7 @@ private fun IntroFlow(withDisclaimer: Boolean, onFinish: () -> Unit, onClose: ((
             ) {
                 if (onClose != null) {
                     IconButton(onClick = onClose) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = common.back, tint = ZenColors.InkBlack)
+                        Icon(AppIcons.ArrowBack, contentDescription = common.back, tint = ZenColors.InkBlack)
                     }
                 } else {
                     Spacer(Modifier.width(ZenSpacing.lg))
