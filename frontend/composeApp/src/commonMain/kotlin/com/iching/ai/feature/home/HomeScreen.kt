@@ -27,16 +27,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.text.style.TextOverflow
-import com.iching.ai.domain.model.Hexagram
-import com.iching.ai.ui.components.extendColorAbove
-import com.iching.ai.ui.components.HexagramFigure
-import com.iching.ai.domain.model.AppLanguage
-import com.iching.ai.ui.icons.AppIcons
-import com.iching.ai.ui.strings.LocalAppLanguage
-import com.iching.ai.ui.strings.formatNumber
-import com.iching.ai.ui.strings.meaning
-import com.iching.ai.ui.strings.shortName
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -45,46 +35,56 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.iching.ai.StartupGate
+import com.iching.ai.domain.model.AppLanguage
+import com.iching.ai.domain.model.Hexagram
 import com.iching.ai.domain.model.PosterLink
 import com.iching.ai.feature.poster.PosterPopupDialog
-import com.iching.ai.feature.siamsi.SmallCylinder
-import com.iching.ai.feature.siamsi.SiamSiHomeViewModel
+import com.iching.ai.oracle.SmallCylinder
 import com.iching.ai.ui.components.AncientCoin
 import com.iching.ai.ui.components.ArtPaths
-import com.iching.ai.ui.components.preloadIllustrations
-import com.iching.ai.StartupGate
-import androidx.compose.runtime.snapshotFlow
-import kotlinx.coroutines.flow.first
 import com.iching.ai.ui.components.CinnabarSeal
 import com.iching.ai.ui.components.FloatingArt
+import com.iching.ai.ui.components.HexagramFigure
 import com.iching.ai.ui.components.Illustration
 import com.iching.ai.ui.components.WarmCircleButton
 import com.iching.ai.ui.components.WarmSheetShape
+import com.iching.ai.ui.components.extendColorAbove
+import com.iching.ai.ui.components.preloadIllustrations
 import com.iching.ai.ui.components.warmColors
+import com.iching.ai.ui.icons.AppIcons
+import com.iching.ai.ui.strings.LocalAppLanguage
 import com.iching.ai.ui.strings.LocalStrings
+import com.iching.ai.ui.strings.formatNumber
+import com.iching.ai.ui.strings.meaning
+import com.iching.ai.ui.strings.shortName
 import com.iching.ai.ui.theme.LocalTabBarHeight
 import com.iching.ai.ui.theme.ZenColors
 import com.iching.ai.ui.theme.ZenSpacing
 import com.iching.ai.ui.theme.tabContentBottomPadding
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 
 /**
  * Home: the seeker chooses how to ask. A warm band carries the greeting and the sage; below it a rounded sheet
@@ -94,7 +94,8 @@ import com.iching.ai.ui.theme.tabContentBottomPadding
 @Composable
 fun HomeScreen(
     viewModel: HomeViewModel,
-    siamsi: SiamSiHomeViewModel,
+    /** Whether Siam Si's card shows; null until the server has answered. */
+    siamsiEnabled: StateFlow<Boolean?>,
     onOpenIChing: () -> Unit,
     onOpenSiamSi: () -> Unit,
     onOpenDaily: () -> Unit,
@@ -102,17 +103,17 @@ fun HomeScreen(
     onOpenLink: (PosterLink) -> Unit,
 ) {
     val strings = LocalStrings.current.home
-    val siamsiEnabled by siamsi.enabled.collectAsStateWithLifecycle()
+    val siamsiShown by siamsiEnabled.collectAsStateWithLifecycle()
     // Both ways of asking appear together: until Home knows whether Siam Si is on, neither card shows.
     // No fade: the launch logo normally covers this wait, and a fade would only start once Home first draws.
-    val cardsAlpha = if (siamsiEnabled == null) 0f else 1f
+    val cardsAlpha = if (siamsiShown == null) 0f else 1f
     // The launch logo stays up until Home can draw whole: its three illustrations decoded and Siam Si's card decided.
     LaunchedEffect(Unit) {
         preloadIllustrations(
             ArtPaths.HERO, ArtPaths.ICHING, ArtPaths.SIAMSI,
             ArtPaths.HEX_YANG, ArtPaths.HEX_YIN, ArtPaths.HEX_YANG_MOVING, ArtPaths.HEX_YIN_MOVING, ArtPaths.SIAMSI_STICK,
         )
-        snapshotFlow { siamsiEnabled }.first { it != null }
+        snapshotFlow { siamsiShown }.first { it != null }
         StartupGate.markReady()
     }
     val popup by viewModel.popup.collectAsStateWithLifecycle()
@@ -213,7 +214,7 @@ fun HomeScreen(
                             }
                         }
                     }
-                    if (siamsiEnabled == true) {
+                    if (siamsiShown == true) {
                         MethodCard(
                             title = strings.modeSiamsi,
                             tagline = strings.siamsiCardTagline,

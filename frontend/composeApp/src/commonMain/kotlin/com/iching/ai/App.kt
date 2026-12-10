@@ -277,7 +277,7 @@ private fun MainNavigation() {
                 screen<HomeRoute> {
                     HomeScreen(
                         viewModel = koinViewModel(),
-                        siamsi = koinViewModel(),
+                        siamsiEnabled = koinViewModel<SiamSiHomeViewModel>().enabled,
                         onOpenIChing = { nav.navigate(IChingRoute()) { launchSingleTop = true } },
                         onOpenSiamSi = { nav.navigate(SiamSiPickRoute()) { launchSingleTop = true } },
                         onOpenDaily = { nav.navigate(DailyRoute) { launchSingleTop = true } },

@@ -56,6 +56,32 @@ Toolchain ใหม่อยู่แล้ว (Kotlin 2.4.21, AGP 9.5, CMP 1.12
 - **ใช้ navigation contract แทนการ import ข้าม feature**: route (`@Serializable`) ทั้งหมดไปอยู่ `:core:navigation` แล้ว feature เรียกเปิดหน้าอื่นผ่าน route/callback ไม่เรียกหน้าจอของกันโดยตรง
 - แยก `App.kt` ให้แต่ละ feature มี `fun NavGraphBuilder.xxxGraph(...)` ของตัวเอง
 
+### ผล Phase 2 (2026-12-10)
+
+**กฎการพึ่งพา:** feature พึ่งได้เฉพาะ `core`/`ui`, แพ็กเกจกลาง `com.iching.ai.oracle` และ "leaf feature"
+(`campaign`, `poster`, `share`, `prayer`, `review`, `paywall`) ส่วน leaf กับ `oracle` ห้าม import feature ใดเลย
+
+ย้ายไป `com.iching.ai.oracle` (ชิ้นส่วนของการเสี่ยงทายที่หลายหน้าจอใช้ร่วมกัน):
+- `feature/reading/ReadingContent.kt` ทั้งไฟล์
+- จาก divination: `FollowUpUi`, `FollowUpSection` (ตอนนี้รับ `FollowUpState` ตัวเล็กแทน `DivinationUiState` ทั้งก้อน
+  และใช้ `followUpsLeft()` ตัวเดียวกับ divination), `ReportDialog`, `SafetyStage`, `TossStage.kt`
+- จาก home: `PreCastGate.kt`, `PreCastSheet.kt`, `PreCastSheetKind`, `PreCastSheetUi`
+- จาก siamsi: `SiamSiSlip.kt`, `InterpretUi`, `SiamSiCylinder.kt`, `SmallCylinder`, `nameWithoutPrefix`
+
+ย้ายไป `feature/campaign` (leaf): `YearCampaign.kt`, `StreakWeek.kt` (home กับ daily ใช้ร่วมกัน)
+
+ตัด cycle home ⇄ siamsi: `HomeScreen` รับแค่ `siamsiEnabled: StateFlow<Boolean?>` แทน `SiamSiHomeViewModel`
+
+ย้ายเทสต์ตามไปด้วย 5 ไฟล์ · การแยก nav graph ออกจาก `App.kt` เลื่อนไปทำใน Phase 3 พร้อมการแยกแต่ละโมดูล
+
+กราฟหลัง Phase 2 (ลูกศร = import):
+```
+daily → campaign, poster, share        home → campaign, poster, prayer, review, oracle
+divination → share, oracle             siamsi → prayer, share, oracle
+journal → share, oracle                year → oracle      library → oracle
+settings → paywall
+```
+
 ## Phase 3 — แยก `composeApp` เป็นโมดูล (3–5 วัน, ทำทีละ feature)
 ```
 :core:domain          (เดิม)

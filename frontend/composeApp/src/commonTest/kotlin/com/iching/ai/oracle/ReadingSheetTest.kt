@@ -1,7 +1,7 @@
-package com.iching.ai.feature.reading
+package com.iching.ai.oracle
 
-import com.iching.ai.ui.strings.TH_STRINGS
 import com.iching.ai.domain.model.InterpretationSource
+import com.iching.ai.ui.strings.TH_STRINGS
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

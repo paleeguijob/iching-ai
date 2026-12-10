@@ -1,11 +1,5 @@
 package com.iching.ai.feature.home
 
-import com.iching.ai.ui.components.WarmTopBar
-import com.iching.ai.feature.prayer.PrayerDialog
-
-import com.iching.ai.ui.theme.ZenSpacing
-import com.iching.ai.ui.strings.LocalStrings
-import com.iching.ai.ui.components.ZenChip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
@@ -36,9 +30,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.iching.ai.domain.model.QuestionCategory
+import com.iching.ai.feature.prayer.PrayerDialog
+import com.iching.ai.oracle.PreCastSheet
 import com.iching.ai.ui.components.PaperBackground
+import com.iching.ai.ui.components.WarmTopBar
+import com.iching.ai.ui.components.ZenChip
 import com.iching.ai.ui.components.ZenPrimaryButton
+import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.theme.ZenColors
+import com.iching.ai.ui.theme.ZenSpacing
 
 /**
  * The home screen's question box for "ask the hermit about this year": the category is fixed to

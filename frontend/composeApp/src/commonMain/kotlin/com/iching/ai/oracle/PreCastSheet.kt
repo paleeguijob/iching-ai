@@ -1,6 +1,5 @@
-package com.iching.ai.feature.home
+package com.iching.ai.oracle
 
-import com.iching.ai.ui.theme.ZenSpacing
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,11 +21,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.iching.ai.domain.model.StoreProduct
 import com.iching.ai.ui.components.ZenPrimaryButton
 import com.iching.ai.ui.components.ZenSecondaryButton
-import com.iching.ai.ui.theme.ZenColors
 import com.iching.ai.ui.strings.HomeStrings
 import com.iching.ai.ui.strings.LocalStrings
+import com.iching.ai.ui.theme.ZenColors
+import com.iching.ai.ui.theme.ZenSpacing
 
 /** The words that differ between an I Ching cast and a Siam Si interpretation. */
 data class PreCastCopy(val adButton: String, val withoutWords: String, val ready: String)
@@ -147,3 +148,16 @@ private fun ReadyChoice(copy: PreCastCopy, onCastFromReady: () -> Unit) {
     Heading(LocalStrings.current.home.preCastReadyTitle, null)
     ZenPrimaryButton(copy.ready, onClick = onCastFromReady, modifier = Modifier.fillMaxWidth())
 }
+
+enum class PreCastSheetKind { AD, UPSELL, READY }
+
+/** The sheet shown before casting; [coins] and [premiumTrial] stay null until the store answers. */
+data class PreCastSheetUi(
+    val kind: PreCastSheetKind,
+    val question: String,
+    val adsLeft: Int = 0,
+    val coins: StoreProduct? = null,
+    val premiumTrial: String? = null,
+    val busy: Boolean = false,
+    val message: String? = null,
+)

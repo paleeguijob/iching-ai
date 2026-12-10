@@ -1,4 +1,4 @@
-package com.iching.ai.feature.home
+package com.iching.ai.oracle
 
 import com.iching.ai.domain.model.AccountStatus
 import kotlin.test.Test

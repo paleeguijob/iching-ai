@@ -4,27 +4,32 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.iching.ai.domain.model.AccountStatus
 import com.iching.ai.domain.model.Hexagram
+import com.iching.ai.domain.model.PosterLink
 import com.iching.ai.domain.model.ProductKind
 import com.iching.ai.domain.model.QuestionCategory
-import com.iching.ai.domain.model.StoreProduct
-import com.iching.ai.domain.model.PosterLink
 import com.iching.ai.domain.model.StreakState
 import com.iching.ai.domain.model.withFirstOpen
 import com.iching.ai.domain.model.withPosterSeen
+import com.iching.ai.domain.model.withReviewRequested
 import com.iching.ai.domain.oracle.bangkokEpochDay
 import com.iching.ai.domain.usecase.GetDailyHexagramUseCase
 import com.iching.ai.domain.usecase.ObserveSettingsUseCase
 import com.iching.ai.domain.usecase.UpdateSettingsUseCase
+import com.iching.ai.feature.campaign.StreakWeek
+import com.iching.ai.feature.campaign.streakWeek
 import com.iching.ai.feature.poster.PosterImages
 import com.iching.ai.feature.poster.PosterPopup
 import com.iching.ai.feature.poster.posterPopup
-import kotlinx.coroutines.flow.first
-import com.iching.ai.domain.model.withReviewRequested
 import com.iching.ai.feature.review.shouldRequestReview
+import com.iching.ai.oracle.PreCastOffer
+import com.iching.ai.oracle.PreCastSheetKind
+import com.iching.ai.oracle.PreCastSheetUi
+import com.iching.ai.oracle.preCastOffer
 import com.iching.ai.session.AdResult
 import com.iching.ai.session.AppSession
-import com.iching.ai.ui.strings.AppLanguageHolder
 import com.iching.ai.session.PurchaseResult
+import com.iching.ai.ui.strings.AppLanguageHolder
+import kotlin.time.Clock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -34,29 +39,16 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.time.Clock
 
 /** A cast the home screen should open, with the question and category as they were when Start was tapped. */
 data class CastRequest(val question: String, val category: QuestionCategory?)
-
-enum class PreCastSheetKind { AD, UPSELL, READY }
-
-/** The sheet shown before casting; [coins] and [premiumTrial] stay null until the store answers. */
-data class PreCastSheetUi(
-    val kind: PreCastSheetKind,
-    val question: String,
-    val adsLeft: Int = 0,
-    val coins: StoreProduct? = null,
-    val premiumTrial: String? = null,
-    val busy: Boolean = false,
-    val message: String? = null,
-)
 
 private const val STATUS_WAIT_MILLIS = 1_500L
 

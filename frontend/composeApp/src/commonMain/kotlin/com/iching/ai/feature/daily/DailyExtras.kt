@@ -26,8 +26,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.iching.ai.feature.home.CampaignLine
-import com.iching.ai.feature.home.StreakWeek
+import com.iching.ai.feature.campaign.CampaignLine
+import com.iching.ai.feature.campaign.StreakWeek
 import com.iching.ai.ui.components.ZenCard
 import com.iching.ai.ui.icons.AppIcons
 import com.iching.ai.ui.theme.ZenColors

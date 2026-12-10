@@ -1,7 +1,5 @@
 package com.iching.ai.feature.home
 
-import com.iching.ai.ui.strings.TH_STRINGS
-import com.iching.ai.ui.strings.thaiLanguageHolder
 import com.iching.ai.domain.model.AccountStatus
 import com.iching.ai.domain.model.Hexagram
 import com.iching.ai.domain.model.QuestionCategory
@@ -10,6 +8,7 @@ import com.iching.ai.domain.usecase.GetDailyHexagramUseCase
 import com.iching.ai.domain.usecase.ObserveSettingsUseCase
 import com.iching.ai.domain.usecase.UpdateSettingsUseCase
 import com.iching.ai.feature.poster.NoPosterImages
+import com.iching.ai.oracle.PreCastSheetKind
 import com.iching.ai.platform.NativeBridges
 import com.iching.ai.session.AppSession
 import com.iching.ai.session.FakeAds
@@ -21,6 +20,14 @@ import com.iching.ai.session.FirebaseApiSession
 import com.iching.ai.session.LoggedAnalytics
 import com.iching.ai.session.NoNotifications
 import com.iching.ai.session.NoSettings
+import com.iching.ai.ui.strings.TH_STRINGS
+import com.iching.ai.ui.strings.thaiLanguageHolder
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -31,12 +38,6 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 private object OneHexagram : HexagramRepository {
     private val hexagram = Hexagram(

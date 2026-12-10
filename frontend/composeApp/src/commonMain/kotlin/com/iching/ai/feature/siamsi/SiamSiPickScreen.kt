@@ -1,12 +1,5 @@
 package com.iching.ai.feature.siamsi
 
-import com.iching.ai.ui.components.warmColors
-import com.iching.ai.ui.components.WarmTopBar
-import com.iching.ai.ui.components.WarmSheetShape
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.foundation.layout.requiredSize
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -39,6 +32,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -47,17 +41,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.iching.ai.domain.siamsi.SiamSiSet
 import com.iching.ai.feature.prayer.PrayerDialog
 import com.iching.ai.navigation.SiamSiRoute
-import com.iching.ai.ui.components.ZenPrimaryButton
+import com.iching.ai.ui.components.WarmSheetShape
+import com.iching.ai.ui.components.WarmTopBar
 import com.iching.ai.ui.components.ZenDialog
+import com.iching.ai.ui.components.ZenPrimaryButton
+import com.iching.ai.ui.components.warmColors
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.theme.ZenColors
 import com.iching.ai.ui.theme.ZenSpacing
-
-/** The prefix the set files put on every book's name; the screens show the name without it. Thai data key, never displayed as is. */
-private const val SET_NAME_PREFIX = "เซียมซี"
-
-/** The set's name without the leading "Siam Si" word. */
-internal fun SiamSiSet.nameWithoutPrefix(): String = name.removePrefix(SET_NAME_PREFIX)
 
 /**
  * The Siam Si page, opened from Home: the seeker picks a set (none is chosen on arrival, on every visit), starts,
@@ -272,23 +263,3 @@ private fun RadioMark(selected: Boolean) {
     )
 }
 
-/** The Siam Si screen's cylinder drawn small and still, standing in for the 3D cylinder until it ships. */
-@Composable
-internal fun SmallCylinder(height: Dp, modifier: Modifier = Modifier) {
-    // The cylinder lays itself out at its full size; it is scaled down to [height] here.
-    val full = 370.dp
-    val scale = height / full
-    Box(modifier.size(width = height * 0.62f, height = height), contentAlignment = Alignment.Center) {
-        Box(
-            Modifier
-                .requiredSize(width = 240.dp, height = full)
-                .graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                }
-                .clearAndSetSemantics { },
-        ) {
-            SiamSiCylinder(shaking = false, onHoldChange = {})
-        }
-    }
-}

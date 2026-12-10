@@ -11,9 +11,14 @@ import com.iching.ai.domain.repository.HexagramRepository
 import com.iching.ai.domain.repository.SettingsRepository
 import com.iching.ai.domain.usecase.GetHexagramUseCase
 import com.iching.ai.domain.usecase.ObserveSettingsUseCase
-import com.iching.ai.feature.home.CampaignCard
-import com.iching.ai.feature.home.campaignCard
+import com.iching.ai.feature.campaign.CampaignCard
+import com.iching.ai.feature.campaign.campaignCard
 import com.iching.ai.session.FakeApi
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -22,11 +27,6 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertIs
 
 private fun hexagram(id: Int) = Hexagram(
     id = id, nameCn = "$id", pinyin = "", nameTh = "ชื่อ$id — ความหมาย", pattern = "111111",

@@ -23,10 +23,14 @@ import com.iching.ai.domain.usecase.ObserveSettingsUseCase
 import com.iching.ai.domain.usecase.ResolveCastUseCase
 import com.iching.ai.domain.usecase.SaveReadingUseCase
 import com.iching.ai.domain.usecase.TossCoinsUseCase
+import com.iching.ai.oracle.FollowUpState
+import com.iching.ai.oracle.FollowUpUi
+import com.iching.ai.oracle.followUpsLeft
 import com.iching.ai.session.AdResult
 import com.iching.ai.session.AppSession
-import com.iching.ai.ui.strings.AppLanguageHolder
 import com.iching.ai.session.PurchaseResult
+import com.iching.ai.ui.strings.AppLanguageHolder
+import kotlin.time.Clock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
@@ -40,7 +44,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.time.Clock
 
 enum class DivinationPhase { CASTING, REVEAL, INTERPRETING, COMPLETE, SAFETY }
 
@@ -64,8 +67,6 @@ fun offersQuotaUpsell(notice: ReadingNotice?, status: AccountStatus, canRetry: B
 
 /** What the out-of-quota card sells; null fields are hidden until the store answers. */
 data class QuotaUpsell(val coins: StoreProduct? = null, val premiumTrial: String? = null, val buyingCoins: Boolean = false)
-
-data class FollowUpUi(val question: String, val answer: String, val streaming: Boolean)
 
 data class DivinationUiState(
     val question: String,
@@ -110,7 +111,8 @@ data class DivinationUiState(
     val leavingInterrupts: Boolean
         get() = (phase == DivinationPhase.CASTING && (isTossing || tosses.isNotEmpty())) ||
             phase == DivinationPhase.REVEAL || phase == DivinationPhase.INTERPRETING
-    val followUpsLeft: Int get() = (status.followUpsPerReading - followUps.count { !it.streaming }).coerceAtLeast(0)
+    val followUpsLeft: Int get() = followUpsLeft(status.followUpsPerReading, followUps)
+    val followUp: FollowUpState get() = FollowUpState(status.premium, followUps, followUpBusy, followUpsLeft)
 }
 
 private sealed interface CastSource {

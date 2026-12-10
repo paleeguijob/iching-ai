@@ -1,6 +1,5 @@
 package com.iching.ai.feature.siamsi
 
-import com.iching.ai.ui.strings.thaiLanguageHolder
 import com.iching.ai.domain.model.AccountStatus
 import com.iching.ai.domain.model.AppSettings
 import com.iching.ai.domain.model.InterpretationSource
@@ -17,8 +16,8 @@ import com.iching.ai.domain.siamsi.SiamSiSetRef
 import com.iching.ai.domain.siamsi.SiamSiStick
 import com.iching.ai.domain.siamsi.SiamSiTopic
 import com.iching.ai.domain.siamsi.SiamSiUsage
-import com.iching.ai.feature.home.PreCastSheetKind
 import com.iching.ai.navigation.SiamSiRoute
+import com.iching.ai.oracle.PreCastSheetKind
 import com.iching.ai.platform.NativeBridges
 import com.iching.ai.session.AppSession
 import com.iching.ai.session.FakeAds
@@ -30,6 +29,16 @@ import com.iching.ai.session.FirebaseApiSession
 import com.iching.ai.session.LoggedAnalytics
 import com.iching.ai.session.NoNotifications
 import com.iching.ai.session.NoSettings
+import com.iching.ai.ui.strings.thaiLanguageHolder
+import kotlin.random.Random
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -42,15 +51,6 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
-import kotlin.random.Random
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertIs
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 /** Answers each nextInt with the next scripted value: stick numbers for draws, 0..3 for pua tosses. */
 private class ScriptedRandom(vararg values: Int) : Random() {

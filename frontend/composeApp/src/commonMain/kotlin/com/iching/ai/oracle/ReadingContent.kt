@@ -1,23 +1,17 @@
-package com.iching.ai.feature.reading
+package com.iching.ai.oracle
 
-import com.iching.ai.ui.components.SageAvatar
-import com.iching.ai.ui.icons.AppIcons
-import com.iching.ai.ui.theme.ZenSpacing
-import com.iching.ai.ui.components.TermLabel
-import com.iching.ai.ui.components.ZenCard
-import com.iching.ai.ui.components.ZenCardDivider
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -52,17 +46,23 @@ import com.iching.ai.domain.oracle.parseReading
 import com.iching.ai.ui.components.CinnabarSeal
 import com.iching.ai.ui.components.HexagramFigure
 import com.iching.ai.ui.components.InkDivider
+import com.iching.ai.ui.components.SageAvatar
 import com.iching.ai.ui.components.SectionLabel
+import com.iching.ai.ui.components.TermLabel
 import com.iching.ai.ui.components.TypewriterText
-import com.iching.ai.ui.strings.meaning
-import com.iching.ai.ui.strings.shortName
+import com.iching.ai.ui.components.ZenCard
+import com.iching.ai.ui.components.ZenCardDivider
+import com.iching.ai.ui.icons.AppIcons
 import com.iching.ai.ui.strings.LocalAppLanguage
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.strings.ReadingStrings
 import com.iching.ai.ui.strings.formatDate
 import com.iching.ai.ui.strings.formatNumber
 import com.iching.ai.ui.strings.formatTime
+import com.iching.ai.ui.strings.meaning
+import com.iching.ai.ui.strings.shortName
 import com.iching.ai.ui.theme.ZenColors
+import com.iching.ai.ui.theme.ZenSpacing
 
 /** Question header plus the primary → relating hexagram pair. */
 @Composable

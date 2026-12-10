@@ -1,11 +1,5 @@
 package com.iching.ai.feature.year
 
-import androidx.compose.foundation.layout.size
-import com.iching.ai.ui.components.Illustration
-import com.iching.ai.ui.components.ArtPaths
-import com.iching.ai.ui.components.warmColors
-import com.iching.ai.ui.components.WarmTopBar
-import com.iching.ai.ui.theme.ZenSpacing
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -18,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -44,22 +39,27 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.iching.ai.domain.model.CoinFace
 import com.iching.ai.domain.model.LineType
-import com.iching.ai.feature.divination.TossStage
+import com.iching.ai.oracle.TossStage
 import com.iching.ai.platform.ZenSound
 import com.iching.ai.platform.rememberSoundPlayer
 import com.iching.ai.ui.components.AncientCoin
+import com.iching.ai.ui.components.ArtPaths
 import com.iching.ai.ui.components.HexagramFigure
+import com.iching.ai.ui.components.Illustration
 import com.iching.ai.ui.components.InkDivider
 import com.iching.ai.ui.components.PaperBackground
 import com.iching.ai.ui.components.SectionLabel
+import com.iching.ai.ui.components.WarmTopBar
 import com.iching.ai.ui.components.ZenPrimaryButton
 import com.iching.ai.ui.components.ZenSecondaryButton
-import com.iching.ai.ui.theme.ZenColors
-import com.iching.ai.ui.strings.meaning
-import com.iching.ai.ui.strings.shortName
+import com.iching.ai.ui.components.warmColors
 import com.iching.ai.ui.strings.LocalAppLanguage
 import com.iching.ai.ui.strings.LocalStrings
+import com.iching.ai.ui.strings.meaning
+import com.iching.ai.ui.strings.shortName
 import com.iching.ai.ui.strings.zodiacYearLabel
+import com.iching.ai.ui.theme.ZenColors
+import com.iching.ai.ui.theme.ZenSpacing
 import kotlinx.coroutines.delay
 
 /**

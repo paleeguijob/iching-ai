@@ -1,8 +1,8 @@
-package com.iching.ai.feature.home
+package com.iching.ai.feature.campaign
 
-import com.iching.ai.ui.strings.TH_STRINGS
 import com.iching.ai.domain.model.AppTheme
 import com.iching.ai.domain.model.StreakState
+import com.iching.ai.ui.strings.TH_STRINGS
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

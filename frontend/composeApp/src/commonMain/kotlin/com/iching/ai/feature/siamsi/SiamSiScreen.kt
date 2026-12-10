@@ -1,11 +1,5 @@
 package com.iching.ai.feature.siamsi
 
-import com.iching.ai.ui.components.WarmTopBar
-import com.iching.ai.ui.components.warmColors
-import com.iching.ai.ui.strings.LocalStrings
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -40,6 +34,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,27 +46,35 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import com.iching.ai.domain.siamsi.PuaResult
-import com.iching.ai.feature.divination.SafetyStage
-import com.iching.ai.feature.home.PreCastSheet
-import com.iching.ai.feature.home.siamsiPreCastCopy
-import com.iching.ai.feature.share.SiamSiCardPage
 import com.iching.ai.feature.share.CardPageHost
-import androidx.compose.runtime.saveable.rememberSaveable
 import com.iching.ai.feature.share.CloseCardPageDialog
+import com.iching.ai.feature.share.SiamSiCardPage
 import com.iching.ai.feature.share.siamsiShareContent
+import com.iching.ai.oracle.FallenStage
+import com.iching.ai.oracle.PreCastSheet
+import com.iching.ai.oracle.SafetyStage
+import com.iching.ai.oracle.SiamSiCylinder
+import com.iching.ai.oracle.SiamSiSlipContent
+import com.iching.ai.oracle.siamsiPreCastCopy
 import com.iching.ai.platform.ShakeAccumulator
 import com.iching.ai.platform.ZenSound
 import com.iching.ai.platform.rememberShakeDetector
 import com.iching.ai.platform.rememberSoundPlayer
 import com.iching.ai.ui.components.PaperBackground
+import com.iching.ai.ui.components.WarmTopBar
+import com.iching.ai.ui.components.ZenDialog
 import com.iching.ai.ui.components.ZenPrimaryButton
 import com.iching.ai.ui.components.ZenSecondaryButton
-import com.iching.ai.ui.components.ZenDialog
+import com.iching.ai.ui.components.warmColors
+import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.theme.ZenColors
 import com.iching.ai.ui.theme.ZenSpacing
-import kotlinx.coroutines.delay
 import kotlin.time.Clock
+import kotlinx.coroutines.delay
 
 private const val RATTLE_EVERY_MILLIS = 420L
 private const val SHAKE_VISIBLE_MILLIS = 300L

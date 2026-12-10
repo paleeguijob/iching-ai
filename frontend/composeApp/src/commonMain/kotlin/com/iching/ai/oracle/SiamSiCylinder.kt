@@ -1,4 +1,4 @@
-package com.iching.ai.feature.siamsi
+package com.iching.ai.oracle
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,18 +29,13 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
-import com.iching.ai.ui.components.ArtPaths
-import com.iching.ai.ui.components.rememberArt
-import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -49,19 +46,26 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.iching.ai.ui.components.ArtPaths
 import com.iching.ai.ui.components.SectionLabel
+import com.iching.ai.ui.components.rememberArt
+import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.theme.ZenColors
 import com.iching.ai.ui.theme.ZenPalette
-import com.iching.ai.ui.strings.LocalStrings
 import kotlin.math.abs
 import kotlin.math.max
+import kotlin.math.roundToInt
 
 private const val KNOCK_MILLIS = 180
 private const val KNOCK_TILT = 7f
@@ -457,3 +461,24 @@ private fun DrawScope.drawArt(art: ImageBitmap, at: Rect) = drawImage(
     dstSize = IntSize(at.width.roundToInt(), at.height.roundToInt()),
     filterQuality = FilterQuality.High,
 )
+
+/** The Siam Si screen's cylinder drawn small and still, standing in for the 3D cylinder until it ships. */
+@Composable
+internal fun SmallCylinder(height: Dp, modifier: Modifier = Modifier) {
+    // The cylinder lays itself out at its full size; it is scaled down to [height] here.
+    val full = 370.dp
+    val scale = height / full
+    Box(modifier.size(width = height * 0.62f, height = height), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier
+                .requiredSize(width = 240.dp, height = full)
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                }
+                .clearAndSetSemantics { },
+        ) {
+            SiamSiCylinder(shaking = false, onHoldChange = {})
+        }
+    }
+}

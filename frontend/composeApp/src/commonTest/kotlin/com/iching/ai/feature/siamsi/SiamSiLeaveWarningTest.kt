@@ -6,6 +6,7 @@ import com.iching.ai.domain.siamsi.PuaRound
 import com.iching.ai.domain.siamsi.SiamSiLevel
 import com.iching.ai.domain.siamsi.SiamSiStick
 import com.iching.ai.domain.siamsi.SiamSiTopic
+import com.iching.ai.oracle.InterpretUi
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

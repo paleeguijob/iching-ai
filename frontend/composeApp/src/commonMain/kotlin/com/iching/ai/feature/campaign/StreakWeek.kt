@@ -1,4 +1,4 @@
-package com.iching.ai.feature.home
+package com.iching.ai.feature.campaign
 
 import com.iching.ai.domain.model.AppTheme
 import com.iching.ai.domain.model.StreakState

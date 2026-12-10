@@ -1,18 +1,5 @@
 package com.iching.ai.feature.divination
 
-import com.iching.ai.feature.share.waitingReadingContent
-import com.iching.ai.feature.share.ReadingCardPage
-import com.iching.ai.feature.share.CardPageHost
-import com.iching.ai.ui.theme.ZenMotion
-import com.iching.ai.feature.share.CloseCardPageDialog
-import androidx.compose.runtime.saveable.rememberSaveable
-import com.iching.ai.ui.components.sheetEdge
-import com.iching.ai.ui.components.sheetBackdrop
-import com.iching.ai.ui.components.SheetEdge
-import com.iching.ai.ui.strings.LocalStrings
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -20,14 +7,15 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
@@ -41,12 +29,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -58,26 +46,42 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import com.iching.ai.domain.model.LineType
-import com.iching.ai.feature.reading.CastSummary
-import com.iching.ai.feature.share.readingShareContent
-import com.iching.ai.feature.reading.AiContentLabel
-import com.iching.ai.feature.reading.OracleSheet
-import com.iching.ai.feature.reading.ScriptureSection
 import com.iching.ai.domain.oracle.readingForSpeech
+import com.iching.ai.feature.share.CardPageHost
+import com.iching.ai.feature.share.CloseCardPageDialog
+import com.iching.ai.feature.share.ReadingCardPage
+import com.iching.ai.feature.share.readingShareContent
+import com.iching.ai.feature.share.waitingReadingContent
+import com.iching.ai.oracle.AiContentLabel
+import com.iching.ai.oracle.CastSummary
+import com.iching.ai.oracle.FollowUpSection
+import com.iching.ai.oracle.OracleSheet
+import com.iching.ai.oracle.ReportDialog
+import com.iching.ai.oracle.SafetyStage
+import com.iching.ai.oracle.ScriptureSection
+import com.iching.ai.oracle.TossStage
 import com.iching.ai.platform.ZenSound
 import com.iching.ai.platform.rememberSoundPlayer
 import com.iching.ai.ui.components.AncientCoin
 import com.iching.ai.ui.components.HexagramFigure
 import com.iching.ai.ui.components.PaperBackground
-import com.iching.ai.ui.components.ZenPrimaryButton
+import com.iching.ai.ui.components.SheetEdge
 import com.iching.ai.ui.components.WarmSheetShape
 import com.iching.ai.ui.components.WarmTopBar
-import com.iching.ai.ui.components.warmColors
-import com.iching.ai.ui.theme.ZenSpacing
-import com.iching.ai.ui.components.ZenSecondaryButton
 import com.iching.ai.ui.components.ZenDialog
+import com.iching.ai.ui.components.ZenPrimaryButton
+import com.iching.ai.ui.components.ZenSecondaryButton
+import com.iching.ai.ui.components.sheetBackdrop
+import com.iching.ai.ui.components.sheetEdge
+import com.iching.ai.ui.components.warmColors
+import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.theme.ZenColors
+import com.iching.ai.ui.theme.ZenMotion
+import com.iching.ai.ui.theme.ZenSpacing
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -370,7 +374,7 @@ private fun ReadingStage(
                 }
                 Spacer(Modifier.height(20.dp))
                 if (state.isAiReading) {
-                    FollowUpSection(state, viewModel::onSendFollowUp, onOpenPaywall)
+                    FollowUpSection(state.followUp, viewModel::onSendFollowUp, onOpenPaywall)
                     Spacer(Modifier.height(24.dp))
                 }
                 ScriptureSection(cast.primary, cast.relating, cast.changingPositions)

@@ -25,27 +25,29 @@ import com.iching.ai.domain.siamsi.SiamSiStick
 import com.iching.ai.domain.siamsi.consumePending
 import com.iching.ai.domain.siamsi.drawStick
 import com.iching.ai.domain.siamsi.tossPua
-import com.iching.ai.feature.divination.FollowUpUi
-import com.iching.ai.feature.home.PreCastOffer
-import com.iching.ai.feature.home.PreCastSheetKind
-import com.iching.ai.feature.home.PreCastSheetUi
-import com.iching.ai.feature.home.preCastOffer
 import com.iching.ai.navigation.SiamSiRoute
+import com.iching.ai.oracle.FollowUpUi
+import com.iching.ai.oracle.InterpretUi
+import com.iching.ai.oracle.PreCastOffer
+import com.iching.ai.oracle.PreCastSheetKind
+import com.iching.ai.oracle.PreCastSheetUi
+import com.iching.ai.oracle.preCastOffer
+import com.iching.ai.session.AdResult
+import com.iching.ai.session.AppSession
+import com.iching.ai.session.PurchaseResult
 import com.iching.ai.ui.strings.AppLanguageHolder
 import com.iching.ai.ui.strings.CommonStrings
 import com.iching.ai.ui.strings.DivinationStrings
 import com.iching.ai.ui.strings.HomeStrings
 import com.iching.ai.ui.strings.SiamSiStrings
-import com.iching.ai.session.AdResult
-import com.iching.ai.session.AppSession
-import com.iching.ai.session.PurchaseResult
+import kotlin.random.Random
+import kotlin.time.Clock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -53,8 +55,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlin.random.Random
-import kotlin.time.Clock
 
 sealed interface SiamSiStage {
     data object Loading : SiamSiStage
@@ -88,23 +88,6 @@ sealed interface SiamSiStage {
 
     /** The question signals a crisis: the hotlines instead of a draw, with no ad and no quota. */
     data class Safety(val message: String) : SiamSiStage
-}
-
-data class InterpretUi(
-    val text: String = "",
-    val streaming: Boolean = false,
-    val sheet: PreCastSheetUi? = null,
-    val message: String? = null,
-    /** A crisis question: this caring message shows instead of an interpretation. */
-    val safety: String? = null,
-    val followUps: List<FollowUpUi> = emptyList(),
-    val followUpBusy: Boolean = false,
-    /** The interpretation was reported as unsuitable. */
-    val reported: Boolean = false,
-    /** The server holds this reading, so the journal can take the interpretation up again without a new credit. */
-    val onServer: Boolean = false,
-) {
-    val done: Boolean get() = text.isNotEmpty() && !streaming
 }
 
 /** What leaving the draw screen now would cost, worth a question first; null when nothing is lost. */
