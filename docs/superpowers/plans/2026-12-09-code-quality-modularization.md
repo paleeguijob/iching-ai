@@ -215,3 +215,29 @@ settings → paywall
 - Incremental build ตอนแก้ใน feature เดียว: เร็วขึ้นชัดเจน (recompile ~2–3k บรรทัดแทน 27k)
 - Clean build: เร็วขึ้นจาก parallel + ไม่มี icons-extended
 - ไฟล์ส่วนใหญ่ไม่เกิน ~400 บรรทัด, ไม่มี feature import กันโดยตรง
+
+## ผล Phase 5 — ตรวจรวมทุก phase (2026-12-10)
+
+**ชุดตรวจเต็ม** (`allTests testDebugUnitTest :androidApp:assembleRelease :androidApp:assembleBenchmark
+:composeApp:linkDebugFrameworkIosSimulatorArm64 :composeApp:linkReleaseFrameworkIosArm64`): ผ่าน ใช้ 401 วินาที
+— เทสต์ที่รันจริง 791 ตัว ล้ม 0 (ที่เหลือ up-to-date) · APK release/benchmark 22 MB เท่าเดิม · iOS framework ทั้งสองตัว link ได้
+— backend `npm test` 227/227 และ `tsc` ผ่าน
+— พบ warning ใหม่ 1 จุดแล้วแก้: `:core:session` ต้อง `api(projects.core.data)` เพราะ `FirebaseApiSession` เปิด `ApiSession` ของ data ออกมา
+
+**เวลา build** วิธีเดียวกับ Phase 1 (หยุด daemon → อุ่นเครื่อง → แก้ข้อความ 1 บรรทัดใน `SiamSiViewModel` ไม่ซ้ำทุกรอบ → `--no-build-cache`)
+
+| สถานการณ์ | `origin/main` | Phase 1 | หลังแยกโมดูล | ผล (เทียบ main) |
+|---|---|---|---|---|
+| แก้ 1 บรรทัด → `:androidApp:assembleDebug` (3 รอบ) | 11 / 9 / 9 | 9 / 8 / 6 | **7 / 3 / 2** | **เร็วขึ้น ~3 เท่า** (compile แค่ `:feature:siamsi`) |
+| แก้ 1 บรรทัด → `linkDebugFrameworkIosSimulatorArm64` (2 รอบ) | 27 / 24 | 25 / 25 | 27 / 18 | ดีขึ้นเล็กน้อย — ยังต้อง link framework ตัวเดียวทั้งก้อน |
+| Clean build Android `--no-build-cache` | 42 | 41 | **29** | **เร็วขึ้น ~30%** (โมดูล compile ขนานกัน) |
+| Clean link iOS `--no-build-cache` | 53 | 41 | **30** | **เร็วขึ้น ~43%** |
+
+**ทดสอบมือ:** iOS Simulator (iPhone 17) — หน้าแรก, อี้จิง, บันทึกชะตา + รายละเอียด, อื่นๆ, paywall ·
+Android emulator (Pixel 10 Pro XL) — หน้าแรก, อี้จิง, คัมภีร์ + ตัวกรองตรีแกรม ไม่มี crash ใน logcat
+
+**ยังไม่ได้ทำ / ข้อจำกัด**
+- ไม่ได้ลองภาษา EN และเซียมซีด้วยมือ (เซียมซีไม่ขึ้นบนหน้าแรกเพราะเซิร์ฟเวอร์ยังไม่เปิด) — เทสต์อัตโนมัติครอบคลุมอยู่
+- ไม่ได้แก้ข้อความที่ผู้ใช้เห็น ยกเว้นเซียมซีที่บอก "ไม่มีเน็ต" แทน "ล้มเหลว" (ใช้ข้อความเดิมที่มีอยู่แล้ว) จึงไม่ต้องอัปโหลด l10n sheet ใหม่
+- อัปเป็น Kotlin 2.5.0 + KSP 2.3.15 + Coil 3.7.0 แล้ว (`df95ee4`) warning Skiko ของ Coil หายไป
+- อัปเดต firebase-functions / typescript ของ backend ยังรอถาม (ต้องดาวน์โหลดแพ็กเกจ)
