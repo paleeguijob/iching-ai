@@ -4,9 +4,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
@@ -29,6 +28,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -55,7 +55,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.SolidColor
@@ -69,6 +71,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.iching.ai.domain.model.AppLanguage
 import com.iching.ai.domain.model.QuestionCategory
 import com.iching.ai.ui.components.ArtPaths
 import com.iching.ai.ui.components.CinnabarSeal
@@ -221,41 +224,49 @@ private fun filterLabel(filter: JournalFilter, strings: JournalStrings) = when (
 @Composable
 private fun UnderlineTabs(labels: List<String>, pager: PagerState) {
     val scope = rememberCoroutineScope()
-    BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 4.dp)) {
-        val tabWidth = maxWidth / labels.size
-        Row(Modifier.fillMaxWidth()) {
-            labels.forEachIndexed { index, label ->
+    val inactiveColor = ZenColors.InkSoft
+    val activeColor = ZenColors.CinnabarRed
+    val labelStyle = MaterialTheme.typography.titleSmall
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 4.dp)
+            .drawBehind {
+                val tabWidth = size.width / labels.size
                 val position = pager.currentPage + pager.currentPageOffsetFraction
-                val nearness = (1f - abs(position - index)).coerceIn(0f, 1f)
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(10.dp))
-                        .selectable(selected = pager.currentPage == index, role = Role.Tab) {
-                            scope.launch { pager.animateScrollToPage(index) }
-                        }
-                        .padding(vertical = 10.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        label,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = lerp(ZenColors.InkSoft, ZenColors.CinnabarRed, nearness),
-                        maxLines = 1,
-                    )
-                }
+                val barHeight = 3.dp.toPx()
+                val corner = 2.dp.toPx()
+                drawRoundRect(
+                    color = activeColor,
+                    topLeft = Offset(position * tabWidth + tabWidth * 0.22f, size.height - barHeight),
+                    size = Size(tabWidth * 0.56f, barHeight),
+                    cornerRadius = CornerRadius(corner, corner),
+                )
+            },
+    ) {
+        labels.forEachIndexed { index, label ->
+            Box(
+                Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(10.dp))
+                    .selectable(selected = pager.currentPage == index, role = Role.Tab) {
+                        scope.launch { pager.animateScrollToPage(index) }
+                    }
+                    .padding(vertical = 10.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                BasicText(
+                    text = label,
+                    style = labelStyle,
+                    maxLines = 1,
+                    color = {
+                        val position = pager.currentPage + pager.currentPageOffsetFraction
+                        val nearness = (1f - abs(position - index)).coerceIn(0f, 1f)
+                        lerp(inactiveColor, activeColor, nearness)
+                    },
+                )
             }
         }
-        Box(
-            Modifier
-                .align(Alignment.BottomStart)
-                .graphicsLayer {
-                    translationX = ((pager.currentPage + pager.currentPageOffsetFraction) * tabWidth.toPx()) + tabWidth.toPx() * 0.22f
-                }
-                .size(width = tabWidth * 0.56f, height = 3.dp)
-                .clip(RoundedCornerShape(2.dp))
-                .background(ZenColors.CinnabarRed),
-        )
     }
 }
 
@@ -263,16 +274,17 @@ private fun UnderlineTabs(labels: List<String>, pager: PagerState) {
 private fun TopicChips(categories: List<QuestionCategory>, selected: QuestionCategory?, onSelect: (QuestionCategory?) -> Unit) {
     val strings = LocalStrings.current
     val edge = ZenColors.current.outlineVariant
-    LazyRow(
+    Row(
         Modifier
             .fillMaxWidth()
             .background(ZenColors.Card)
-            .drawBehind { drawLine(edge, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) },
-        contentPadding = PaddingValues(horizontal = ZenSpacing.screen, vertical = 10.dp),
+            .drawBehind { drawLine(edge, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = ZenSpacing.screen, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        item { TopicChip(strings.journal.categoryAll, selected == null) { onSelect(null) } }
-        items(categories) { c -> TopicChip(strings.common.category(c), selected == c) { onSelect(c) } }
+        TopicChip(strings.journal.categoryAll, selected == null) { onSelect(null) }
+        categories.forEach { c -> TopicChip(strings.common.category(c), selected == c) { onSelect(c) } }
     }
 }
 
@@ -338,7 +350,10 @@ private fun JournalList(
     onAction: (JournalAction) -> Unit,
     onOpenPaywall: () -> Unit,
 ) {
-    val strings = LocalStrings.current.journal
+    val allStrings = LocalStrings.current
+    val strings = allStrings.journal
+    val common = allStrings.common
+    val lang = LocalAppLanguage.current
     val divider = ZenColors.current.outlineVariant
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -354,12 +369,19 @@ private fun JournalList(
                 )
             }
             items(month.entries, key = { it.reading.id }, contentType = { "reading" }) { entry ->
-                JournalRow(entry, onClick = { onOpenEntry(entry.reading.id) }, onAction = onAction)
+                JournalRow(
+                    entry = entry,
+                    strings = strings,
+                    common = common,
+                    lang = lang,
+                    onClick = { onOpenEntry(entry.reading.id) },
+                    onAction = onAction,
+                )
                 Box(Modifier.padding(start = ZenSpacing.screen + 56.dp).fillMaxWidth().height(1.dp).background(divider))
             }
         }
         if (hiddenCount > 0) {
-            item(key = "locked") {
+            item(key = "locked", contentType = "locked") {
                 Row(
                     Modifier
                         .fillMaxWidth()
@@ -384,11 +406,15 @@ private fun JournalList(
  * middle; its topic and a pill to carry on at the right.
  */
 @Composable
-private fun JournalRow(entry: JournalEntry, onClick: () -> Unit, onAction: (JournalAction) -> Unit) {
+private fun JournalRow(
+    entry: JournalEntry,
+    strings: JournalStrings,
+    common: CommonStrings,
+    lang: AppLanguage,
+    onClick: () -> Unit,
+    onAction: (JournalAction) -> Unit,
+) {
     val reading = entry.reading
-    val strings = LocalStrings.current.journal
-    val common = LocalStrings.current.common
-    val lang = LocalAppLanguage.current
     val slip = entry.siamsi
     Row(
         Modifier

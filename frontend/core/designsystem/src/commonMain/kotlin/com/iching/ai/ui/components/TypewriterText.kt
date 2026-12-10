@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.graphicsLayer
@@ -24,6 +25,7 @@ import kotlin.math.ceil
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 
 /** New streamed words are laid out once the reveal is this close to the end of what is laid out... */
 private const val TAKE_IN_AHEAD_CHARS = 120
@@ -84,6 +86,7 @@ fun TypewriterText(
             return@LaunchedEffect
         }
         var lastTakeIn = TimeSource.Monotonic.markNow()
+        var revealedText: String? = null
         while (true) {
             val next = latest
             if (!next.startsWith(laidOut)) {
@@ -110,9 +113,17 @@ fun TypewriterText(
                     else -> charDelayMillis
                 }
                 delay(pause)
+            } else if (target.length < next.length) {
+                // Caught up to laidOut while more streamed text is waiting; take it in immediately.
+                laidOut = next
+                lastTakeIn = TimeSource.Monotonic.markNow()
             } else {
-                if (target.length == next.length) latestOnRevealed()
-                delay(60)
+                // Fully revealed: notify once for this text, then suspend until more text arrives.
+                if (revealedText != next) {
+                    revealedText = next
+                    latestOnRevealed()
+                }
+                snapshotFlow { latest }.first { it != next }
             }
         }
     }

@@ -17,7 +17,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -150,7 +150,7 @@ fun DailyScreen(
                         ZenSecondaryButton(strings.readMore, onClick = { onOpenHexagram(hexagram.id) }, modifier = Modifier.fillMaxWidth())
                         val year = campaign
                         campaignLine(year, LocalStrings.current.home, lang)?.let { line ->
-                            LaunchedEffect(year::class) { viewModel.onCampaignCardShown(year) }
+                            SideEffect(year::class) { viewModel.onCampaignCardShown(year) }
                             Spacer(Modifier.height(16.dp))
                             CampaignLineRow(line, onClick = {
                                 viewModel.onCampaignCardTapped(year)
@@ -158,7 +158,7 @@ fun DailyScreen(
                             })
                         }
                         card?.let { c ->
-                            LaunchedEffect(c.id) { viewModel.onPosterCardShown(c.id) }
+                            SideEffect(c.id) { viewModel.onPosterCardShown(c.id) }
                             Spacer(Modifier.height(16.dp))
                             PosterCardRow(
                                 c,

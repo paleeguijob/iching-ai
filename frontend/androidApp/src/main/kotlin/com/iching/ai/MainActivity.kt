@@ -11,6 +11,7 @@ import androidx.glance.appwidget.updateAll
 import androidx.lifecycle.lifecycleScope
 import com.iching.ai.navigation.PendingNavigation
 import com.iching.ai.widget.DailyHexagramWidget
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import android.os.SystemClock
 import android.view.View
@@ -64,6 +65,7 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             withTimeoutOrNull(MAX_LOGO_MILLIS) { StartupGate.ready.first { it } }
             content.invalidate()
+            runCatching { reportFullyDrawn() }
         }
     }
 
@@ -75,7 +77,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         // Opening the app is one of the moments the widget catches up with the day and the language.
-        lifecycleScope.launch { DailyHexagramWidget().updateAll(applicationContext) }
+        lifecycleScope.launch(Dispatchers.Default) { DailyHexagramWidget().updateAll(applicationContext) }
     }
 
     override fun onDestroy() {

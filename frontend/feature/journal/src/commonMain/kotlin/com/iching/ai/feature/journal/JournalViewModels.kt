@@ -159,6 +159,19 @@ private val THAI_DIGITS = "๐๑๒๓๔๕๖๗๘๙"
 private fun searchable(text: String): String =
     text.lowercase().map { c -> THAI_DIGITS.indexOf(c).takeIf { it >= 0 }?.let { '0' + it } ?: c }.joinToString("")
 
+private fun journalHaystack(entry: JournalEntry, lang: AppLanguage, common: CommonStrings): String = searchable(
+    buildList {
+        add(entry.reading.question)
+        listOfNotNull(entry.primary, entry.relating).forEach { h ->
+            add(h.displayName(lang)); add(h.nameCn); add(h.pinyin); add(h.shortNameTh); add(h.nameEn); add(h.id.toString())
+        }
+        entry.siamsi?.let { s ->
+            add(s.label); add(s.set?.name ?: s.pick.setId); add(s.pick.number.toString())
+        }
+        entry.reading.category?.let { add(common.category(it)); add(it.labelTh) }
+    }.joinToString(" "),
+)
+
 /**
  * Whether [entry] answers the search [query]: its question, either hexagram (number, Chinese, Thai or English name),
  * the slip's set and number, or its topic. Every word of the query must appear somewhere.
@@ -166,18 +179,7 @@ private fun searchable(text: String): String =
 fun journalMatches(entry: JournalEntry, query: String, lang: AppLanguage, common: CommonStrings): Boolean {
     val words = searchable(query).split(' ').filter { it.isNotBlank() }
     if (words.isEmpty()) return true
-    val haystack = searchable(
-        buildList {
-            add(entry.reading.question)
-            listOfNotNull(entry.primary, entry.relating).forEach { h ->
-                add(h.displayName(lang)); add(h.nameCn); add(h.pinyin); add(h.shortNameTh); add(h.nameEn); add(h.id.toString())
-            }
-            entry.siamsi?.let { s ->
-                add(s.label); add(s.set?.name ?: s.pick.setId); add(s.pick.number.toString())
-            }
-            entry.reading.category?.let { add(common.category(it)); add(it.labelTh) }
-        }.joinToString(" "),
-    )
+    val haystack = journalHaystack(entry, lang, common)
     return words.all { it in haystack }
 }
 
@@ -216,18 +218,41 @@ class JournalViewModel(
     private val _category = MutableStateFlow<QuestionCategory?>(null)
     val category: StateFlow<QuestionCategory?> = _category.asStateFlow()
 
-    val state: StateFlow<JournalUiState> = combine(observeJournal(), session.status, languageHolder.language, _query, _category) { readings, status, lang, query, category ->
+    private data class IndexedEntry(val entry: JournalEntry, val haystack: String)
+    private data class JournalBase(
+        val items: List<IndexedEntry>,
+        val hiddenCount: Int,
+        val journalDays: Int?,
+        val categories: List<QuestionCategory>,
+    )
+
+    private val base = combine(observeJournal(), session.status, languageHolder.language) { readings, status, lang ->
         val strings = stringsFor(lang)
         val byId = getHexagrams().associateBy { it.id }
         val sets = setsFor(readings, siamsiSets)
         val (visible, hidden) = filterJournal(readings, status.journalDays, Clock.System.now().toEpochMilliseconds())
         val shown = visible.mapNotNull { journalEntry(it, byId, sets, strings.journal, strings.common) }
-        JournalUiState.Loaded(
-            entries = shown.filter { (category == null || it.reading.category == category) && journalMatches(it, query, lang, strings.common) },
-            shownCount = shown.size,
+        JournalBase(
+            items = shown.map { IndexedEntry(it, journalHaystack(it, lang, strings.common)) },
             hiddenCount = hidden,
             journalDays = status.journalDays,
             categories = shown.mapNotNull { it.reading.category }.distinct().sortedBy { it.ordinal },
+        )
+    }
+
+    val state: StateFlow<JournalUiState> = combine(base, _query, _category) { current, query, category ->
+        val words = searchable(query).split(' ').filter { it.isNotBlank() }
+        val filtered = current.items.asSequence()
+            .filter { category == null || it.entry.reading.category == category }
+            .filter { item -> words.isEmpty() || words.all { it in item.haystack } }
+            .map { it.entry }
+            .toList()
+        JournalUiState.Loaded(
+            entries = filtered,
+            shownCount = current.items.size,
+            hiddenCount = current.hiddenCount,
+            journalDays = current.journalDays,
+            categories = current.categories,
         )
     }
         // Decoding and grouping every reading must not hold up the frame that opens this tab.

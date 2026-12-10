@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -189,7 +190,13 @@ fun ShareCard(content: ShareCardContent, background: ShareBackground, modifier: 
     val bg = content.backgroundFor(background)
     Box(modifier.fillMaxSize().background(bg.pill)) {
         rememberArt(bg.path)?.let {
-            Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            Image(
+                it,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                filterQuality = FilterQuality.High,
+                modifier = Modifier.fillMaxSize(),
+            )
         }
         Column(Modifier.fillMaxSize().padding(horizontal = 24.dp).padding(top = 30.dp)) {
             content.yearLabel?.let {
@@ -293,7 +300,12 @@ private fun TrigramPair(upper: Trigram, lower: Trigram, bg: ShareBackground) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         listOf(upper, lower).forEach { trigram ->
             rememberArt(trigramArt(trigram))?.let {
-                Image(it, contentDescription = null, modifier = Modifier.size(40.dp))
+                Image(
+                    it,
+                    contentDescription = null,
+                    filterQuality = FilterQuality.High,
+                    modifier = Modifier.size(40.dp),
+                )
             }
         }
         Spacer(Modifier.width(8.dp))

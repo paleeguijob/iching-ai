@@ -3,6 +3,7 @@ package com.iching.ai.feature.library
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,15 +24,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -40,7 +42,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,6 +53,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.iching.ai.domain.model.AppLanguage
 import com.iching.ai.domain.model.Hexagram
 import com.iching.ai.domain.model.Trigram
 import com.iching.ai.oracle.ScriptureBlock
@@ -69,6 +74,7 @@ import com.iching.ai.ui.components.ZenCardRow
 import com.iching.ai.ui.components.ZenChip
 import com.iching.ai.ui.components.warmColors
 import com.iching.ai.ui.icons.AppIcons
+import com.iching.ai.ui.strings.CommonStrings
 import com.iching.ai.ui.strings.LocalAppLanguage
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.strings.displayName
@@ -78,6 +84,7 @@ import com.iching.ai.ui.theme.LocalTabBarHeight
 import com.iching.ai.ui.theme.ZenColors
 import com.iching.ai.ui.theme.ZenSpacing
 import com.iching.ai.ui.theme.tabContentBottomPadding
+import kotlinx.coroutines.flow.drop
 
 @Composable
 fun LibraryScreen(viewModel: LibraryViewModel, onOpenHexagram: (Int) -> Unit) {
@@ -85,7 +92,13 @@ fun LibraryScreen(viewModel: LibraryViewModel, onOpenHexagram: (Int) -> Unit) {
     val visible = state.visible
     val strings = LocalStrings.current
     val library = strings.library
+    val common = strings.common
+    val lang = LocalAppLanguage.current
     val bottom = tabContentBottomPadding(LocalTabBarHeight.current)
+    val searchState = rememberTextFieldState(state.query)
+    LaunchedEffect(searchState) {
+        snapshotFlow { searchState.text.toString() }.drop(1).collect(viewModel::onQueryChange)
+    }
     Box(Modifier.fillMaxSize().background(warmColors().sheet)) {
         LazyColumn(
             modifier = Modifier.fillMaxSize().imePadding(),
@@ -95,14 +108,13 @@ fun LibraryScreen(viewModel: LibraryViewModel, onOpenHexagram: (Int) -> Unit) {
                 Column {
                     WarmTabHeader(library.title, library.subtitle)
                     TextField(
-                        value = state.query,
-                        onValueChange = viewModel::onQueryChange,
+                        state = searchState,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
-                        singleLine = true,
+                        lineLimits = TextFieldLineLimits.SingleLine,
                         leadingIcon = { Icon(AppIcons.Search, null, tint = ZenColors.InkFaint) },
                         trailingIcon = {
-                            if (state.query.isNotEmpty()) {
-                                IconButton(onClick = { viewModel.onQueryChange("") }) {
+                            if (searchState.text.isNotEmpty()) {
+                                IconButton(onClick = { searchState.clearText() }) {
                                     Icon(AppIcons.Close, library.clear, tint = ZenColors.InkFaint)
                                 }
                             }
@@ -123,17 +135,22 @@ fun LibraryScreen(viewModel: LibraryViewModel, onOpenHexagram: (Int) -> Unit) {
                 }
             }
             item(contentType = "filter") {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(ZenSpacing.sm)) {
-                    item { ZenChip(library.filterAll, state.trigram == null, onClick = { viewModel.onTrigramChange(null) }) }
-                    items(Trigram.entries) { t ->
-                        ZenChip("${t.symbol} ${strings.common.trigramNature(t)}", state.trigram == t, onClick = { viewModel.onTrigramChange(t) })
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(ZenSpacing.sm),
+                ) {
+                    ZenChip(library.filterAll, state.trigram == null, onClick = { viewModel.onTrigramChange(null) })
+                    Trigram.entries.forEach { t ->
+                        ZenChip("${t.symbol} ${common.trigramNature(t)}", state.trigram == t, onClick = { viewModel.onTrigramChange(t) })
                     }
                 }
                 Spacer(Modifier.height(ZenSpacing.md))
             }
             itemsIndexed(visible, key = { _, h -> h.id }, contentType = { _, _ -> "hexagram" }) { index, hexagram ->
                 HexagramRow(
-                    hexagram,
+                    hexagram = hexagram,
+                    lang = lang,
+                    common = common,
                     first = index == 0,
                     last = index == visible.lastIndex,
                     onClick = { onOpenHexagram(hexagram.id) },
@@ -156,15 +173,21 @@ fun LibraryScreen(viewModel: LibraryViewModel, onOpenHexagram: (Int) -> Unit) {
 
 /** One row of the list; consecutive rows read as a single card (rounded only at the ends). */
 @Composable
-private fun HexagramRow(hexagram: Hexagram, first: Boolean, last: Boolean, onClick: () -> Unit) {
-    val lang = LocalAppLanguage.current
+private fun HexagramRow(
+    hexagram: Hexagram,
+    lang: AppLanguage,
+    common: CommonStrings,
+    first: Boolean,
+    last: Boolean,
+    onClick: () -> Unit,
+) {
     ZenCardRow(first, last) {
         Row(
             Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                LocalStrings.current.common.number(hexagram.id),
+                common.number(hexagram.id),
                 style = MaterialTheme.typography.labelMedium,
                 color = ZenColors.CinnabarRed,
                 modifier = Modifier.width(24.dp),

@@ -28,7 +28,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -389,7 +388,7 @@ private fun ShakeStage(viewModel: SiamSiViewModel, soundEnabled: Boolean) {
     val accumulator = remember { ShakeAccumulator() }
     var held by remember { mutableStateOf(false) }
     var lastShakeAt by remember { mutableLongStateOf(0L) }
-    var now by remember { mutableLongStateOf(0L) }
+    var recentlyShaken by remember { mutableStateOf(false) }
     val onShaken by rememberUpdatedState(viewModel::onShaken)
     val strings = LocalStrings.current.siamsi
     fun clock() = Clock.System.now().toEpochMilliseconds()
@@ -419,15 +418,15 @@ private fun ShakeStage(viewModel: SiamSiViewModel, soundEnabled: Boolean) {
             delay(100)
         }
     }
-    // Ticks the clock so the cylinder settles once the shaking stops.
-    LaunchedEffect(Unit) {
-        while (true) {
-            now = clock()
-            delay(100)
-        }
+    // Settles the cylinder once shaking stops, without a forever-running ticker while idle.
+    LaunchedEffect(lastShakeAt) {
+        if (lastShakeAt == 0L) return@LaunchedEffect
+        recentlyShaken = true
+        val remaining = SHAKE_VISIBLE_MILLIS - (clock() - lastShakeAt)
+        if (remaining > 0L) delay(remaining)
+        recentlyShaken = false
     }
-    // Derived, so the 100 ms clock above only recomposes this step when shaking starts or stops.
-    val shaking by remember { derivedStateOf { held || now - lastShakeAt < SHAKE_VISIBLE_MILLIS } }
+    val shaking = held || recentlyShaken
     LaunchedEffect(shaking, soundEnabled) {
         while (shaking && soundEnabled) {
             sound.play(ZenSound.STICK_RATTLE)

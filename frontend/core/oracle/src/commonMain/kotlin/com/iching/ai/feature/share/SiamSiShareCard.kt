@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
@@ -39,7 +40,13 @@ fun SiamSiShareCard(content: SiamSiShareContent, modifier: Modifier = Modifier) 
     val long = content.poemOrig.size + content.poemTh.size > 8
     Box(modifier.fillMaxSize().background(p.paperCream)) {
         rememberArt(ShareBackground.SIAMSI)?.let {
-            Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            Image(
+                it,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                filterQuality = FilterQuality.High,
+                modifier = Modifier.fillMaxSize(),
+            )
         }
         // Grouped so only the blocks are spaced, not every line.
         Column(

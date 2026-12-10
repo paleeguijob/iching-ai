@@ -11,7 +11,7 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -95,8 +95,8 @@ fun PuaBlocks(result: PuaResult?, onToss: (() -> Unit)?, modifier: Modifier = Mo
         horizontalArrangement = Arrangement.spacedBy(34.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        Block(up = leftUp, spin = -1, hop = hop.value, label = if (result != null) leftUp else null)
-        Block(up = rightUp, spin = 1, hop = hop.value, label = if (result != null) rightUp else null)
+        Block(up = leftUp, spin = -1, hopProvider = { hop.value }, label = if (result != null) leftUp else null)
+        Block(up = rightUp, spin = 1, hopProvider = { hop.value }, label = if (result != null) rightUp else null)
     }
 }
 
@@ -113,7 +113,7 @@ private const val LAYERS = 30
  * tumbles end over end and spins, then lands on a soft ground shadow.
  */
 @Composable
-private fun Block(up: Boolean, spin: Int, hop: Float, label: Boolean?) {
+private fun Block(up: Boolean, spin: Int, hopProvider: () -> Float, label: Boolean?) {
     val p = ZenColors.current
     // The หงาย one leaning left and the คว่ำ one right, as in the design.
     val upArt = rememberArt(ArtPaths.PUA_UP)
@@ -121,9 +121,6 @@ private fun Block(up: Boolean, spin: Int, hop: Float, label: Boolean?) {
     // The face it lands on, and the other one it shows while turning over in the air.
     val art = (if (up) upArt else downArt)?.takeIf { upArt != null && downArt != null }
     val flipArt = if (up) downArt else upArt
-    // 0 → 1 over the toss: up and back down in an arc, rather than starting at the top.
-    val t = 1f - hop
-    val air = 4f * t * (1f - t)
     // The renders lie flat on the floor, so they only lean a touch, or a tip would sink into it.
     val lean = when {
         art != null -> if (up) -2f else 3f
@@ -135,20 +132,28 @@ private fun Block(up: Boolean, spin: Int, hop: Float, label: Boolean?) {
     val side = if (up) p.puaDeep else p.puaDark
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(BLOCK_W, BLOCK_H + BLOCK_DEPTH)) {
-            Canvas(Modifier.matchParentSize()) {
-                val spread = 1f - air * 0.4f
-                val w = size.width * 0.9f * spread
-                val h = 12.dp.toPx() * spread
-                drawOval(
-                    p.cardShadow.copy(alpha = (p.cardShadow.alpha * 3f).coerceAtMost(0.4f) * (1f - air * 0.7f)),
-                    topLeft = Offset((size.width - w) / 2, size.height - h * 0.6f),
-                    size = Size(w, h),
-                )
-            }
+            Spacer(
+                Modifier.matchParentSize().drawBehind {
+                    val t = 1f - hopProvider()
+                    val air = 4f * t * (1f - t)
+                    val spread = 1f - air * 0.4f
+                    val w = size.width * 0.9f * spread
+                    val h = 12.dp.toPx() * spread
+                    drawOval(
+                        p.cardShadow.copy(alpha = (p.cardShadow.alpha * 3f).coerceAtMost(0.4f) * (1f - air * 0.7f)),
+                        topLeft = Offset((size.width - w) / 2, size.height - h * 0.6f),
+                        size = Size(w, h),
+                    )
+                },
+            )
             Spacer(
                 Modifier
                     .matchParentSize()
                     .graphicsLayer {
+                        val hop = hopProvider()
+                        // 0 → 1 over the toss: up and back down in an arc, rather than starting at the top.
+                        val t = 1f - hop
+                        val air = 4f * t * (1f - t)
                         rotationZ = lean + spin * 320f * hop
                         if (art == null) {
                             rotationY = spin * 360f * hop
@@ -164,7 +169,7 @@ private fun Block(up: Boolean, spin: Int, hop: Float, label: Boolean?) {
                         if (art != null && flipArt != null) {
                             val depth = BLOCK_DEPTH.toPx()
                             val shade = ColorFilter.tint(Color.Black.copy(alpha = 0.35f), BlendMode.SrcAtop)
-                            return@drawWithCache onDrawBehind { drawTumblingBlock(art, flipArt, turns = hop, depth, shade) }
+                            return@drawWithCache onDrawBehind { drawTumblingBlock(art, flipArt, turns = hopProvider(), depth, shade) }
                         }
                         val depth = BLOCK_DEPTH.toPx()
                         val shiftX = depth * 0.22f

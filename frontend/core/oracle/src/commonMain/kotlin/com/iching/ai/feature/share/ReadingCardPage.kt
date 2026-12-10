@@ -31,7 +31,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,7 +41,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.graphicsLayer
@@ -55,6 +56,7 @@ import com.iching.ai.ui.components.ArtPaths
 import com.iching.ai.ui.components.HexagramFigure
 import com.iching.ai.ui.components.Illustration
 import com.iching.ai.ui.components.WarmTopBar
+import com.iching.ai.ui.components.forgetIllustration
 import com.iching.ai.ui.components.ZenPrimaryButton
 import com.iching.ai.ui.components.warmColors
 import com.iching.ai.ui.components.ZenDialog
@@ -114,7 +116,8 @@ fun SiamSiCardPage(
     modifier: Modifier = Modifier,
 ) {
     CardPageFrame(onClose, modifier) {
-        LaunchedEffect(Unit) { log("siamsi_card_shown", mapOf("set" to content.setId)) }
+        DisposableEffect(Unit) { onDispose { forgetIllustration(ShareBackground.SIAMSI) } }
+        SideEffect(Unit) { log("siamsi_card_shown", mapOf("set" to content.setId)) }
         CardWithActions(
             art = listOf(ShareBackground.SIAMSI),
             fileName = { "siamsi-${content.setId}-${content.number}-${Clock.System.now().toEpochMilliseconds()}" },
@@ -156,7 +159,7 @@ private fun WaitingForReading(content: ShareCardContent, savedInJournal: Boolean
     val strings = LocalStrings.current.share
     val lang = LocalAppLanguage.current
     val hexagram = content.hexagram
-    val pulse by rememberInfiniteTransition(label = "writing").animateFloat(
+    val pulse = rememberInfiniteTransition(label = "writing").animateFloat(
         initialValue = 0f,
         targetValue = 3f,
         animationSpec = infiniteRepeatable(tween(1500), RepeatMode.Restart),
@@ -205,7 +208,7 @@ private fun WaitingForReading(content: ShareCardContent, savedInJournal: Boolean
                 Box(
                     Modifier
                         .size(7.dp)
-                        .alpha(if (pulse.toInt() == i) 1f else 0.3f)
+                        .graphicsLayer { alpha = if (pulse.value.toInt() == i) 1f else 0.3f }
                         .background(ZenColors.CinnabarRed, CircleShape),
                 )
             }
@@ -229,7 +232,7 @@ private fun CardReady(content: ShareCardContent, log: (String, Map<String, Strin
     val background = rememberCardBackground(content)
     val art = remember(content.hexagram.id, background) { cardArt(content, background) }
     val ground = { background.name.lowercase() }
-    LaunchedEffect(Unit) { log("reading_card_shown", mapOf("source" to content.source)) }
+    SideEffect(Unit) { log("reading_card_shown", mapOf("source" to content.source)) }
     CardWithActions(
         art = art,
         fileName = { "iching-${content.hexagram.id}-${Clock.System.now().toEpochMilliseconds()}" },

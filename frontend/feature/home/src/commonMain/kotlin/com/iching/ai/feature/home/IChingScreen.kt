@@ -28,6 +28,13 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.maxLengthReject
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -35,7 +42,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -103,7 +110,7 @@ fun IChingScreen(
     val strings = LocalStrings.current.home
     val common = LocalStrings.current.common
     // The journal's "ask again" opens the page with the question it asked before.
-    var question by rememberSaveable { mutableStateOf(initialQuestion) }
+    val questionState = rememberTextFieldState(initialQuestion)
     var category by rememberSaveable { mutableStateOf(initialCategory) }
     val sheet by viewModel.sheet.collectAsStateWithLifecycle()
     val deciding by viewModel.deciding.collectAsStateWithLifecycle()
@@ -112,7 +119,7 @@ fun IChingScreen(
         viewModel.castRequests.collect {
             onCast(it.question, it.category)
             // Once the reading opens, its question is asked: the page comes back empty for the next one.
-            question = ""
+            questionState.clearText()
             category = null
         }
     }
@@ -143,13 +150,13 @@ fun IChingScreen(
         )
     }
 
-    val start = { viewModel.onStart(question.trim(), QuestionCategory.fromWire(category)) }
+    val start = { viewModel.onStart(questionState.text.toString().trim(), QuestionCategory.fromWire(category)) }
     var focused by remember { mutableStateOf(false) }
     // The keyboard inset changes on every frame while it slides; the page recomposes only when it comes or goes.
     val ime = WindowInsets.ime
     val navBars = WindowInsets.navigationBars
     val density = LocalDensity.current
-    val imeUp by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
+    val imeUp by remember(ime, density) { computedStateOf { ime.getBottom(density) > 0 } }
     // Typing while the keyboard is up; a keyboard closed with Back leaves the field focused but brings the coins back.
     val typing = focused && imeUp
 
@@ -185,16 +192,16 @@ fun IChingScreen(
                     val selected = category == c.wire
                     TopicTile(c, common.category(c), selected, Modifier.weight(1f), onClick = {
                         category = if (selected) null else c.wire
-                        if (!selected && (question.isBlank() || pickable.any { it.sampleTh == question || common.categorySample(it) == question })) {
-                            question = common.categorySample(c)
+                        val current = questionState.text.toString()
+                        if (!selected && (current.isBlank() || pickable.any { it.sampleTh == current || common.categorySample(it) == current })) {
+                            questionState.setTextAndPlaceCursorAtEnd(common.categorySample(c))
                         }
                     })
                 }
             }
             Spacer(Modifier.height(ZenSpacing.sm))
             AskField(
-                question = question,
-                onQuestionChange = { question = it },
+                state = questionState,
                 placeholder = strings.askPlaceholder,
                 onFocusChange = { focused = it },
                 expanded = typing,
@@ -317,8 +324,7 @@ internal fun CoinTrio(size: Dp, modifier: Modifier = Modifier) {
 /** The question box: up to two lines at rest, a few more while typing. */
 @Composable
 private fun AskField(
-    question: String,
-    onQuestionChange: (String) -> Unit,
+    state: TextFieldState,
     placeholder: String,
     onFocusChange: (Boolean) -> Unit,
     expanded: Boolean,
@@ -333,8 +339,8 @@ private fun AskField(
             .border(1.dp, if (expanded) ZenColors.CinnabarRed.copy(alpha = 0.7f) else ZenColors.current.outlineVariant, shape),
     ) {
         TextField(
-            value = question,
-            onValueChange = { if (it.length <= 300) onQuestionChange(it) },
+            state = state,
+            inputTransformation = InputTransformation.maxLengthReject(300),
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = if (expanded) 88.dp else 52.dp)
@@ -344,7 +350,7 @@ private fun AskField(
             },
             // At rest the box still shows two lines: a topic's sample question is longer than one, and a single line
             // cut it off mid-word with no sign there was more.
-            maxLines = if (expanded) 4 else 2,
+            lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = if (expanded) 4 else 2),
             textStyle = MaterialTheme.typography.bodyLarge,
             colors = quietFieldColors(),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Default),

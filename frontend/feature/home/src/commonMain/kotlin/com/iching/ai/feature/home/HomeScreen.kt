@@ -33,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
@@ -118,7 +119,7 @@ fun HomeScreen(
     }
     val popup by viewModel.popup.collectAsStateWithLifecycle()
     popup?.let { p ->
-        LaunchedEffect(p.id) { viewModel.onPopupDisplayed(p.id) }
+        SideEffect(p.id) { viewModel.onPopupDisplayed(p.id) }
         PosterPopupDialog(
             p,
             onTap = { viewModel.onPopupTapped()?.let(onOpenLink) },

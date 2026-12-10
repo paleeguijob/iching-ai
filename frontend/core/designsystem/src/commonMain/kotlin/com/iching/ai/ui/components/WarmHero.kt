@@ -1,7 +1,7 @@
 package com.iching.ai.ui.components
 
 import androidx.compose.ui.layout.positionInParent
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.drawBehind
@@ -73,7 +73,7 @@ class SheetEdge {
 }
 
 /** Put on the sheet: records its top edge for [sheetBackdrop]. */
-fun Modifier.sheetEdge(edge: SheetEdge): Modifier = onGloballyPositioned { edge.topInContent = it.positionInParent().y }
+fun Modifier.sheetEdge(edge: SheetEdge): Modifier = onPlaced { edge.topInContent = it.positionInParent().y }
 
 /**
  * Paints [color] from just under the sheet's rounded top edge down to the bottom of the box, moving with

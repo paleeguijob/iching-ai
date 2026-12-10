@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.FilterQuality
@@ -109,7 +110,7 @@ fun AncientCoin(
         flip.animateTo(target, spring(dampingRatio = 0.3f, stiffness = 700f))
     }
     // Read only in the layer and draw phases, so a spinning coin never recomposes.
-    val showingTails by remember { derivedStateOf { cos(flip.value * DEG) < 0f } }
+    val showingTails by remember { computedStateOf { cos(flip.value * DEG) < 0f } }
     // The rendered faces (docs/design/3d-hexagram-pieces.md), once both ship; until then the coin is drawn here.
     val headsArt = rememberArt(ArtPaths.COIN_HEADS)
     val tailsArt = rememberArt(ArtPaths.COIN_TAILS)
@@ -164,7 +165,7 @@ fun AncientCoin(
                     if (abs(dy) < 0.5f) return@onDrawBehind
                     val top = c.y - abs(dy)
                     val bottom = c.y + abs(dy)
-                    path.reset()
+                    path.rewind()
                     path.addOval(Rect(c.x - r, top - ry, c.x + r, top + ry))
                     path.addRect(Rect(c.x - r, top, c.x + r, bottom))
                     path.addOval(Rect(c.x - r, bottom - ry, c.x + r, bottom + ry))
@@ -205,25 +206,37 @@ fun AncientCoin(
         ) {
             if (art != null) {
                 Spacer(
-                    Modifier.fillMaxSize().drawBehind {
-                        val a = flip.value * DEG
-                        val ny = -sin(a) * (if (cos(a) >= 0f) 1f else -1f)
-                        val lit = max(0f, -ny * 0.55f + abs(cos(a)) * 0.83f)
-                        drawImage(
-                            if (showingTails) art.second else art.first,
-                            dstSize = IntSize(this.size.width.roundToInt(), this.size.height.roundToInt()),
-                            filterQuality = FilterQuality.High,
+                    Modifier.fillMaxSize().drawWithCache {
+                        val dstSize = IntSize(this.size.width.roundToInt(), this.size.height.roundToInt())
+                        val sheenBrush = Brush.radialGradient(
+                            listOf(Color.White, Color.Transparent),
+                            center = Offset.Zero,
+                            radius = this.size.minDimension * 0.45f,
                         )
-                        // Turned away from the light, the face darkens; turned toward it, a sheen slides across.
-                        drawRect(Color.Black.copy(alpha = (1f - lit) * 0.45f), blendMode = BlendMode.SrcAtop)
-                        drawRect(
-                            Brush.radialGradient(
-                                listOf(Color.White.copy(alpha = 0.3f * lit), Color.Transparent),
-                                center = Offset(this.size.width * 0.38f, this.size.height / 2 + this.size.height * 0.45f * ny),
-                                radius = this.size.minDimension * 0.45f,
-                            ),
-                            blendMode = BlendMode.SrcAtop,
-                        )
+                        val sheenX = this.size.width * 0.38f
+                        val halfH = this.size.height / 2f
+                        onDrawBehind {
+                            val a = flip.value * DEG
+                            val ny = -sin(a) * (if (cos(a) >= 0f) 1f else -1f)
+                            val lit = max(0f, -ny * 0.55f + abs(cos(a)) * 0.83f)
+                            drawImage(
+                                if (showingTails) art.second else art.first,
+                                dstSize = dstSize,
+                                filterQuality = FilterQuality.High,
+                            )
+                            // Turned away from the light, the face darkens; turned toward it, a sheen slides across.
+                            drawRect(Color.Black.copy(alpha = (1f - lit) * 0.45f), blendMode = BlendMode.SrcAtop)
+                            val sheenY = halfH + this.size.height * 0.45f * ny
+                            translate(left = sheenX, top = sheenY) {
+                                drawRect(
+                                    brush = sheenBrush,
+                                    topLeft = Offset(-sheenX, -sheenY),
+                                    size = this.size,
+                                    alpha = 0.3f * lit,
+                                    blendMode = BlendMode.SrcAtop,
+                                )
+                            }
+                        }
                     },
                 )
                 return@Box
@@ -237,7 +250,22 @@ fun AncientCoin(
                         center = c - Offset(r * 0.3f, r * 0.3f),
                         radius = r * 1.5f,
                     )
+                    val sheenBrush = Brush.radialGradient(
+                        listOf(Color.White, Color.Transparent),
+                        center = Offset.Zero,
+                        radius = r * 0.9f,
+                    )
+                    val outerStroke = Stroke(r * 0.05f)
+                    val innerStroke = Stroke(r * 0.025f)
+                    val holeStroke = Stroke(r * 0.04f)
                     val hole = r * 0.42f
+                    val holeTopLeft = c - Offset(hole / 2, hole / 2)
+                    val holeSize = Size(hole, hole)
+                    val holeCorner = CornerRadius(hole * 0.08f)
+                    val holeFrameTopLeft = c - Offset(hole / 2 + r * 0.06f, hole / 2 + r * 0.06f)
+                    val holeFrameSize = Size(hole + r * 0.12f, hole + r * 0.12f)
+                    val holeFrameCorner = CornerRadius(hole * 0.1f)
+                    val sheenX = c.x - r * 0.25f
                     onDrawBehind {
                         val a = flip.value * DEG
                         // Light from above and in front; the visible face's normal tips up or down as it turns.
@@ -247,29 +275,28 @@ fun AncientCoin(
                         drawCircle(body, r, c, alpha = 0.55f + 0.45f * lit)
                         // Sheen that slides across the face as it turns toward the light.
                         val sheenY = c.y + r * 0.9f * ny
-                        drawCircle(
-                            Brush.radialGradient(
-                                listOf(Color.White.copy(alpha = 0.32f * lit), Color.Transparent),
-                                center = Offset(c.x - r * 0.25f, sheenY),
-                                radius = r * 0.9f,
-                            ),
-                            r,
-                            c,
-                        )
-                        drawCircle(BronzeDark.copy(alpha = 0.7f), r * 0.93f, c, style = Stroke(r * 0.05f))
-                        drawCircle(BronzeDark.copy(alpha = 0.35f), r * 0.82f, c, style = Stroke(r * 0.025f))
+                        translate(left = sheenX, top = sheenY) {
+                            drawCircle(
+                                brush = sheenBrush,
+                                radius = r,
+                                center = Offset(c.x - sheenX, c.y - sheenY),
+                                alpha = 0.32f * lit,
+                            )
+                        }
+                        drawCircle(BronzeDark.copy(alpha = 0.7f), r * 0.93f, c, style = outerStroke)
+                        drawCircle(BronzeDark.copy(alpha = 0.35f), r * 0.82f, c, style = innerStroke)
                         drawRoundRect(
                             Color(0xFFF3EEE2),
-                            topLeft = c - Offset(hole / 2, hole / 2),
-                            size = Size(hole, hole),
-                            cornerRadius = CornerRadius(hole * 0.08f),
+                            topLeft = holeTopLeft,
+                            size = holeSize,
+                            cornerRadius = holeCorner,
                         )
                         drawRoundRect(
                             BronzeDark.copy(alpha = 0.8f),
-                            topLeft = c - Offset(hole / 2 + r * 0.06f, hole / 2 + r * 0.06f),
-                            size = Size(hole + r * 0.12f, hole + r * 0.12f),
-                            cornerRadius = CornerRadius(hole * 0.1f),
-                            style = Stroke(r * 0.04f),
+                            topLeft = holeFrameTopLeft,
+                            size = holeFrameSize,
+                            cornerRadius = holeFrameCorner,
+                            style = holeStroke,
                         )
                         if (showingTails) {
                             // Yin side: four crescent marks instead of characters.

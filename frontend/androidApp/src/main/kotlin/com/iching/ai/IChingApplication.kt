@@ -25,6 +25,7 @@ import com.iching.ai.ui.strings.stringsFor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import org.koin.android.ext.koin.androidContext
 import org.koin.mp.KoinPlatform
@@ -70,8 +71,8 @@ class IChingApplication : Application() {
         }
         // The channel name follows the language in force; the launcher name stays as it is.
         val holder = KoinPlatform.getKoin().get<AppLanguageHolder>()
-        CoroutineScope(SupervisorJob() + Dispatchers.Main).launch {
-            holder.language.collect {
+        CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
+            holder.language.drop(1).collect {
                 notifications.createChannel(stringsFor(it).daily.title)
                 // The widget reads the language itself; this only asks it to redraw.
                 runCatchingCancellable { DailyHexagramWidget().updateAll(this@IChingApplication) }

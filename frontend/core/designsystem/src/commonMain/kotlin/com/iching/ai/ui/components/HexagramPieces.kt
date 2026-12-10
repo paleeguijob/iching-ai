@@ -37,14 +37,20 @@ private val PIECE_PATHS = listOf(ArtPaths.HEX_YANG, ArtPaths.HEX_YIN, ArtPaths.H
 
 private fun piecesOf(bitmaps: List<ImageBitmap?>) = HexPieces(bitmaps[0], bitmaps[1], bitmaps[2], bitmaps[3])
 
+private var cachedPieces: HexPieces? = null
+
 /** The pieces, straight from the cache when Home's preload already read them, so lists never redraw on first show. */
 @Composable
 internal fun rememberHexPieces(): HexPieces? {
+    cachedPieces?.let { return it }
     val cached = PIECE_PATHS.takeIf { paths -> paths.all { isIllustrationCached(it) } }?.let { paths ->
-        piecesOf(paths.map { cachedIllustration(it) })
+        piecesOf(paths.map { cachedIllustration(it) }).also { cachedPieces = it }
     }
-    val pieces by produceState(cached) {
-        if (value == null) value = piecesOf(PIECE_PATHS.map { loadIllustration(it) })
+    if (cached != null) return cached
+    val pieces by produceState<HexPieces?>(null) {
+        val loaded = piecesOf(PIECE_PATHS.map { loadIllustration(it) })
+        cachedPieces = loaded
+        value = loaded
     }
     return pieces
 }

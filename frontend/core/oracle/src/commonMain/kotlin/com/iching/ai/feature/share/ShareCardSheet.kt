@@ -92,10 +92,12 @@ internal fun cardArt(content: ShareCardContent, background: ShareBackground): Li
 
 /** The Siam Si card in the same preview; counted as `siamsi_share`. */
 @Composable
-fun SiamSiShareSheet(content: SiamSiShareContent, log: (String, Map<String, String>) -> Unit, onDismiss: () -> Unit) =
+fun SiamSiShareSheet(content: SiamSiShareContent, log: (String, Map<String, String>) -> Unit, onDismiss: () -> Unit) {
+    DisposableEffect(Unit) { onDispose { forgetIllustration(ShareBackground.SIAMSI) } }
     ShareImageSheet(art = listOf(ShareBackground.SIAMSI), onShared = { log("siamsi_share", mapOf("set" to content.setId)) }, onDismiss = onDismiss) {
         SiamSiShareCard(content)
     }
+}
 
 /** Previews a card with Close and Share; [onShared] runs once the system share sheet took the pixels. */
 @Composable

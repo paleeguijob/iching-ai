@@ -6,7 +6,6 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -160,7 +160,7 @@ private fun PrayerWords(prayer: PrayerText) {
 /** A stick of incense seen from above the dialog: a thin rising line over a slowly breathing ember. */
 @Composable
 private fun Incense() {
-    val glow by rememberInfiniteTransition(label = "ember").animateFloat(
+    val glow = rememberInfiniteTransition(label = "ember").animateFloat(
         initialValue = 0.55f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(2_400, easing = LinearEasing), RepeatMode.Reverse),
@@ -168,16 +168,29 @@ private fun Incense() {
     )
     val smoke = ZenColors.InkFaint
     val ember = ZenColors.CinnabarSoft
-    Canvas(Modifier.size(width = 16.dp, height = 34.dp)) {
-        val x = size.width / 2
-        drawLine(
-            Brush.verticalGradient(listOf(Color.Transparent, smoke.copy(alpha = 0.7f)), endY = size.height - 6.dp.toPx()),
-            start = Offset(x, 0f),
-            end = Offset(x, size.height - 6.dp.toPx()),
-            strokeWidth = 2.dp.toPx(),
-            cap = StrokeCap.Round,
-        )
-        drawCircle(ember.copy(alpha = 0.25f * glow), radius = 7.dp.toPx(), center = Offset(x, size.height - 4.dp.toPx()))
-        drawCircle(ember.copy(alpha = glow), radius = 3.dp.toPx(), center = Offset(x, size.height - 4.dp.toPx()))
-    }
+    Spacer(
+        Modifier
+            .size(width = 16.dp, height = 34.dp)
+            .drawWithCache {
+                val x = size.width / 2
+                val stickEndY = size.height - 6.dp.toPx()
+                val emberCenter = Offset(x, size.height - 4.dp.toPx())
+                val smokeBrush = Brush.verticalGradient(listOf(Color.Transparent, smoke.copy(alpha = 0.7f)), endY = stickEndY)
+                val strokeWidth = 2.dp.toPx()
+                val haloRadius = 7.dp.toPx()
+                val coreRadius = 3.dp.toPx()
+                onDrawBehind {
+                    val g = glow.value
+                    drawLine(
+                        smokeBrush,
+                        start = Offset(x, 0f),
+                        end = Offset(x, stickEndY),
+                        strokeWidth = strokeWidth,
+                        cap = StrokeCap.Round,
+                    )
+                    drawCircle(ember.copy(alpha = 0.25f * g), radius = haloRadius, center = emberCenter)
+                    drawCircle(ember.copy(alpha = g), radius = coreRadius, center = emberCenter)
+                }
+            },
+    )
 }

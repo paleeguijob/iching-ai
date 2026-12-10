@@ -31,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -142,7 +143,7 @@ fun DivinationScreen(
     }
     val haptics = LocalHapticFeedback.current
 
-    LaunchedEffect(state.tossKey) {
+    SideEffect(state.tossKey) {
         if (state.tossKey > 0) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
     }
     LaunchedEffect(state.message) {
@@ -158,7 +159,7 @@ fun DivinationScreen(
             sound.play(ZenSound.COIN_TOSS)
         }
     }
-    LaunchedEffect(state.phase) {
+    SideEffect(state.phase) {
         if (state.phase == DivinationPhase.REVEAL && state.soundEnabled) sound.play(ZenSound.WIND_CHIME)
     }
     val newYear = state.status.campaign?.active == true

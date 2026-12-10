@@ -2,24 +2,22 @@ package com.iching.ai.navigation
 
 import androidx.compose.animation.AnimatedContentScope
 import androidx.compose.animation.AnimatedContentTransitionScope
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.navigation.NavBackStackEntry
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.scene.Scene
+import androidx.navigationevent.NavigationEvent
 
-typealias NavScope = AnimatedContentTransitionScope<NavBackStackEntry>
+typealias NavScope = AnimatedContentTransitionScope<Scene<NavKey>>
 
-/** Screen transitions for the NavHost, which differ per platform. */
+/** Screen transitions for [androidx.navigation3.ui.NavDisplay], which differ per platform. */
 class NavTransitions(
-    val enter: NavScope.() -> EnterTransition,
-    val exit: NavScope.() -> ExitTransition,
-    val popEnter: NavScope.() -> EnterTransition,
-    val popExit: NavScope.() -> ExitTransition,
-    val predictivePopEnter: NavScope.(swipeEdge: Int) -> EnterTransition,
-    val predictivePopExit: NavScope.(swipeEdge: Int) -> ExitTransition,
+    val transitionSpec: NavScope.() -> ContentTransform,
+    val popTransitionSpec: NavScope.() -> ContentTransform,
+    val predictivePopTransitionSpec: NavScope.(@NavigationEvent.SwipeEdge Int) -> ContentTransform,
 )
 
 expect val platformNavTransitions: NavTransitions
