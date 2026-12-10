@@ -4,6 +4,7 @@ import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteStatement
 import com.iching.ai.data.journal.MIGRATION_4_5
 import com.iching.ai.data.journal.MIGRATION_5_6
+import com.iching.ai.data.journal.MIGRATION_6_7
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -62,6 +63,21 @@ class JournalMigrationTest {
         assertEquals(6, MIGRATION_5_6.endVersion)
         assertEquals(
             listOf("ALTER TABLE readings ADD COLUMN siamsiSet TEXT", "ALTER TABLE readings ADD COLUMN siamsiStick INTEGER"),
+            connection.executed,
+        )
+    }
+
+    @Test
+    fun migration6To7AddsIndices() {
+        val connection = RecordingConnection()
+        MIGRATION_6_7.migrate(connection)
+        assertEquals(6, MIGRATION_6_7.startVersion)
+        assertEquals(7, MIGRATION_6_7.endVersion)
+        assertEquals(
+            listOf(
+                "CREATE INDEX IF NOT EXISTS `index_readings_createdAtMillis` ON `readings` (`createdAtMillis`)",
+                "CREATE INDEX IF NOT EXISTS `index_readings_serverId` ON `readings` (`serverId`)",
+            ),
             connection.executed,
         )
     }

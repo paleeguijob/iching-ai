@@ -1,19 +1,14 @@
 plugins {
-    alias(libs.plugins.kotlinMultiplatform)
+    id("iching.kmp.library")
 }
 
 kotlin {
+    // JVM target so the pure rules can be unit-tested on the JVM without a simulator.
     jvm()
-    iosArm64()
-    iosSimulatorArm64()
 
     sourceSets {
         commonMain.dependencies {
             api(libs.kotlinx.coroutines.core)
-        }
-        commonTest.dependencies {
-            implementation(libs.kotlin.test)
-            implementation(libs.kotlinx.coroutines.test)
         }
     }
 }

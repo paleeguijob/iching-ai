@@ -11,7 +11,7 @@ shows exactly which sentences changed in both languages:
 
 ```bash
 cd frontend
-RECORD_L10N=1 ./gradlew :composeApp:testAndroidHostTest --tests '*LocalizationBaselineTest*'
+RECORD_L10N=1 ./gradlew :core:strings:testAndroidHostTest --tests '*LocalizationBaselineTest*'
 ```
 
 The file opens directly in Google Sheets or Excel (tab-separated) for a translator to review.

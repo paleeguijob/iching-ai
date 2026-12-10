@@ -1,0 +1,314 @@
+package com.iching.ai.feature.journal
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.iching.ai.domain.model.Hexagram
+import com.iching.ai.domain.model.InterpretationSource
+import com.iching.ai.domain.model.Outcome
+import com.iching.ai.domain.model.QuestionCategory
+import com.iching.ai.domain.model.Reading
+import com.iching.ai.domain.repository.SiamSiRepository
+import com.iching.ai.domain.siamsi.SiamSiLevel
+import com.iching.ai.domain.siamsi.SiamSiPick
+import com.iching.ai.domain.siamsi.SiamSiSet
+import com.iching.ai.domain.siamsi.SiamSiStick
+import com.iching.ai.domain.usecase.DeleteReadingUseCase
+import com.iching.ai.domain.usecase.FilterJournalUseCase
+import com.iching.ai.domain.usecase.GetHexagramsUseCase
+import com.iching.ai.domain.usecase.GetReadingUseCase
+import com.iching.ai.domain.usecase.ObserveJournalUseCase
+import com.iching.ai.domain.usecase.SaveOutcomeUseCase
+import com.iching.ai.navigation.DivinationRoute
+import com.iching.ai.navigation.IChingRoute
+import com.iching.ai.navigation.SiamSiPickRoute
+import com.iching.ai.navigation.SiamSiRoute
+import com.iching.ai.domain.model.AppLanguage
+import com.iching.ai.ui.strings.displayName
+import com.iching.ai.ui.strings.formatNumber
+import com.iching.ai.session.AppSession
+import com.iching.ai.ui.strings.AppLanguageHolder
+import com.iching.ai.ui.strings.CommonStrings
+import com.iching.ai.ui.strings.JournalStrings
+import com.iching.ai.ui.strings.formatMonth
+import com.iching.ai.ui.strings.stringsFor
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlin.time.Clock
+
+/** A journal row: an I Ching cast has its [primary] hexagram; a Siam Si draw has [siamsi] instead. */
+data class JournalEntry(val reading: Reading, val primary: Hexagram?, val relating: Hexagram?, val siamsi: SiamSiJournal? = null)
+
+/** A Siam Si reading in the journal. [set] and [stick] are null when that set is no longer on the device. */
+data class SiamSiJournal(val pick: SiamSiPick, val set: SiamSiSet?, val stick: SiamSiStick?, val label: String)
+
+enum class JournalFilter { ALL, ICHING, SIAMSI }
+
+fun filterJournal(readings: List<Reading>, filter: JournalFilter): List<Reading> = when (filter) {
+    JournalFilter.ALL -> readings
+    JournalFilter.ICHING -> readings.filter { it.siamsi == null }
+    JournalFilter.SIAMSI -> readings.filter { it.siamsi != null }
+}
+
+/** "Guanyin slip 17 · Good · Interpreted" in the language of [strings]; [level] is null when the slip itself is no longer on the device. */
+fun siamsiRowLabel(
+    strings: JournalStrings,
+    common: CommonStrings,
+    setName: String,
+    number: Int,
+    level: SiamSiLevel?,
+    labelOrig: String?,
+    hasInterpretation: Boolean,
+): String = strings.siamsiRow(setName, number, labelOrig, level?.let(common::level), hasInterpretation)
+
+/** The row for [reading], or null for a cast whose hexagram cannot be found. */
+fun journalEntry(reading: Reading, hexagrams: Map<Int, Hexagram>, sets: Map<String, SiamSiSet>, strings: JournalStrings, common: CommonStrings): JournalEntry? {
+    val pick = reading.siamsi
+    if (pick != null) {
+        val set = sets[pick.setId]
+        val stick = set?.sticks?.firstOrNull { it.number == pick.number }
+        val label = siamsiRowLabel(strings, common, set?.name ?: pick.setId, pick.number, stick?.level, stick?.labelOrig, reading.interpretation.isNotBlank())
+        return JournalEntry(reading, primary = null, relating = null, siamsi = SiamSiJournal(pick, set, stick, label))
+    }
+    val primary = hexagrams[reading.primaryId] ?: return null
+    return JournalEntry(reading, primary, reading.relatingId?.let(hexagrams::get))
+}
+
+/**
+ * Where the "Interpret" action in the journal leads for a slip not interpreted yet: back to the slip, on its saved row
+ * (and server reading, so a stream cut off by leaving the screen resumes without paying again).
+ */
+fun siamsiInterpretRoute(reading: Reading): SiamSiRoute? {
+    val pick = reading.siamsi ?: return null
+    if (reading.interpretation.isNotBlank()) return null
+    return SiamSiRoute(pick.setId, reading.question, reading.category?.wire, journalId = reading.id)
+}
+
+/** The sets the journal's Siam Si readings come from, loaded once each; missing ones are left out. */
+private suspend fun setsFor(readings: List<Reading>, repository: SiamSiRepository): Map<String, SiamSiSet> =
+    readings.mapNotNull { it.siamsi?.setId }.distinct().mapNotNull { repository.set(it) }.associateBy { it.id }
+
+/** One month of the timeline, newest first, with its heading. */
+data class JournalMonth(val label: String, val entries: List<JournalEntry>)
+
+/** The months of [entries] that [filter] keeps, newest first, each under its heading. */
+fun journalMonths(entries: List<JournalEntry>, filter: JournalFilter, lang: AppLanguage): List<JournalMonth> =
+    entries
+        .filter {
+            when (filter) {
+                JournalFilter.ALL -> true
+                JournalFilter.ICHING -> it.siamsi == null
+                JournalFilter.SIAMSI -> it.siamsi != null
+            }
+        }
+        .groupBy { formatMonth(it.reading.createdAtMillis, lang) }
+        .map { (label, list) -> JournalMonth(label, list) }
+
+/** How far a reading has come, shown as the coloured line of its row. */
+enum class JournalStatus { GUIDED, HERMIT_WAITING, SCRIPTURE, SLIP_INTERPRETED, SLIP_WAITING }
+
+/** What the pill at the end of a row does. */
+sealed interface JournalAction {
+    /** Cast again on the same question, through the I Ching page so the prayer and the day's quota still apply. */
+    data class AskAgain(val route: IChingRoute) : JournalAction
+
+    /** The hermit has not spoken on this cast yet: pick it up without paying again. */
+    data class HearHermit(val route: DivinationRoute) : JournalAction
+
+    /** Draw again from the same Siam Si set. */
+    data class DrawAgain(val route: SiamSiPickRoute) : JournalAction
+
+    /** The slip has no interpretation yet. */
+    data class Interpret(val route: SiamSiRoute) : JournalAction
+}
+
+fun journalStatus(entry: JournalEntry): JournalStatus {
+    val reading = entry.reading
+    if (entry.siamsi != null) return if (reading.interpretation.isNotBlank()) JournalStatus.SLIP_INTERPRETED else JournalStatus.SLIP_WAITING
+    return when {
+        reading.source != InterpretationSource.SCRIPTURE -> JournalStatus.GUIDED
+        reading.serverId != null -> JournalStatus.HERMIT_WAITING
+        else -> JournalStatus.SCRIPTURE
+    }
+}
+
+/** The row's pill, or null where there is nothing to carry on: a year reading, or a slip whose set is gone. */
+fun journalAction(entry: JournalEntry): JournalAction? {
+    val reading = entry.reading
+    val slip = entry.siamsi
+    if (slip != null) {
+        siamsiInterpretRoute(reading)?.takeIf { slip.set != null }?.let { return JournalAction.Interpret(it) }
+        return slip.set?.let { JournalAction.DrawAgain(SiamSiPickRoute(it.id)) }
+    }
+    if (reading.yearOf != null) return null
+    if (journalStatus(entry) == JournalStatus.HERMIT_WAITING) {
+        return JournalAction.HearHermit(DivinationRoute(reading.question, reading.category?.wire, resumeId = reading.id))
+    }
+    return JournalAction.AskAgain(IChingRoute(reading.question, reading.category?.takeIf { it.pickable }?.wire))
+}
+
+private val THAI_DIGITS = "๐๑๒๓๔๕๖๗๘๙"
+
+/** Lower case, with Thai digits read as Arabic ones, so "๔๓" and "43" find the same slip. */
+private fun searchable(text: String): String =
+    text.lowercase().map { c -> THAI_DIGITS.indexOf(c).takeIf { it >= 0 }?.let { '0' + it } ?: c }.joinToString("")
+
+private fun journalHaystack(entry: JournalEntry, lang: AppLanguage, common: CommonStrings): String = searchable(
+    buildList {
+        add(entry.reading.question)
+        listOfNotNull(entry.primary, entry.relating).forEach { h ->
+            add(h.displayName(lang)); add(h.nameCn); add(h.pinyin); add(h.shortNameTh); add(h.nameEn); add(h.id.toString())
+        }
+        entry.siamsi?.let { s ->
+            add(s.label); add(s.set?.name ?: s.pick.setId); add(s.pick.number.toString())
+        }
+        entry.reading.category?.let { add(common.category(it)); add(it.labelTh) }
+    }.joinToString(" "),
+)
+
+/**
+ * Whether [entry] answers the search [query]: its question, either hexagram (number, Chinese, Thai or English name),
+ * the slip's set and number, or its topic. Every word of the query must appear somewhere.
+ */
+fun journalMatches(entry: JournalEntry, query: String, lang: AppLanguage, common: CommonStrings): Boolean {
+    val words = searchable(query).split(' ').filter { it.isNotBlank() }
+    if (words.isEmpty()) return true
+    val haystack = journalHaystack(entry, lang, common)
+    return words.all { it in haystack }
+}
+
+sealed interface JournalUiState {
+    data object Loading : JournalUiState
+
+    /**
+     * [entries] are the readings the plan shows, after the search and the topic chip; [shownCount] counts them
+     * before either. [hiddenCount] older readings are kept on the device but shown only to Premium members.
+     * [categories] are the topics the shown readings have, for the chips.
+     */
+    data class Loaded(
+        val entries: List<JournalEntry>,
+        val shownCount: Int,
+        val hiddenCount: Int,
+        val journalDays: Int?,
+        val categories: List<QuestionCategory> = emptyList(),
+    ) : JournalUiState {
+        val isEmpty: Boolean get() = shownCount == 0 && hiddenCount == 0
+    }
+}
+
+class JournalViewModel(
+    observeJournal: ObserveJournalUseCase,
+    private val getHexagrams: GetHexagramsUseCase,
+    private val deleteReading: DeleteReadingUseCase,
+    private val filterJournal: FilterJournalUseCase,
+    session: AppSession,
+    private val siamsiSets: SiamSiRepository,
+    private val languageHolder: AppLanguageHolder,
+) : ViewModel() {
+
+    private val _query = MutableStateFlow("")
+    val query: StateFlow<String> = _query.asStateFlow()
+
+    private val _category = MutableStateFlow<QuestionCategory?>(null)
+    val category: StateFlow<QuestionCategory?> = _category.asStateFlow()
+
+    private data class IndexedEntry(val entry: JournalEntry, val haystack: String)
+    private data class JournalBase(
+        val items: List<IndexedEntry>,
+        val hiddenCount: Int,
+        val journalDays: Int?,
+        val categories: List<QuestionCategory>,
+    )
+
+    private val base = combine(observeJournal(), session.status, languageHolder.language) { readings, status, lang ->
+        val strings = stringsFor(lang)
+        val byId = getHexagrams().associateBy { it.id }
+        val sets = setsFor(readings, siamsiSets)
+        val (visible, hidden) = filterJournal(readings, status.journalDays, Clock.System.now().toEpochMilliseconds())
+        val shown = visible.mapNotNull { journalEntry(it, byId, sets, strings.journal, strings.common) }
+        JournalBase(
+            items = shown.map { IndexedEntry(it, journalHaystack(it, lang, strings.common)) },
+            hiddenCount = hidden,
+            journalDays = status.journalDays,
+            categories = shown.mapNotNull { it.reading.category }.distinct().sortedBy { it.ordinal },
+        )
+    }
+
+    val state: StateFlow<JournalUiState> = combine(base, _query, _category) { current, query, category ->
+        val words = searchable(query).split(' ').filter { it.isNotBlank() }
+        val filtered = current.items.asSequence()
+            .filter { category == null || it.entry.reading.category == category }
+            .filter { item -> words.isEmpty() || words.all { it in item.haystack } }
+            .map { it.entry }
+            .toList()
+        JournalUiState.Loaded(
+            entries = filtered,
+            shownCount = current.items.size,
+            hiddenCount = current.hiddenCount,
+            journalDays = current.journalDays,
+            categories = current.categories,
+        )
+    }
+        // Decoding and grouping every reading must not hold up the frame that opens this tab.
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), JournalUiState.Loading)
+
+    fun onQueryChange(query: String) {
+        _query.value = query
+    }
+
+    /** Picking the chip that is already on turns it off. */
+    fun onCategorySelected(category: QuestionCategory?) {
+        _category.value = if (_category.value == category) null else category
+    }
+
+    fun delete(id: Long) {
+        viewModelScope.launch { deleteReading(id) }
+    }
+}
+
+class JournalEntryViewModel(
+    id: Long,
+    getReading: GetReadingUseCase,
+    getHexagrams: GetHexagramsUseCase,
+    private val deleteReading: DeleteReadingUseCase,
+    private val saveOutcome: SaveOutcomeUseCase,
+    private val siamsiSets: SiamSiRepository,
+    private val languageHolder: AppLanguageHolder,
+    private val log: (String, Map<String, String>) -> Unit = { _, _ -> },
+) : ViewModel() {
+    private val _entry = MutableStateFlow<JournalEntry?>(null)
+    val entry: StateFlow<JournalEntry?> = _entry.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            val reading = getReading(id, languageHolder.language.value) ?: return@launch
+            val byId = getHexagrams().associateBy { it.id }
+            _entry.value = journalEntry(reading, byId, setsFor(listOf(reading), siamsiSets), languageHolder.strings.journal, languageHolder.strings.common)
+        }
+    }
+
+    /** "Did it come true?" — saved on the device and, when the reading came from the server, there too. */
+    fun setOutcome(outcome: Outcome?, note: String?) {
+        val current = _entry.value ?: return
+        val updated = current.reading.copy(outcome = outcome, outcomeNote = note?.trim()?.ifEmpty { null })
+        _entry.value = current.copy(reading = updated)
+        viewModelScope.launch { saveOutcome(updated) }
+    }
+
+    fun logEvent(name: String, params: Map<String, String>) = log(name, params)
+
+    fun delete(onDone: () -> Unit) {
+        val id = _entry.value?.reading?.id ?: return
+        viewModelScope.launch {
+            deleteReading(id)
+            onDone()
+        }
+    }
+}

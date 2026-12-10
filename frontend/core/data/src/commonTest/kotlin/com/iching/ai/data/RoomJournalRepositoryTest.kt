@@ -29,6 +29,9 @@ private class FakeDao : ReadingDao {
         rows += entity
         return rows.size.toLong()
     }
+    override suspend fun upsertAll(entities: List<ReadingEntity>) {
+        rows += entities
+    }
     override suspend fun delete(id: Long) {
         rows.removeAll { it.id == id }
     }

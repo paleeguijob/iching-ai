@@ -1,28 +1,20 @@
 package com.iching.ai.data.api
 
 import com.iching.ai.domain.model.AccountStatus
-import com.iching.ai.domain.model.CampaignStatus
-import com.iching.ai.domain.model.PosterCardText
-import com.iching.ai.domain.model.PosterLink
-import com.iching.ai.domain.model.PosterStatus
-import com.iching.ai.domain.model.SiamSiStatus
-import com.iching.ai.domain.siamsi.SiamSiPick
-import com.iching.ai.domain.siamsi.SiamSiSetRef
-import com.iching.ai.domain.model.YearHexagram
-import com.iching.ai.domain.model.CoinFace
+import com.iching.ai.domain.model.AppTheme
 import com.iching.ai.domain.model.FollowUpTurn
 import com.iching.ai.domain.model.InterpretationSource
 import com.iching.ai.domain.model.LineType
 import com.iching.ai.domain.model.Outcome
 import com.iching.ai.domain.model.QuestionCategory
-import com.iching.ai.domain.model.AppTheme
 import com.iching.ai.domain.model.Reading
 import com.iching.ai.domain.model.StreakState
+import com.iching.ai.domain.model.YearHexagram
 import com.iching.ai.domain.repository.ApiException
 import com.iching.ai.domain.repository.DivinationEvent
 import com.iching.ai.domain.repository.FailureReason
-import com.iching.ai.domain.repository.LimitReason
 import com.iching.ai.domain.repository.OracleApi
+import com.iching.ai.domain.siamsi.SiamSiPick
 import io.ktor.client.HttpClient
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.header
@@ -35,26 +27,25 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpMethod
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
-import io.ktor.utils.io.readUTF8Line
+import io.ktor.utils.io.readLine
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.ProducerScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.io.IOException
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
-import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 
 /**
  * Credentials for each request. Implemented by the app on top of the native Firebase SDKs
- * (see composeApp/.../platform/NativeBridges.kt).
+ * (see core/platform/.../platform/NativeBridges.kt).
  */
 interface ApiSession {
     /** Firebase ID token; [forceRefresh] after a 401. */
@@ -71,159 +62,8 @@ interface ApiSession {
     val language: String
 }
 
-// ---------- wire format (see functions/src/core/api.ts) ----------
-
-@Serializable
-internal data class StatusDto(
-    val premium: Boolean = false,
-    val premiumUntil: Long? = null,
-    val coins: Int = 0,
-    val includedLeft: Int = 0,
-    val adCreditsLeft: Int = 0,
-    val adsWatchableLeft: Int = 0,
-    val readingsLeft: Int = 0,
-    val followUpsPerReading: Int = 0,
-    val journalDays: Int? = null,
-    val aiEnabled: Boolean = true,
-    val campaign: CampaignDto? = null,
-    val siamsi: SiamSiStatusDto? = null,
-    val poster: PosterDto? = null,
-    val englishEnabled: Boolean = true,
-    val hexagramsEnVersion: Int = 1,
-) {
-    fun toDomain(webBaseUrl: String) = AccountStatus(
-        premium = premium, premiumUntilMillis = premiumUntil, coins = coins, includedLeft = includedLeft,
-        adCreditsLeft = adCreditsLeft, adsWatchableLeft = adsWatchableLeft, readingsLeft = readingsLeft,
-        followUpsPerReading = followUpsPerReading, journalDays = journalDays, aiEnabled = aiEnabled,
-        campaign = campaign?.let { CampaignStatus(it.id, it.year, it.active, it.endsAt) },
-        siamsi = siamsi?.let { s -> SiamSiStatus(s.enabled, s.sets.map { SiamSiSetRef(it.id, it.version, it.enVersion) }, s.drawsPerDay) } ?: SiamSiStatus(),
-        poster = poster?.toDomain(webBaseUrl),
-        englishEnabled = englishEnabled, hexagramsEnVersion = hexagramsEnVersion,
-    )
-}
-
-@Serializable internal data class SiamSiSetRefDto(val id: String, val version: Int, val enVersion: Int = 1)
-@Serializable internal data class SiamSiStatusDto(val enabled: Boolean = false, val sets: List<SiamSiSetRefDto> = emptyList(), val drawsPerDay: Int = 1)
-@Serializable internal data class SiamSiPickDto(val set: String, val stick: Int)
 /** Tells the server this app splits I Ching readings into cards; older apps send nothing and get paragraphs. */
 private const val READING_FORMAT = "cards"
-
-@Serializable internal data class CreatedDto(val readingId: String)
-
-// Every field is optional, so a poster shape from a newer server drops just the poster, not the whole status.
-@Serializable
-internal data class PosterDto(
-    val id: String? = null,
-    val image: String? = null,
-    val alt: String? = null,
-    val audience: String? = null,
-    val link: String? = null,
-    val card: PosterCardDto? = null,
-    val endsAt: Long? = null,
-) {
-    /** Null when anything is missing or unknown; the server checks the same, this guards an older or newer one. */
-    fun toDomain(webBaseUrl: String): PosterStatus? {
-        if (id.isNullOrEmpty() || alt.isNullOrEmpty() || endsAt == null) return null
-        if (image == null || !POSTER_IMAGE.matches(image)) return null
-        val freeOnly = when (audience) {
-            "free" -> true
-            "all" -> false
-            else -> return null
-        }
-        val target = link?.let { PosterLink.fromWire(it) ?: return null }
-        val words = card?.let { c ->
-            if (c.label.isNullOrEmpty() || c.title.isNullOrEmpty() || c.cta.isNullOrEmpty() || target == null) return null
-            PosterCardText(c.label, c.title, c.cta, c.showEndDate)
-        }
-        return PosterStatus(id, "${webBaseUrl.trimEnd('/')}/content/posters/$image", alt, freeOnly, target, words, endsAt)
-    }
-}
-
-@Serializable
-internal data class PosterCardDto(val label: String? = null, val title: String? = null, val cta: String? = null, val showEndDate: Boolean = false)
-
-/** A bare file name, as the server enforces: nothing that could point outside content/posters/. */
-private val POSTER_IMAGE = Regex("^[A-Za-z0-9][A-Za-z0-9._-]*\\.(webp|png|jpg|jpeg)$")
-
-@Serializable internal data class CampaignDto(val id: String, val year: Int, val active: Boolean, val endsAt: Long)
-
-@Serializable
-internal data class YearHexagramDto(val year: Int, val primaryId: Int, val lines: List<Int>, val coins: List<List<Int>> = emptyList()) {
-    fun toDomain() = YearHexagram(year, primaryId, lines, coins)
-}
-
-@Serializable internal data class CastDto(val readingId: String, val lines: List<Int>, val coins: List<List<Int>> = emptyList())
-@Serializable internal data class DeltaDto(val text: String)
-@Serializable internal data class DoneDto(val status: StatusDto? = null, val shareSummary: String? = null)
-@Serializable internal data class LimitedDto(val reason: String, val retryAfterSeconds: Int? = null, val status: StatusDto? = null)
-@Serializable internal data class SafetyDto(val message: String)
-@Serializable internal data class ErrorDto(val code: String = "internal", val error: String? = null)
-@Serializable internal data class AdRewardDto(val granted: Boolean, val status: StatusDto)
-@Serializable internal data class StreakDto(val current: Int, val best: Int, val lastEpochDay: Long? = null, val unlocked: List<String> = emptyList())
-@Serializable internal data class StreakResponseDto(val streak: StreakDto)
-@Serializable internal data class TurnDto(val q: String, val a: String)
-
-@Serializable
-internal data class ReadingDto(
-    val id: String,
-    val question: String = "",
-    val category: String? = null,
-    val lines: List<Int>,
-    val primaryId: Int,
-    val relatingId: Int? = null,
-    val aiText: String? = null,
-    val followUps: List<TurnDto> = emptyList(),
-    val outcome: String? = null,
-    val outcomeNote: String? = null,
-    val createdAt: Long,
-    val yearOf: Int? = null,
-    val siamsi: SiamSiPickDto? = null,
-)
-
-@Serializable internal data class ReadingsDto(val readings: List<ReadingDto>)
-
-internal fun coinFace(value: Int) = if (value == 3) CoinFace.HEADS else CoinFace.TAILS
-
-internal fun limitReason(code: String) = when (code) {
-    "rate_limited" -> LimitReason.RATE_LIMITED
-    "ai_disabled" -> LimitReason.AI_DISABLED
-    "follow_up_limit" -> LimitReason.FOLLOW_UP_LIMIT
-    else -> LimitReason.QUOTA
-}
-
-internal fun failureReason(code: String) = when (code) {
-    "rate_limited" -> FailureReason.RATE_LIMITED
-    "bad_response", "empty", "auth" -> FailureReason.MODEL_BUSY
-    "blocked" -> FailureReason.BLOCKED
-    "network" -> FailureReason.NETWORK
-    "unauthenticated", "app_check_missing", "app_check_invalid" -> FailureReason.UNAUTHENTICATED
-    "premium_required" -> FailureReason.PREMIUM_REQUIRED
-    "reading_not_found", "year_hexagram_not_found" -> FailureReason.NOT_FOUND
-    "campaign_inactive" -> FailureReason.CAMPAIGN_INACTIVE
-    "no_year_hexagram" -> FailureReason.NO_YEAR_HEXAGRAM
-    "feedback_limit" -> FailureReason.FEEDBACK_LIMIT
-    else -> FailureReason.UNKNOWN
-}
-
-/** Parses one server-sent event into a domain event; unknown events are ignored. */
-internal fun parseEvent(json: Json, event: String, data: String, webBaseUrl: String): DivinationEvent? = when (event) {
-    "cast" -> json.decodeFromString(CastDto.serializer(), data).let { dto ->
-        DivinationEvent.Cast(
-            readingId = dto.readingId,
-            lines = dto.lines.map(LineType::fromValue),
-            coins = dto.coins.map { toss -> toss.map(::coinFace) },
-        )
-    }
-    "reading" -> DivinationEvent.Created(json.decodeFromString(CreatedDto.serializer(), data).readingId)
-    "delta" -> DivinationEvent.Delta(json.decodeFromString(DeltaDto.serializer(), data).text)
-    "done" -> json.decodeFromString(DoneDto.serializer(), data).let { DivinationEvent.Done(it.status?.toDomain(webBaseUrl), it.shareSummary) }
-    "limited" -> json.decodeFromString(LimitedDto.serializer(), data).let {
-        DivinationEvent.Limited(limitReason(it.reason), it.retryAfterSeconds, it.status?.toDomain(webBaseUrl))
-    }
-    "safety" -> DivinationEvent.Safety(json.decodeFromString(SafetyDto.serializer(), data).message)
-    "error" -> DivinationEvent.Failed(failureReason(json.decodeFromString(ErrorDto.serializer(), data).code))
-    else -> null
-}
 
 class HttpOracleApi(
     private val client: HttpClient,
@@ -463,7 +303,7 @@ class HttpOracleApi(
         val channel = response.bodyAsChannel()
         var event = "message"
         while (true) {
-            val line = channel.readUTF8Line() ?: break
+            val line = channel.readLine() ?: break
             when {
                 line.startsWith("event:") -> event = line.removePrefix("event:").trim()
                 line.startsWith("data:") -> parseEvent(json, event, line.removePrefix("data:").trim(), webBaseUrl)?.let { send(it) }

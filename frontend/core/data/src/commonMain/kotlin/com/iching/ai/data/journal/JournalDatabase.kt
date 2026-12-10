@@ -4,6 +4,7 @@ import androidx.room.ConstructedBy
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
@@ -27,7 +28,10 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 
-@Entity(tableName = "readings")
+@Entity(
+    tableName = "readings",
+    indices = [Index("createdAtMillis"), Index("serverId")],
+)
 data class ReadingEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val question: String,
@@ -75,6 +79,9 @@ interface ReadingDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(entity: ReadingEntity): Long
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAll(entities: List<ReadingEntity>)
+
     @Query("DELETE FROM readings WHERE id = :id")
     suspend fun delete(id: Long)
 
@@ -106,7 +113,7 @@ interface ReadingDao {
     suspend fun clearUnsyncedOutcomes()
 }
 
-@Database(entities = [ReadingEntity::class, DeletedReadingEntity::class, UnsyncedOutcomeEntity::class], version = 6)
+@Database(entities = [ReadingEntity::class, DeletedReadingEntity::class, UnsyncedOutcomeEntity::class], version = 7)
 @ConstructedBy(JournalDatabaseConstructor::class)
 abstract class JournalDatabase : RoomDatabase() {
     abstract fun readingDao(): ReadingDao
@@ -149,6 +156,14 @@ val MIGRATION_5_6 = object : Migration(5, 6) {
     override fun migrate(connection: SQLiteConnection) {
         connection.execSQL("ALTER TABLE readings ADD COLUMN siamsiSet TEXT")
         connection.execSQL("ALTER TABLE readings ADD COLUMN siamsiStick INTEGER")
+    }
+}
+
+/** v6 → v7: indexes on createdAtMillis (journal ordering) and serverId (sync and outcome lookups). */
+val MIGRATION_6_7 = object : Migration(6, 7) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("CREATE INDEX IF NOT EXISTS `index_readings_createdAtMillis` ON `readings` (`createdAtMillis`)")
+        connection.execSQL("CREATE INDEX IF NOT EXISTS `index_readings_serverId` ON `readings` (`serverId`)")
     }
 }
 
@@ -229,7 +244,7 @@ class RoomJournalRepository(private val dao: ReadingDao) : JournalRepository {
     override suspend fun mergeFromServer(readings: List<Reading>): Int {
         val known = dao.serverIds().toSet() + dao.deletedServerIds()
         val fresh = readings.filter { it.serverId != null && it.serverId !in known }
-        fresh.forEach { dao.upsert(it.copy(id = 0).toEntity()) }
+        if (fresh.isNotEmpty()) dao.upsertAll(fresh.map { it.copy(id = 0).toEntity() })
         return fresh.size
     }
 }

@@ -5,9 +5,9 @@
 
 | ช่อง | ไฟล์ | ขนาดบนจอ |
 |---|---|---|
-| ภาพหลักบนแถบสีอุ่น | `frontend/composeApp/src/commonMain/composeResources/files/art/home_hero.png` | 150×150 dp |
-| การ์ดอี้จิง + กลางหน้าอี้จิง (แตะเพื่อเริ่มโยน) | `frontend/composeApp/src/commonMain/composeResources/files/art/home_iching.png` | 160×156 dp บนการ์ด, สูงถึง 176 dp บนหน้าอี้จิง |
-| การ์ดเซียมซี + หัวหน้าเลือกตำรา | `frontend/composeApp/src/commonMain/composeResources/files/art/home_siamsi.png` | 160×156 dp บนการ์ด, 96×120 dp บนหน้าเลือกตำรา |
+| ภาพหลักบนแถบสีอุ่น | `frontend/core/resources/src/commonMain/composeResources/files/art/home_hero.png` | 150×150 dp |
+| การ์ดอี้จิง + กลางหน้าอี้จิง (แตะเพื่อเริ่มโยน) | `frontend/core/resources/src/commonMain/composeResources/files/art/home_iching.png` | 160×156 dp บนการ์ด, สูงถึง 176 dp บนหน้าอี้จิง |
+| การ์ดเซียมซี + หัวหน้าเลือกตำรา | `frontend/core/resources/src/commonMain/composeResources/files/art/home_siamsi.png` | 160×156 dp บนการ์ด, 96×120 dp บนหน้าเลือกตำรา |
 
 ภาพเหรียญกับกระบอกใช้ซ้ำในหน้าอี้จิงและหน้าเลือกตำราเซียมซี จึงยังต้องการแค่ 3 ไฟล์
 

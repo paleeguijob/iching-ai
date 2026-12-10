@@ -223,7 +223,7 @@ scripts/secrets.sh pull     # เขียนไฟล์ลงตำแหน�
 
 **ต้องแก้โค้ดก่อน**
 - ☑ **ถอนสิทธิ์ Sign in with Apple ตอนลบบัญชี** — ก่อนลบ แอปขอยืนยันกับ Apple อีกครั้งแล้วเรียก `Auth.revokeToken(withAuthorizationCode:)` (`IosAuth.revokeAppleAccess`) ถ้าผู้ใช้ปิดหน้าต่าง Apple บัญชีจะไม่ถูกลบ
-- ☑ **Push กวาประจำวัน** — โค้ดเสร็จแล้ว (2026-12-09): `IosNotifications` + `AppDelegate` ใน `Bridges/IosAdsAndAnalytics.swift` (สมัคร topic เดียวกับ Android, รอ APNs token ก่อน, แตะแจ้งเตือนแล้วเปิดหน้ากวาประจำวัน/กวาประจำปี) · entitlement `aps-environment` + Background Modes → Remote notifications · APNs Auth Key `93L5FD5VZZ` ("IChingAI APNs", Sandbox & Production) อัปโหลดใน Firebase → Cloud Messaging ทั้ง development และ production แล้ว (2026-12-09) · ยังต้องทดสอบบนเครื่องจริง (Simulator ส่ง push จริงไม่ได้)
+- ☑ **Push กวาประจำวัน** — โค้ดเสร็จแล้ว (2026-12-09): `IosNotifications` + `AppDelegate` ใน `Bridges/IosNotifications.swift` และ `Bridges/AppDelegate.swift` (สมัคร topic เดียวกับ Android, รอ APNs token ก่อน, แตะแจ้งเตือนแล้วเปิดหน้ากวาประจำวัน/กวาประจำปี) · entitlement `aps-environment` + Background Modes → Remote notifications · APNs Auth Key `93L5FD5VZZ` ("IChingAI APNs", Sandbox & Production) อัปโหลดใน Firebase → Cloud Messaging ทั้ง development และ production แล้ว (2026-12-09) · ยังต้องทดสอบบนเครื่องจริง (Simulator ส่ง push จริงไม่ได้)
 - ☐ **สี status bar ของธีมมืด (v1.1)** — `SystemBars.ios.kt` ยังไม่ทำงาน ตัวอักษร status bar จะเป็นสีเข้มบนพื้นเข้มในธีมราตรีหมึก
 - ☐ **เขย่าเซียมซีด้วยเซ็นเซอร์ (v1.4)** — `ShakeDetector.ios.kt` ยังไม่ต่อ CoreMotion ตอนนี้บน iOS เขย่าได้ด้วยการกดค้างที่กระบอกเท่านั้น
 - ☑ **ปุ่ม "ให้คะแนนแอป" และ "แชร์แอปให้เพื่อน"** — `APP_STORE_ID=6844557860` ใน `frontend/iosApp/Configuration/Config.xcconfig` (Apple ID ของแอปใน App Store Connect) · ลิงก์ใช้ได้จริงเมื่อแอปขึ้น App Store แล้ว
@@ -252,7 +252,7 @@ scripts/secrets.sh pull     # เขียนไฟล์ลงตำแหน�
 
 **Build**
 1. ☑ เปิด `frontend/iosApp/iosApp.xcodeproj` → Xcode จะดึง Swift packages (Firebase 12, RevenueCat 5, Google Mobile Ads 12, UMP 3) ให้เอง
-   — ถ้าดึงแล้วเป็นเวอร์ชันหลักที่ใหม่กว่า และชื่อ API ใน `frontend/iosApp/iosApp/Bridges/IosAdsAndAnalytics.swift` ไม่ตรง ให้ส่ง error มา
+   — ถ้าดึงแล้วเป็นเวอร์ชันหลักที่ใหม่กว่า และชื่อ API ใน `frontend/iosApp/iosApp/Bridges/IosAds.swift` ไม่ตรง ให้ส่ง error มา
 2. ☑ ใส่ `TEAM_ID` แล้ว (`YK3KGN787C`) และ bundle id เป็น `com.iching.ai` ตรงกับ Firebase
 3. ☐ Signing & Capabilities: ยืนยันว่ามี **Sign in with Apple** และ **App Attest** (มาจาก `iosApp.entitlements`)
 4. ☑ Product → Archive → อัปโหลด TestFlight แล้ว: 2.1.1 (211) เมื่อ 2026-12-08 ด้วย Xcode 27.2 (27B52)
@@ -261,6 +261,7 @@ scripts/secrets.sh pull     # เขียนไฟล์ลงตำแหน�
    — เลข version อยู่ที่ `Configuration/Config.xcconfig` (`APP_VERSION_NAME` / `APP_VERSION_CODE`) ให้เท่ากับ Android และเพิ่ม build ทุกครั้งที่อัปโหลดใหม่
    — 2026-12-09 อัปโหลด 2.1.1 (212) จาก branch `ios/overscroll-and-home-layout` (มีแก้ overscroll/หน้าแรก) และเลือก 212 แทน 211 ในหน้าเวอร์ชันแล้ว · archive ต้องมีที่ว่างในดิสก์พอ ไม่งั้น Gradle daemon ตายกลางทาง ("daemon has disappeared")
    — 2026-12-09 อัปโหลด 2.1.1 (213) แทน เพิ่ม commit "Let Home bounce on iOS" (938ca5a) ที่ 212 ไม่มี
+   — 2026-12-09 อัปโหลด 2.1.1 (214) ขึ้น TestFlight: Sign in with Google, push กวาประจำวัน, ปุ่มให้คะแนน/แชร์แอป · ต้องเปิด **Push Notifications** ที่ App ID `com.iching.ai` (developer.apple.com → Identifiers) ก่อน ไม่งั้น signing ล้มด้วย "provisioning profile doesn't include the Push Notifications capability" · อย่า build ใน IDE ระหว่าง archive เพราะ Gradle daemon จะโดนสั่งหยุด ("stop command received")
 5. ☑ ภาพหน้าจอ iPhone อยู่ที่ `docs/store/screenshots/ios/{th,en}/` (1320×2868 จาก Simulator iPhone 17 Pro Max) · ช่อง "iPhone with Dynamic Island (medium display)" ใน App Store Connect รับ 1206×2622 จึงอัปโหลดชุดย่อใน `docs/store/screenshots/ios/upload-6.3/` (ไทย/อังกฤษ ชุดละ 8 ภาพ) · `review-paywall.png` ใช้เป็น review screenshot ของสินค้าทั้ง 3 ตัว
    — Simulator ต้องมี App Check debug token ลงทะเบียนใน Firebase ("iPhone 17 Pro Max Simulator" เพิ่มแล้ว 2026-12-09) ไม่งั้นเรียก backend ไม่ได้และการ์ดเซียมซีไม่ขึ้น
    — พิมพ์ภาษาไทยใน Simulator: `printf '...' | LC_ALL=en_US.UTF-8 xcrun simctl pbcopy <udid>` แล้วกด Paste ในช่อง (ถ้าไม่ตั้ง UTF-8 ตัวอักษรจะเพี้ยน)
@@ -421,7 +422,7 @@ v1.4 (เซียมซี) ไม่ได้ปล่อยแยก รว�
 1. ☐ **เนื้อหาเซียมซีครบ 160 ใบ** ในไฟล์ `frontend/core/data/src/commonMain/composeResources/files/siamsi/*.json` บันทึกแหล่งของแต่ละชุดใน `docs/content/siamsi/SOURCES.md` และ bundle อ่านแบบ `strict = true` · `grep -rn "〔ตัวอย่าง〕" frontend/core/data/src/commonMain/composeResources/files backend/hosting/public/content` ต้องว่าง (ค้นคำว่า "ตัวอย่าง" เฉย ๆ ไม่ได้ เพราะหกสิบกะจื๊อใบ 54 มี "เตรียมตัวอย่างดี" ในเนื้อหาจริง)
 2. ☐ เจ้าของแอปตรวจทุกใบ (ทั้งไทยและอังกฤษ) และลงชื่อผู้ตรวจ/วันที่ใน `docs/content/siamsi/SOURCES.md`
 3. ☐ ไล่ดูบน emulator ทั้ง 5 ธีม (ตั้ง `siamsiEnabled = true` ใน Firestore emulator ก่อน): หน้าแรก + เลือกตำรา, ปุ่มเสี่ยง ๔ สถานะ (ดูโฆษณา / ปิดโฆษณากลางคัน / ไม่มีโฆษณา / ครบแล้ว), เขย่าด้วยเซ็นเซอร์และกดค้าง, ไม้ปัว ๓ รอบ, ใบจีน ๑๐๐/๖๐, แปลความหมาย (ทั้งมีสิทธิ์และต้องดูโฆษณา), ถามต่อ (Premium), บันทึก + ตัวกรอง, แชร์ (การ์ดต้องไม่มีคำถาม)
-4. ☐ `grep -rn "ขยายความ" frontend/composeApp/src frontend/core/*/src/commonMain/kotlin backend/functions/src` ต้องว่าง (`hexagrams.json` ของอี้จิงมีคำนี้ในเนื้อหาคัมภีร์เดิม ไม่เกี่ยวกับเซียมซี)
+4. ☐ `grep -rn "ขยายความ" frontend/feature/*/src frontend/core/*/src/commonMain/kotlin backend/functions/src` ต้องว่าง (`hexagrams.json` ของอี้จิงมีคำนี้ในเนื้อหาคัมภีร์เดิม ไม่เกี่ยวกับเซียมซี)
 5. ☐ ไล่ดูโหมดอังกฤษบน emulator ทั้ง 5 ธีมและจอแคบ: ไม่มีอักษรไทยหลง ไม่มีข้อความถูกตัด · ติดตั้งใหม่ → เห็นหน้าเลือกภาษา · อัปเดตจาก 1.3 → ไม่เห็น ได้ไทย · เปลี่ยนภาษาในตั้งค่า → ทุกหน้า widget และ push เปลี่ยนตาม · ลิงก์ privacy/terms เปิดหน้าภาษาที่ถูก (หน้าเว็บอังกฤษลิงก์ไป `/en/delete-account`)
 6. ☐ หน้าจอไทยทุกหน้าเหมือนก่อนเปลี่ยน (เทียบ screenshot ก่อน/หลัง: หน้าแรก เสี่ยงทาย คำทำนาย เซียมซี บันทึก ตั้งค่า paywall)
 7. ☐ Widget บนเครื่องจริง: วางได้ทั้งสองขนาด ข้ามเที่ยงคืนแล้วเปลี่ยน แตะแล้วเปิดหน้ากวาประจำวันถูก

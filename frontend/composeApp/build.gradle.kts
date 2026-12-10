@@ -1,10 +1,6 @@
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-
 plugins {
-    alias(libs.plugins.kotlinMultiplatform)
-    alias(libs.plugins.androidMultiplatformLibrary)
-    alias(libs.plugins.composeMultiplatform)
-    alias(libs.plugins.composeCompiler)
+    id("iching.kmp.android.library")
+    id("iching.kmp.compose")
     alias(libs.plugins.kotlinxSerialization)
 }
 
@@ -16,40 +12,49 @@ kotlin {
         iosTarget.binaries.framework {
             baseName = "ComposeApp"
             isStatic = true
+            // Swift calls the native bridges (platform) and hands push taps to PendingNavigation (navigation).
+            export(projects.core.platform)
+            export(projects.core.navigation)
         }
     }
 
-    androidLibrary {
+    android {
         namespace = "com.iching.ai.app"
-        compileSdk = libs.versions.android.compileSdk.get().toInt()
-        minSdk = libs.versions.android.minSdk.get().toInt()
-        compilerOptions {
-            jvmTarget = JvmTarget.JVM_11
-        }
-        androidResources {
-            enable = true
-        }
-        withHostTestBuilder {}
     }
 
     sourceSets {
         commonMain.dependencies {
             implementation(projects.core.domain)
             implementation(projects.core.data)
+            api(projects.core.platform)
+            api(projects.core.navigation)
+            api(projects.core.strings)
+            api(projects.core.designsystem)
+            implementation(projects.core.session)
+            implementation(projects.core.oracle)
+            implementation(projects.feature.campaign)
+            implementation(projects.feature.daily)
+            implementation(projects.feature.divination)
+            implementation(projects.feature.home)
+            implementation(projects.feature.journal)
+            implementation(projects.feature.library)
+            implementation(projects.feature.onboarding)
+            implementation(projects.feature.paywall)
+            implementation(projects.feature.settings)
+            implementation(projects.feature.siamsi)
+            implementation(projects.feature.year)
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.material3)
             implementation(libs.compose.ui)
-            implementation(libs.compose.components.resources)
             implementation(libs.compose.uiToolingPreview)
-            implementation(libs.compose.material.icons.extended)
-            implementation(libs.navigation.compose)
+            implementation(libs.navigation3.runtime)
+            implementation(libs.navigation3.ui)
+            implementation(libs.androidx.lifecycle.viewmodel.navigation3)
             implementation(libs.androidx.lifecycle.runtimeCompose)
             implementation(libs.androidx.lifecycle.viewmodelCompose)
             implementation(libs.koin.core)
             implementation(libs.koin.compose.viewmodel)
-            implementation(libs.coil.compose)
-            implementation(libs.coil.network.ktor3)
             implementation(libs.kotlinx.datetime)
             implementation(libs.kotlinx.serialization.json)
         }
@@ -57,15 +62,7 @@ kotlin {
             implementation(libs.koin.android)
             implementation(libs.androidx.activity.compose)
         }
-        commonTest.dependencies {
-            implementation(libs.kotlin.test)
-            implementation(libs.kotlinx.coroutines.test)
-        }
     }
-}
-
-compose.resources {
-    packageOfResClass = "com.iching.ai.resources"
 }
 
 dependencies {

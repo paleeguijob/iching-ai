@@ -4,6 +4,8 @@ import android.app.Activity
 import android.app.Application
 import android.content.Context
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import com.google.android.gms.ads.AdError
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.FullScreenContentCallback
@@ -51,6 +53,7 @@ class AndroidAds(
     private var ad: RewardedAd? = null
     private val loading = AtomicBoolean(false)
     private val initialised = AtomicBoolean(false)
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     /** Call from the activity once it is visible. */
     fun gatherConsent(activity: Activity) {
@@ -76,16 +79,18 @@ class AndroidAds(
 
     override fun preload() {
         if (!initialised.get() || ad != null || !loading.compareAndSet(false, true)) return
-        RewardedAd.load(context, adUnitId, AdRequest.Builder().build(), object : RewardedAdLoadCallback() {
-            override fun onAdLoaded(loaded: RewardedAd) {
-                ad = loaded
-                loading.set(false)
-            }
+        mainHandler.post {
+            RewardedAd.load(context, adUnitId, AdRequest.Builder().build(), object : RewardedAdLoadCallback() {
+                override fun onAdLoaded(loaded: RewardedAd) {
+                    ad = loaded
+                    loading.set(false)
+                }
 
-            override fun onAdFailedToLoad(error: LoadAdError) {
-                loading.set(false)
-            }
-        })
+                override fun onAdFailedToLoad(error: LoadAdError) {
+                    loading.set(false)
+                }
+            })
+        }
     }
 
     override fun showRewarded(callback: ResultCallback) {
