@@ -21,15 +21,20 @@ final class IosAds: NSObject, NativeAds, FullScreenContentDelegate {
 
     /// Call once the first screen is visible.
     func gatherConsentAndStart() {
-        ConsentInformation.shared.requestConsentInfoUpdate(with: RequestParameters()) { [weak self] _ in
-            ConsentForm.loadAndPresentIfRequired(from: nil) { _ in
+        ConsentInformation.shared.requestConsentInfoUpdate(with: RequestParameters()) { [weak self] error in
+            if let error { NSLog("[IosAds] consent update failed: %@", error.localizedDescription) }
+            ConsentForm.loadAndPresentIfRequired(from: nil) { error in
+                if let error { NSLog("[IosAds] consent form failed: %@", error.localizedDescription) }
                 self?.requestTrackingThenStart()
             }
         }
     }
 
     private func requestTrackingThenStart() {
-        guard ConsentInformation.shared.canRequestAds else { return }
+        guard ConsentInformation.shared.canRequestAds else {
+            NSLog("[IosAds] cannot request ads: consent status %d", ConsentInformation.shared.consentStatus.rawValue)
+            return
+        }
         if #available(iOS 14.5, *) {
             ATTrackingManager.requestTrackingAuthorization { [weak self] _ in
                 DispatchQueue.main.async { self?.start() }
@@ -49,7 +54,8 @@ final class IosAds: NSObject, NativeAds, FullScreenContentDelegate {
         DispatchQueue.main.async { [self] in
             guard started, ad == nil, !loading, !adUnitId.isEmpty else { return }
             loading = true
-            RewardedAd.load(with: adUnitId, request: Request()) { [weak self] loaded, _ in
+            RewardedAd.load(with: adUnitId, request: Request()) { [weak self] loaded, error in
+                if let error { NSLog("[IosAds] rewarded load failed: %@", (error as NSError).description) }
                 self?.loading = false
                 self?.ad = loaded
                 self?.ad?.fullScreenContentDelegate = self
