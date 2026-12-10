@@ -23,6 +23,10 @@ gradlePlugin {
             id = "iching.kmp.compose"
             implementationClass = "com.iching.ai.buildlogic.KmpComposeConventionPlugin"
         }
+        register("kmpFeature") {
+            id = "iching.kmp.feature"
+            implementationClass = "com.iching.ai.buildlogic.KmpFeatureConventionPlugin"
+        }
         register("androidApplication") {
             id = "iching.android.application"
             implementationClass = "com.iching.ai.buildlogic.AndroidApplicationConventionPlugin"

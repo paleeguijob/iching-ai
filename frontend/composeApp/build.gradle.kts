@@ -12,33 +12,47 @@ kotlin {
         iosTarget.binaries.framework {
             baseName = "ComposeApp"
             isStatic = true
+            // Swift calls the native bridges (platform) and hands push taps to PendingNavigation (navigation).
+            export(projects.core.platform)
+            export(projects.core.navigation)
         }
     }
 
     android {
         namespace = "com.iching.ai.app"
-        androidResources {
-            enable = true
-        }
     }
 
     sourceSets {
         commonMain.dependencies {
             implementation(projects.core.domain)
             implementation(projects.core.data)
+            api(projects.core.platform)
+            api(projects.core.navigation)
+            api(projects.core.strings)
+            api(projects.core.designsystem)
+            implementation(projects.core.session)
+            implementation(projects.core.oracle)
+            implementation(projects.feature.campaign)
+            implementation(projects.feature.daily)
+            implementation(projects.feature.divination)
+            implementation(projects.feature.home)
+            implementation(projects.feature.journal)
+            implementation(projects.feature.library)
+            implementation(projects.feature.onboarding)
+            implementation(projects.feature.paywall)
+            implementation(projects.feature.settings)
+            implementation(projects.feature.siamsi)
+            implementation(projects.feature.year)
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.material3)
             implementation(libs.compose.ui)
-            implementation(libs.compose.components.resources)
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.navigation.compose)
             implementation(libs.androidx.lifecycle.runtimeCompose)
             implementation(libs.androidx.lifecycle.viewmodelCompose)
             implementation(libs.koin.core)
             implementation(libs.koin.compose.viewmodel)
-            implementation(libs.coil.compose)
-            implementation(libs.coil.network.ktor3)
             implementation(libs.kotlinx.datetime)
             implementation(libs.kotlinx.serialization.json)
         }
@@ -47,10 +61,6 @@ kotlin {
             implementation(libs.androidx.activity.compose)
         }
     }
-}
-
-compose.resources {
-    packageOfResClass = "com.iching.ai.resources"
 }
 
 dependencies {

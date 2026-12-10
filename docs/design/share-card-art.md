@@ -21,7 +21,7 @@
 
 ## วิธีสร้าง
 
-1. ภาพที่มีนักพรต: **แนบ `onb_welcome.png`** (`frontend/composeApp/src/commonMain/composeResources/files/art/onb_welcome.png`) ให้หน้าตาตรงกับในแอป
+1. ภาพที่มีนักพรต: **แนบ `onb_welcome.png`** (`frontend/core/resources/src/commonMain/composeResources/files/art/onb_welcome.png`) ให้หน้าตาตรงกับในแอป
 2. ตั้งขนาดเป็น **แนวตั้ง 9:16** (ChatGPT: `portrait 1024×1792`; Gemini: เลือก 9:16)
 3. **ไม่ต้องลบพื้นหลัง** เพราะชุดนี้คือพื้นหลังเต็มใบ
 4. ถ้าโมเดลใส่ตัวหนังสือ กรอบ หรือลวดลายมาในส่วนบน ให้สั่งแก้ว่า `keep the top half completely empty, no text, no frame`

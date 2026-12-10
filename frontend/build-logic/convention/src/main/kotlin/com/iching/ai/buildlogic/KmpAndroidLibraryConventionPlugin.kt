@@ -9,7 +9,8 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
 /**
  * [KmpLibraryConventionPlugin] plus an Android target with the app's SDK levels and host tests.
- * Each module still sets its own `namespace` inside `kotlin { android { } }`.
+ * The namespace follows the project path (`:feature:home` → `com.iching.ai.feature.home`); a module can still set
+ * its own inside `kotlin { android { } }`.
  */
 class KmpAndroidLibraryConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
@@ -17,6 +18,7 @@ class KmpAndroidLibraryConventionPlugin : Plugin<Project> {
         pluginManager.apply("com.android.kotlin.multiplatform.library")
         extensions.configure<KotlinMultiplatformExtension> {
             (this as ExtensionAware).extensions.configure<KotlinMultiplatformAndroidLibraryTarget>("android") {
+                namespace = "com.iching.ai" + path.replace(':', '.').replace("-", "")
                 compileSdk {
                     version = release(libs.version("android-compileSdk").toInt()) {
                         minorApiLevel = libs.version("android-compileSdkMinor").toInt()

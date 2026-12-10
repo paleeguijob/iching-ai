@@ -101,6 +101,33 @@ settings → paywall
 - Compose resources: แยกตามโมดูลที่ใช้ (ไฟล์ art 8.5 MB อยู่กับเจ้าของ) ต้องตั้ง `packageOfResClass` ให้ไม่ชนกัน
 - **ข้อจำกัดที่ควรรู้**: Android และ incremental compile จะเร็วขึ้นชัดเจน แต่ iOS ยังต้อง **link framework ตัวเดียวรวมทุกโมดูล** เวลา link ส่วนนั้นจะไม่ลดมาก (ส่วนที่ลดมาจาก compile แต่ละโมดูลแบบ cache + การเอา icons-extended ออก)
 
+### ผล Phase 3 (2026-12-10)
+
+โมดูลที่ได้จริง (แพ็กเกจของโค้ดไม่เปลี่ยน ย้ายแค่ไฟล์):
+```
+:core:domain  :core:data                                   (เดิม)
+:core:resources     ← composeResources ทั้งหมด (ฟอนต์ ภาพ เสียง) · Res สาธารณะ แพ็กเกจ com.iching.ai.resources
+:core:strings       ← ui/strings + ui/ThaiDates
+:core:designsystem  ← ui/theme, ui/components, ui/icons
+:core:platform      ← platform/ (bridge ไปแอป native)          — export ใน iOS framework
+:core:navigation    ← navigation/ (routes, transitions)        — export ใน iOS framework
+:core:session       ← session/AppSession + StartupGate
+:core:oracle        ← oracle/ + feature/share + feature/prayer
+:core:testing       ← fake ที่เทสต์หลายโมดูลใช้ (FakeApi, FakeAuth, NoSettings, TestLanguage ฯลฯ)
+:feature:campaign   ← feature/campaign + feature/poster (Coil อยู่ที่นี่ที่เดียว)
+:feature:home       ← feature/home + feature/review
+:feature:daily :divination :journal :library :onboarding :paywall :settings :siamsi :year
+:composeApp         ← App.kt, AppGraph.kt, di/AppModule.kt, MainViewController.kt
+```
+- convention ใหม่ `iching.kmp.feature` ให้ทุก feature ได้ domain/strings/designsystem/Compose/lifecycle/Koin
+  และ namespace ของ Android ตั้งจาก path อัตโนมัติ (`:feature:home` → `com.iching.ai.feature.home`)
+- nav graph ย้ายจาก `App.kt` ไป `AppGraph.kt` แบ่ง 5 กลุ่ม (asking/year/reading/journal/settings) แต่ยังอยู่ใน shell
+  เพราะหลายหน้าแชร์ ViewModel ผ่าน back stack ของ Home และเปิด route ข้าม feature — ถ้าย้ายเข้า feature จะเกิดการพึ่งกันเอง
+- feature ไม่มีตัวไหนพึ่ง feature อื่น ยกเว้น settings → paywall, daily/home/year → campaign (leaf)
+- เทสต์: `@Test` 619 → 620 (แยกเทสต์ชื่อปีนักษัตรออกจาก FormattersTest ไปไว้ที่ :feature:year)
+- งานต่อ: วัดเวลา build ใหม่ด้วยวิธีเดียวกับ Phase 1, แยก DI ให้แต่ละ feature มี Koin module ของตัวเอง,
+  เปลี่ยนชื่อแพ็กเกจ feature.share/prayer/poster/review ให้ตรงกับโมดูลที่อยู่
+
 ## Phase 4 — ลดโค้ดซ้ำ + clean code (2–3 วัน, ทำคู่กับ Phase 3 ได้)
 1. **รวม logic ที่ซ้ำของ Divination/SiamSi ViewModel** ให้เป็นคลาสตัวช่วยแบบ composition (เช่น `ReadingChatController`: follow-up, ดูโฆษณาปลดล็อก, report, persist, analytics) ให้ทั้งสองใช้ร่วมกัน — ไม่ใช้ base class
 2. แยก `AppSession` (618) เป็นส่วน auth / purchases / push ส่วนละไฟล์ (หรือละคลาส) โดยยังมี facade เดิมไว้ให้ไม่ต้องแก้ทุกจุด

@@ -6,7 +6,7 @@
 ## วิธีใช้
 
 **ChatGPT (GPT-4o / gpt-image):**
-1. แนบ `frontend/composeApp/src/commonMain/composeResources/files/art/onb_welcome.png`
+1. แนบ `frontend/core/resources/src/commonMain/composeResources/files/art/onb_welcome.png`
 2. วาง prompt ของภาพที่ต้องการ แล้วต่อท้ายด้วย **ส่วนสไตล์ร่วม**
 3. พิมพ์เพิ่มว่า `transparent background, PNG` ChatGPT ทำพื้นโปร่งใสให้ได้เลย
 

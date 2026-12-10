@@ -7,7 +7,7 @@
 
 ## วิธีสร้าง
 
-1. **แนบ `onb_welcome.png` ทุกครั้ง** (`frontend/composeApp/src/commonMain/composeResources/files/art/onb_welcome.png`) เพื่อให้หน้าตาและชุดของนักพรตตรงกัน
+1. **แนบ `onb_welcome.png` ทุกครั้ง** (`frontend/core/resources/src/commonMain/composeResources/files/art/onb_welcome.png`) เพื่อให้หน้าตาและชุดของนักพรตตรงกัน
 2. **ChatGPT:** วาง prompt ตามด้วย `transparent background, PNG`
 3. **Gemini:** วาง prompt ตามด้วย `on a pure white background` แล้วลบพื้นหลังทีหลัง (บน Mac: คลิกขวา → Remove Background)
 4. สร้างทีละภาพ ถ้าโมเดลใส่ตัวหนังสือมาในภาพ ให้สั่งแก้ว่า `remove all text and letters`
