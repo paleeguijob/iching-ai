@@ -23,6 +23,11 @@ interface HomeStrings {
     /** Short line under the method's name on its Home card; the full body stays for screen readers. */
     val ichingCardTagline: String
     val siamsiCardTagline: String
+    /** Home's year tile: its name with the Buddhist-era year in Thai, or alone when [year] (Gregorian) is unknown. */
+    fun yearCardTitle(year: Int?): String
+    val yearCardTagline: String
+    /** Read by screen readers for the whole year tile. */
+    val yearCardBody: String
     val tabMore: String
     val askPlaceholder: String
     val yearPlaceholder: String
@@ -84,6 +89,10 @@ object ThHomeStrings : HomeStrings {
     override val siamsiCardBody = "เลือกตำรา อธิษฐาน เขย่ากระบอก รับใบเซียมซีพร้อมคำแปล"
     override val ichingCardTagline = "โยนเหรียญ ๖ ครั้ง\nฟังคำชี้แนะจากนักพรต"
     override val siamsiCardTagline = "เขย่ากระบอกเซียมซี\nรับใบพร้อมคำแปล"
+    override fun yearCardTitle(year: Int?) = if (year == null) "ดวงปี" else "ดวงปี ${formatNumber(year + 543, lang)}"
+    // Word joiner keeps "ของท่าน" together when a large font wraps the line.
+    override val yearCardTagline = "กวาประจำปีของ\u2060ท่าน"
+    override val yearCardBody = "โยนเหรียญรับกวาประจำปี แล้วถามนักพรตเรื่องปีนี้"
     override val tabMore = "อื่นๆ"
     override val askPlaceholder = "พิมพ์คำถาม หรือเว้นว่างไว้อธิษฐานในใจ"
     override val yearPlaceholder = "พิมพ์สิ่งที่ค้างคาใจ หรือเว้นว่างไว้เพื่ออธิษฐานในใจ..."
@@ -146,6 +155,9 @@ object EnHomeStrings : HomeStrings {
     override val siamsiCardBody = "Choose a set, pray, shake the cylinder and receive a slip with its meaning"
     override val ichingCardTagline = "Toss the coins six times,\nhear the hermit's guidance"
     override val siamsiCardTagline = "Shake the cylinder,\ndraw a slip and its meaning"
+    override fun yearCardTitle(year: Int?) = if (year == null) "Year ahead" else "Year $year"
+    override val yearCardTagline = "Your hexagram for the year"
+    override val yearCardBody = "Toss the coins for your year's hexagram, then ask the hermit about the year ahead"
     override val tabMore = "More"
     override val askPlaceholder = "Type a question, or ask in silence"
     override val yearPlaceholder = "Type what is on your mind, or leave it blank and ask silently..."

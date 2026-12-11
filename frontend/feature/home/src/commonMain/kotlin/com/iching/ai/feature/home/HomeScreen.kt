@@ -137,6 +137,7 @@ fun HomeScreen(
     val year by viewModel.yearHexagram.collectAsStateWithLifecycle()
     val banners by viewModel.banners.collectAsStateWithLifecycle()
     val bannerAfterRow by viewModel.bannerAfterRow.collectAsStateWithLifecycle()
+    val yearTile by viewModel.yearTile.collectAsStateWithLifecycle()
 
     BoxWithConstraints(Modifier.fillMaxSize().background(sheet)) {
         Column(
@@ -203,7 +204,14 @@ fun HomeScreen(
                     .padding(bottom = tabContentBottomPadding(LocalTabBarHeight.current)),
             ) {
                 FeatureGrid(
-                    features = homeFeatures(siamsiShown == true, onOpenIChing, onOpenSiamSi),
+                    features = homeFeatures(
+                        siamsiShown = siamsiShown == true,
+                        yearTile = yearTile,
+                        onTapped = viewModel::onFeatureTapped,
+                        onOpenIChing = onOpenIChing,
+                        onOpenSiamSi = onOpenSiamSi,
+                        onOpenYear = onOpenYear,
+                    ),
                     tilesAlpha = cardsAlpha,
                     carouselAfterRow = bannerAfterRow,
                 ) {
@@ -220,22 +228,33 @@ fun HomeScreen(
 }
 
 /** One way in from home: a tile in the grid. New features join as further entries of [homeFeatures]. */
-private class HomeFeature(
+internal class HomeFeature(
+    /** Analytics name of the tile (feature_tile_tapped). */
+    val id: String,
     val title: String,
     val tagline: String,
     val hanzi: String,
     val description: String,
     val onClick: () -> Unit,
+    /** A main way of asking (I Ching, Siam Si): a tall illustrated card in the top rows. Others get short cards. */
+    val main: Boolean = false,
     val art: @Composable () -> Unit,
 )
 
-/** The tiles in display order: I Ching first, then Siam Si while the server allows it. */
+/** The tiles in display order: I Ching, Siam Si while the server allows it, then the year while it is offered. */
 @Composable
-private fun homeFeatures(siamsiShown: Boolean, onOpenIChing: () -> Unit, onOpenSiamSi: () -> Unit): List<HomeFeature> {
+internal fun homeFeatures(
+    siamsiShown: Boolean,
+    yearTile: YearTile?,
+    onTapped: (String) -> Unit,
+    onOpenIChing: () -> Unit,
+    onOpenSiamSi: () -> Unit,
+    onOpenYear: () -> Unit,
+): List<HomeFeature> {
     val strings = LocalStrings.current.home
     return buildList {
         add(
-            HomeFeature(strings.modeIching, strings.ichingCardTagline, "易經", "${strings.modeIching}. ${strings.ichingCardBody}", onOpenIChing) {
+            HomeFeature("iching", strings.modeIching, strings.ichingCardTagline, "易經", "${strings.modeIching}. ${strings.ichingCardBody}", { onTapped("iching"); onOpenIChing() }, main = true) {
                 FloatingArt(Modifier.fillMaxSize(), phaseMillis = 0) {
                     Illustration(path = ArtPaths.ICHING, contentDescription = null, modifier = Modifier.fillMaxSize()) {
                         CoinCluster(coin = 60.dp)
@@ -245,7 +264,7 @@ private fun homeFeatures(siamsiShown: Boolean, onOpenIChing: () -> Unit, onOpenS
         )
         if (siamsiShown) {
             add(
-                HomeFeature(strings.modeSiamsi, strings.siamsiCardTagline, "求籤", "${strings.modeSiamsi}. ${strings.siamsiCardBody}", onOpenSiamSi) {
+                HomeFeature("siamsi", strings.modeSiamsi, strings.siamsiCardTagline, "求籤", "${strings.modeSiamsi}. ${strings.siamsiCardBody}", { onTapped("siamsi"); onOpenSiamSi() }, main = true) {
                     FloatingArt(Modifier.fillMaxSize(), phaseMillis = 1300) {
                         Illustration(path = ArtPaths.SIAMSI, contentDescription = null, modifier = Modifier.fillMaxSize()) {
                             SmallCylinder(height = 150.dp, modifier = Modifier.rotate(10f))
@@ -254,24 +273,38 @@ private fun homeFeatures(siamsiShown: Boolean, onOpenIChing: () -> Unit, onOpenS
                 },
             )
         }
+        if (yearTile != null) {
+            val title = strings.yearCardTitle(yearTile.year)
+            add(HomeFeature("year", title, strings.yearCardTagline, "年卦", "$title. ${strings.yearCardBody}", { onTapped("year"); onOpenYear() }) { YearTileArt() })
+        }
+    }
+}
+
+/** Stand-in for the year tile's 3D art until its picture ships: the 年 seal with a bronze coin leaning on it. */
+@Composable
+private fun YearTileArt() {
+    Box(Modifier.fillMaxSize().clearAndSetSemantics { }) {
+        CinnabarSeal(text = "年", size = 44.dp, tilt = -8f, modifier = Modifier.align(Alignment.Center).offset(x = 2.dp, y = (-6).dp))
+        AncientCoin(face = null, tossKey = 0, size = 30.dp, modifier = Modifier.align(Alignment.BottomStart).offset(x = 6.dp, y = (-10).dp).rotate(-12f))
     }
 }
 
 /**
  * The tiles two to a row, with [carousel] after [carouselAfterRow] rows (0 = above them all; past the last row =
- * under them all), as the server places it. The first row holds the main ways of asking as tall illustrated cards
- * (a lone one takes the full width, so I Ching alone looks as it always has); every later row holds short cards, so
- * new features add little height. A lone short card keeps half the width, like its neighbours above.
+ * under them all), as the server places it. The main ways of asking come first as tall illustrated cards (a lone one
+ * takes the full width, so I Ching alone looks as it always has); every other feature follows as short cards, so new
+ * features add little height. A lone short card keeps half the width, like its neighbours.
  * The tiles keep the screen's side inset; the carousel spans the full width and insets itself, so its shadow shows.
  */
 @Composable
-private fun FeatureGrid(
+internal fun FeatureGrid(
     features: List<HomeFeature>,
     tilesAlpha: Float,
     carouselAfterRow: Int,
     carousel: @Composable () -> Unit,
 ) {
-    val rows = features.chunked(2)
+    // Main and other tiles never share a row, so a lone I Ching (Siam Si off) still takes the full width.
+    val rows = features.filter { it.main }.chunked(2) + features.filterNot { it.main }.chunked(2)
     val slot = carouselAfterRow.coerceIn(0, rows.size)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         rows.forEachIndexed { index, row ->
@@ -286,13 +319,13 @@ private fun FeatureGrid(
             ) {
                 row.forEach { f ->
                     val cell = Modifier.weight(1f).fillMaxHeight()
-                    if (index == 0) {
+                    if (f.main) {
                         MethodCard(f.title, f.tagline, f.hanzi, f.description, f.onClick, cell, f.art)
                     } else {
                         CompactCard(f, cell)
                     }
                 }
-                if (index > 0 && row.size == 1) Spacer(Modifier.weight(1f))
+                if (!row.first().main && row.size == 1) Spacer(Modifier.weight(1f))
             }
         }
         if (slot == rows.size) carousel()

@@ -195,6 +195,8 @@ home.tabJournal	บันทึกชะตา	Journal
 home.tabLibrary	คัมภีร์	Library
 home.tabMore	อื่นๆ	More
 home.yearBubbleLabel	กวาปีนี้ของท่าน	Your year
+home.yearCardBody	โยนเหรียญรับกวาประจำปี แล้วถามนักพรตเรื่องปีนี้	Toss the coins for your year's hexagram, then ask the hermit about the year ahead
+home.yearCardTagline	กวาประจำปีของ⁠ท่าน	Your hexagram for the year
 home.yearPlaceholder	พิมพ์สิ่งที่ค้างคาใจ หรือเว้นว่างไว้เพื่ออธิษฐานในใจ...	Type what is on your mind, or leave it blank and ask silently...
 home.streakBest(text, 1)	‹x› · ดีที่สุด ๑ วัน	‹x› · best 1 day
 home.streakBest(text, 3)	‹x› · ดีที่สุด ๓ วัน	‹x› · best 3 days
@@ -206,6 +208,8 @@ home.streakNextTheme(text, 3, text)	‹x› · อีก ๓ วันปลด�
 home.streakRun(1)	ต่อเนื่อง ๑ วัน	1-day streak
 home.streakRun(3)	ต่อเนื่อง ๓ วัน	3-day streak
 home.yearBubbleDescription(text)	กวาประจำปีของท่าน ‹x› แตะเพื่ออ่านคำทำนายประจำปี	Your year's hexagram, ‹x›. Tap to read it
+home.yearCardTitle(1)	ดวงปี ๕๔๔	Year 1
+home.yearCardTitle(3)	ดวงปี ๕๔๖	Year 3
 journal.emptyFilteredAction(false)	ไปเสี่ยงอี้จิง	Cast the I Ching
 journal.emptyFilteredAction(true)	ไปเสี่ยงเซียมซี	Draw a Siam Si slip
 journal.emptyFilteredBody(false)	โยนเหรียญแล้วคำตอบจะเก็บไว้ที่นี่	Toss the coins and your answer is kept here.

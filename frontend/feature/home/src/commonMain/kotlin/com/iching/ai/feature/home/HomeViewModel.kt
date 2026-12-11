@@ -48,6 +48,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
+/** Home's year tile; [year] is the campaign's Gregorian year, null when the server reports no campaign. */
+data class YearTile(val year: Int?)
+
 /** A cast the home screen should open, with the question and category as they were when Start was tapped. */
 data class CastRequest(val question: String, val category: QuestionCategory?)
 
@@ -101,6 +104,22 @@ class HomeViewModel(
     }
         .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /**
+     * Home's year tile: shown while the year campaign runs, or once this account has cast its year hexagram (so it
+     * stays a way back to it). Hidden otherwise, so nobody taps into the year page's "not running" state.
+     */
+    val yearTile: StateFlow<YearTile?> = combine(session.status, _yearHexagram) { status, cast ->
+        val campaign = status.campaign
+        if (campaign?.active == true || cast != null) YearTile(campaign?.year) else null
+    }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Every tap on a Home tile, so new features can be weighed against I Ching and Siam Si. */
+    fun onFeatureTapped(featureId: String) {
+        session.log("feature_tile_tapped", mapOf("feature_id" to featureId))
+    }
 
     /** How many rows of feature tiles sit above the carousel, as the server says. */
     val bannerAfterRow: StateFlow<Int> = session.status.map { it.bannerAfterRow }
