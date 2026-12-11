@@ -35,6 +35,16 @@ data class PosterStatus(
     val endsAtMillis: Long,
 )
 
+/** One artwork in home's banner carousel; tapping goes to [link], or nowhere when null. [endsAtMillis] is exclusive. */
+data class HomeBanner(
+    val id: String,
+    val imageUrl: String,
+    /** Read aloud by TalkBack in place of the artwork. */
+    val alt: String,
+    val link: PosterLink?,
+    val endsAtMillis: Long,
+)
+
 /** A seasonal campaign as the server reports it. */
 data class CampaignStatus(val id: String, val year: Int, val active: Boolean, val endsAtMillis: Long)
 
@@ -70,6 +80,10 @@ data class AccountStatus(
     val siamsi: SiamSiStatus = SiamSiStatus(),
     /** The poster while one runs; the server leaves it out outside its window, and a free-only one for Premium. */
     val poster: PosterStatus? = null,
+    /** Home's banner carousel in display order, already filtered by the server for this seeker and language. */
+    val banners: List<HomeBanner> = emptyList(),
+    /** Rows of home's feature tiles above the carousel: 0 = above them all; past the last row = under them all. */
+    val bannerAfterRow: Int = 2,
     /** The server's switch for English; off sends everyone back to Thai. */
     val englishEnabled: Boolean = true,
     /** Version of the English hexagram texts the server serves. */

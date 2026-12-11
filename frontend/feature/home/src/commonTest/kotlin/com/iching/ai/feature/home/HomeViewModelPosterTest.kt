@@ -3,6 +3,7 @@ package com.iching.ai.feature.home
 import com.iching.ai.domain.model.AccountStatus
 import com.iching.ai.domain.model.AppSettings
 import com.iching.ai.domain.model.Hexagram
+import com.iching.ai.domain.model.HomeBanner
 import com.iching.ai.domain.model.PosterLink
 import com.iching.ai.domain.model.PosterStatus
 import com.iching.ai.domain.model.StreakState
@@ -102,8 +103,8 @@ class HomeViewModelPosterTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel(repo: SettingsRepository = settings): HomeViewModel {
-        api.statusNow = WITH_POSTER
+    private fun viewModel(repo: SettingsRepository = settings, status: AccountStatus = WITH_POSTER): HomeViewModel {
+        api.statusNow = status
         val auth = FakeAuth()
         val session = AppSession(
             NativeBridges(auth, FakePurchases(), FakeAds(), analytics, NoNotifications),
@@ -232,5 +233,22 @@ class HomeViewModelPosterTest {
         scheduler.advanceUntilIdle()
         assertNull(viewModel().popup.value)
         assertEquals(1, logged("poster_shown").size)
+    }
+
+    @Test
+    fun bannersDropOnceEndedAndLogOncePerId() {
+        val year = HomeBanner("year", "https://w/content/banners/y.webp", "ดวงปี", PosterLink.YEAR, ENDS_AT)
+        val past = HomeBanner("past", "https://w/content/banners/p.webp", "จบแล้ว", null, now)
+        val vm = viewModel(status = AccountStatus.UNKNOWN_FREE.copy(banners = listOf(past, year), bannerAfterRow = 3))
+        vm.banners.launchIn(scope)
+        vm.bannerAfterRow.launchIn(scope)
+        scheduler.advanceUntilIdle()
+        assertEquals(listOf(year), vm.banners.value)
+        assertEquals(3, vm.bannerAfterRow.value)
+        vm.onBannerShown("year")
+        vm.onBannerShown("year")
+        assertEquals(PosterLink.YEAR, vm.onBannerTapped(year))
+        assertEquals(listOf(mapOf("banner_id" to "year")), logged("banner_shown"))
+        assertEquals(listOf(mapOf("banner_id" to "year")), logged("banner_tapped"))
     }
 }

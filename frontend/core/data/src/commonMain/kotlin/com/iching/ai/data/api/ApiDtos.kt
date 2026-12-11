@@ -2,6 +2,7 @@ package com.iching.ai.data.api
 
 import com.iching.ai.domain.model.AccountStatus
 import com.iching.ai.domain.model.CampaignStatus
+import com.iching.ai.domain.model.HomeBanner
 import com.iching.ai.domain.model.PosterCardText
 import com.iching.ai.domain.model.PosterLink
 import com.iching.ai.domain.model.PosterStatus
@@ -27,6 +28,8 @@ internal data class StatusDto(
     val campaign: CampaignDto? = null,
     val siamsi: SiamSiStatusDto? = null,
     val poster: PosterDto? = null,
+    val banners: List<BannerDto> = emptyList(),
+    val bannerAfterRow: Int = 2,
     val englishEnabled: Boolean = true,
     val hexagramsEnVersion: Int = 1,
 ) {
@@ -37,6 +40,8 @@ internal data class StatusDto(
         campaign = campaign?.let { CampaignStatus(it.id, it.year, it.active, it.endsAt) },
         siamsi = siamsi?.let { s -> SiamSiStatus(s.enabled, s.sets.map { SiamSiSetRef(it.id, it.version, it.enVersion) }, s.drawsPerDay) } ?: SiamSiStatus(),
         poster = poster?.toDomain(webBaseUrl),
+        banners = banners.mapNotNull { it.toDomain(webBaseUrl) }.distinctBy { it.id },
+        bannerAfterRow = bannerAfterRow.coerceAtLeast(0),
         englishEnabled = englishEnabled, hexagramsEnVersion = hexagramsEnVersion,
     )
 }
@@ -75,6 +80,24 @@ internal data class PosterDto(
             PosterCardText(c.label, c.title, c.cta, c.showEndDate)
         }
         return PosterStatus(id, "${webBaseUrl.trimEnd('/')}/content/posters/$image", alt, freeOnly, target, words, endsAt)
+    }
+}
+
+// Every field is optional, so a banner shape from a newer server drops just that banner.
+@Serializable
+internal data class BannerDto(
+    val id: String? = null,
+    val image: String? = null,
+    val alt: String? = null,
+    val link: String? = null,
+    val endsAt: Long? = null,
+) {
+    /** Null when anything is missing or unknown, as for the poster; images live under content/banners/. */
+    fun toDomain(webBaseUrl: String): HomeBanner? {
+        if (id.isNullOrEmpty() || alt.isNullOrEmpty() || endsAt == null) return null
+        if (image == null || !POSTER_IMAGE.matches(image)) return null
+        val target = link?.let { PosterLink.fromWire(it) ?: return null }
+        return HomeBanner(id, "${webBaseUrl.trimEnd('/')}/content/banners/$image", alt, target, endsAt)
     }
 }
 

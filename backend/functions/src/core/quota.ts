@@ -7,6 +7,7 @@
  * rewarded-ad credits → coins. A failed model call refunds exactly what was charged.
  */
 
+import { Banner, bannersFor, parseBanners, StatusBanner } from "./banner";
 import { Campaign, campaignActive, DEFAULT_CAMPAIGN, parseCampaign } from "./campaign";
 import type { Lang } from "./lang";
 import { parsePoster, Poster, posterFor, StatusPoster } from "./poster";
@@ -43,6 +44,13 @@ export interface RuntimeConfig {
   siamsiPremiumPerDay: number;
   /** The one poster (home popup + optional daily-page card); null when unset or malformed (= none). */
   poster: Poster | null;
+  /** Home's banner carousel, in display order; bad entries are left out one by one. */
+  banners: Banner[];
+  /**
+   * Where home shows the carousel: after this many rows of feature tiles (0 = above the tiles; past the last row
+   * = under all of them). Rows hold two tiles; the first row is the main ways of asking.
+   */
+  bannerAfterRow: number;
   /** Kill-switch for English: false → every new reading is Thai whatever the app asks for. */
   englishEnabled: boolean;
   /** Version of hexagrams.en.json (bumped to make apps download it again). */
@@ -81,6 +89,8 @@ export const DEFAULT_CONFIG: RuntimeConfig = {
   siamsiAdDrawsPerDay: 2,
   siamsiPremiumPerDay: 3,
   poster: null,
+  banners: [],
+  bannerAfterRow: 2,
   englishEnabled: true,
   hexagramsEnVersion: 1,
 };
@@ -103,6 +113,11 @@ export function mergeConfig(raw: Record<string, unknown> | undefined): RuntimeCo
       if (v !== undefined) out.campaign = parseCampaign(v);
     } else if (key === "poster") {
       if (v !== undefined) out.poster = parsePoster(v);
+    } else if (key === "banners") {
+      out.banners = parseBanners(v).banners;
+    } else if (key === "bannerAfterRow") {
+      // A whole number from 0 up; anything else keeps the default rather than sending the app a fraction.
+      if (typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= 99) out.bannerAfterRow = v;
     } else if (key === "siamsiSets") {
       if (Array.isArray(v) && v.every(isSetRef)) out.siamsiSets = v.map((r) => ({ id: r.id, version: r.version, enVersion: r.enVersion ?? 1 }));
     } else if (key === "forceModel") {
@@ -119,8 +134,12 @@ export function mergeConfig(raw: Record<string, unknown> | undefined): RuntimeCo
  * never show, with nothing saying why (a Thai title over 40 code units, or a Timestamp where an ISO string belongs).
  */
 export function configWarnings(raw: Record<string, unknown> | undefined): string[] {
-  if (!raw || raw.poster === undefined || raw.poster === null) return [];
-  return parsePoster(raw.poster) === null ? ["poster_invalid"] : [];
+  if (!raw) return [];
+  const out: string[] = [];
+  if (raw.poster !== undefined && raw.poster !== null && parsePoster(raw.poster) === null) out.push("poster_invalid");
+  // -1 = the field is not a list at all; otherwise the position of each banner that never shows.
+  for (const i of parseBanners(raw.banners).invalid) out.push(i < 0 ? "banners_invalid" : `banner_invalid:${i}`);
+  return out;
 }
 
 export interface DailyUsage {
@@ -197,6 +216,8 @@ export interface QuotaStatus {
   englishEnabled: boolean;
   hexagramsEnVersion: number;
   poster: StatusPoster | null;
+  banners: StatusBanner[];
+  bannerAfterRow: number;
 }
 
 export function status(user: UserDoc, device: DeviceDoc | null, cfg: RuntimeConfig, now: number, lang: Lang = "th"): QuotaStatus {
@@ -232,6 +253,8 @@ export function status(user: UserDoc, device: DeviceDoc | null, cfg: RuntimeConf
       drawsPerDay: premium ? cfg.siamsiPremiumPerDay : cfg.siamsiAdDrawsPerDay,
     },
     poster: posterFor(cfg.poster, premium, now, lang),
+    banners: bannersFor(cfg.banners, premium, now, lang),
+    bannerAfterRow: cfg.bannerAfterRow,
     englishEnabled: cfg.englishEnabled,
     hexagramsEnVersion: cfg.hexagramsEnVersion,
   };

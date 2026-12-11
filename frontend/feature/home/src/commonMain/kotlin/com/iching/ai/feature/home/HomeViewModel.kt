@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.iching.ai.domain.model.AccountStatus
 import com.iching.ai.domain.model.Hexagram
+import com.iching.ai.domain.model.HomeBanner
 import com.iching.ai.domain.model.PosterLink
 import com.iching.ai.domain.model.ProductKind
 import com.iching.ai.domain.model.QuestionCategory
@@ -93,6 +94,32 @@ class HomeViewModel(
 
     /** The poster popup, held from the moment it qualifies until the seeker closes or taps it. */
     val popup: StateFlow<PosterPopup?> = _popup.asStateFlow()
+
+    /** Home's banner carousel; one that ends while home stays open drops off on the next resume. */
+    val banners: StateFlow<List<HomeBanner>> = combine(session.status, now) { status, millis ->
+        status.banners.filter { millis < it.endsAtMillis }
+    }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** How many rows of feature tiles sit above the carousel, as the server says. */
+    val bannerAfterRow: StateFlow<Int> = session.status.map { it.bannerAfterRow }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), session.status.value.bannerAfterRow)
+
+    /** Banners already counted as seen in this run, so swiping back and forth logs each one once. */
+    private val bannersSeen = mutableSetOf<String>()
+
+    /** Called when a banner settles on screen. */
+    fun onBannerShown(id: String) {
+        if (bannersSeen.add(id)) session.log("banner_shown", mapOf("banner_id" to id))
+    }
+
+    /** Logs the tap and returns where the banner leads, if anywhere. */
+    fun onBannerTapped(banner: HomeBanner): PosterLink? {
+        session.log("banner_tapped", mapOf("banner_id" to banner.id))
+        return banner.link
+    }
 
     init {
         viewModelScope.launch { updateSettings { it.withFirstOpen(today.value) } }

@@ -61,6 +61,7 @@ import com.iching.ai.StartupGate
 import com.iching.ai.domain.model.AppLanguage
 import com.iching.ai.domain.model.Hexagram
 import com.iching.ai.domain.model.PosterLink
+import com.iching.ai.feature.poster.BannerCarousel
 import com.iching.ai.feature.poster.PosterPopupDialog
 import com.iching.ai.oracle.SmallCylinder
 import com.iching.ai.ui.components.AncientCoin
@@ -89,8 +90,8 @@ import kotlinx.coroutines.flow.first
 
 /**
  * Home: the seeker chooses how to ask. A warm band carries the greeting and the sage; below it a rounded sheet
- * holds one illustrated tile per way of asking, side by side. Siam Si shows only while the server allows it;
- * alone, the I Ching tile takes the full width. New ways of asking join as further tiles.
+ * holds the ways in as illustrated tiles, two to a row (Siam Si only while the server allows it; a lone tile takes the
+ * full width), then the server's banner carousel. New features join as further tiles in [homeFeatures].
  */
 @Composable
 fun HomeScreen(
@@ -134,6 +135,8 @@ fun HomeScreen(
     val (heroField, sheet) = warmColors()
     val daily by viewModel.dailyHexagram.collectAsStateWithLifecycle()
     val year by viewModel.yearHexagram.collectAsStateWithLifecycle()
+    val banners by viewModel.banners.collectAsStateWithLifecycle()
+    val bannerAfterRow by viewModel.bannerAfterRow.collectAsStateWithLifecycle()
 
     BoxWithConstraints(Modifier.fillMaxSize().background(sheet)) {
         Column(
@@ -196,43 +199,135 @@ fun HomeScreen(
                     .offset(y = -SheetOverlap)
                     .clip(WarmSheetShape)
                     .background(sheet)
-                    .padding(horizontal = ZenSpacing.screen)
                     .padding(top = ZenSpacing.lg)
                     .padding(bottom = tabContentBottomPadding(LocalTabBarHeight.current)),
             ) {
-                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max).graphicsLayer { alpha = cardsAlpha }, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    MethodCard(
-                        title = strings.modeIching,
-                        tagline = strings.ichingCardTagline,
-                        hanzi = "易經",
-                        description = "${strings.modeIching}. ${strings.ichingCardBody}",
-                        onClick = onOpenIChing,
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                    ) {
-                        FloatingArt(Modifier.fillMaxSize(), phaseMillis = 0) {
-                            Illustration(path = ArtPaths.ICHING, contentDescription = null, modifier = Modifier.fillMaxSize()) {
-                                CoinCluster(coin = 60.dp)
-                            }
-                        }
-                    }
-                    if (siamsiShown == true) {
-                        MethodCard(
-                            title = strings.modeSiamsi,
-                            tagline = strings.siamsiCardTagline,
-                            hanzi = "求籤",
-                            description = "${strings.modeSiamsi}. ${strings.siamsiCardBody}",
-                            onClick = onOpenSiamSi,
-                            modifier = Modifier.weight(1f).fillMaxHeight(),
-                        ) {
-                            FloatingArt(Modifier.fillMaxSize(), phaseMillis = 1300) {
-                                Illustration(path = ArtPaths.SIAMSI, contentDescription = null, modifier = Modifier.fillMaxSize()) {
-                                    SmallCylinder(height = 150.dp, modifier = Modifier.rotate(10f))
-                                }
-                            }
-                        }
-                    }
+                FeatureGrid(
+                    features = homeFeatures(siamsiShown == true, onOpenIChing, onOpenSiamSi),
+                    tilesAlpha = cardsAlpha,
+                    carouselAfterRow = bannerAfterRow,
+                ) {
+                    BannerCarousel(
+                        banners = banners,
+                        onShown = viewModel::onBannerShown,
+                        onTap = { banner -> viewModel.onBannerTapped(banner)?.let(onOpenLink) },
+                        horizontalInset = ZenSpacing.screen,
+                    )
                 }
             }
+        }
+    }
+}
+
+/** One way in from home: a tile in the grid. New features join as further entries of [homeFeatures]. */
+private class HomeFeature(
+    val title: String,
+    val tagline: String,
+    val hanzi: String,
+    val description: String,
+    val onClick: () -> Unit,
+    val art: @Composable () -> Unit,
+)
+
+/** The tiles in display order: I Ching first, then Siam Si while the server allows it. */
+@Composable
+private fun homeFeatures(siamsiShown: Boolean, onOpenIChing: () -> Unit, onOpenSiamSi: () -> Unit): List<HomeFeature> {
+    val strings = LocalStrings.current.home
+    return buildList {
+        add(
+            HomeFeature(strings.modeIching, strings.ichingCardTagline, "易經", "${strings.modeIching}. ${strings.ichingCardBody}", onOpenIChing) {
+                FloatingArt(Modifier.fillMaxSize(), phaseMillis = 0) {
+                    Illustration(path = ArtPaths.ICHING, contentDescription = null, modifier = Modifier.fillMaxSize()) {
+                        CoinCluster(coin = 60.dp)
+                    }
+                }
+            },
+        )
+        if (siamsiShown) {
+            add(
+                HomeFeature(strings.modeSiamsi, strings.siamsiCardTagline, "求籤", "${strings.modeSiamsi}. ${strings.siamsiCardBody}", onOpenSiamSi) {
+                    FloatingArt(Modifier.fillMaxSize(), phaseMillis = 1300) {
+                        Illustration(path = ArtPaths.SIAMSI, contentDescription = null, modifier = Modifier.fillMaxSize()) {
+                            SmallCylinder(height = 150.dp, modifier = Modifier.rotate(10f))
+                        }
+                    }
+                },
+            )
+        }
+    }
+}
+
+/**
+ * The tiles two to a row, with [carousel] after [carouselAfterRow] rows (0 = above them all; past the last row =
+ * under them all), as the server places it. The first row holds the main ways of asking as tall illustrated cards
+ * (a lone one takes the full width, so I Ching alone looks as it always has); every later row holds short cards, so
+ * new features add little height. A lone short card keeps half the width, like its neighbours above.
+ * The tiles keep the screen's side inset; the carousel spans the full width and insets itself, so its shadow shows.
+ */
+@Composable
+private fun FeatureGrid(
+    features: List<HomeFeature>,
+    tilesAlpha: Float,
+    carouselAfterRow: Int,
+    carousel: @Composable () -> Unit,
+) {
+    val rows = features.chunked(2)
+    val slot = carouselAfterRow.coerceIn(0, rows.size)
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        rows.forEachIndexed { index, row ->
+            if (index == slot) carousel()
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = ZenSpacing.screen)
+                    .height(IntrinsicSize.Max)
+                    .graphicsLayer { alpha = tilesAlpha },
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                row.forEach { f ->
+                    val cell = Modifier.weight(1f).fillMaxHeight()
+                    if (index == 0) {
+                        MethodCard(f.title, f.tagline, f.hanzi, f.description, f.onClick, cell, f.art)
+                    } else {
+                        CompactCard(f, cell)
+                    }
+                }
+                if (index > 0 && row.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+        if (slot == rows.size) carousel()
+    }
+}
+
+/** A later feature as a short card: name and one line on the left, its art cropped into the right edge. */
+@Composable
+private fun CompactCard(feature: HomeFeature, modifier: Modifier = Modifier) {
+    val palette = ZenColors.current
+    val shape = RoundedCornerShape(16.dp)
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) 0.97f else 1f, tween(140), label = "press")
+    Box(
+        modifier
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .shadow(10.dp, shape, ambientColor = palette.cardShadow, spotColor = palette.cardShadow)
+            .clip(shape)
+            .background(palette.card)
+            .clickable(interactionSource = interaction, indication = ripple(), role = Role.Button, onClick = feature.onClick)
+            .clearAndSetSemantics {
+                contentDescription = feature.description
+                role = Role.Button
+            }
+            .heightIn(min = 96.dp),
+    ) {
+        Box(Modifier.align(Alignment.BottomEnd).offset(x = 10.dp, y = 8.dp).size(76.dp)) { feature.art() }
+        // The words leave room for the art; with large text the card grows taller rather than covering them.
+        Column(Modifier.padding(start = 14.dp, end = 60.dp, top = 14.dp, bottom = 14.dp)) {
+            Text(feature.title, style = MaterialTheme.typography.titleMedium, color = ZenColors.InkBlack, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(feature.tagline, style = MaterialTheme.typography.bodySmall, color = ZenColors.InkSoft, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }

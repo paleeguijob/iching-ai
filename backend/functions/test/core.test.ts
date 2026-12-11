@@ -37,6 +37,7 @@ import {
 } from "../src/core/quota";
 import { campaignActive, dueCampaignPush, parseCampaign } from "../src/core/campaign";
 import { parsePoster, posterFor } from "../src/core/poster";
+import { bannersFor, MAX_STATUS_BANNERS, parseBanner, parseBanners } from "../src/core/banner";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -974,6 +975,85 @@ describe("poster", () => {
     assert.deepEqual(configWarnings({ poster: valid }), []);
     assert.deepEqual(configWarnings({}), []);
     assert.deepEqual(configWarnings(undefined), []);
+  });
+});
+
+describe("banners", () => {
+  const valid = {
+    id: "cny-2570",
+    enabled: true,
+    startsAt: "2027-01-20T00:00:00+07:00",
+    endsAt: "2027-02-20T00:00:00+07:00",
+    image: "cny-2570.webp",
+    alt: "ดวงปี ๒๕๗๐",
+    audience: "all",
+    link: "year",
+  };
+  const start = Date.parse(valid.startsAt);
+  const end = Date.parse(valid.endsAt);
+  const freeUser = (now: number) => normalizeUser({}, bangkokDay(now));
+  const premiumUser = (now: number) => normalizeUser({ premiumUntil: now + 86_400_000 }, bangkokDay(now));
+
+  it("parses a banner, with or without a link", () => {
+    assert.deepEqual(parseBanner(valid), { ...valid, startsAt: start, endsAt: end });
+    const noLink: Record<string, unknown> = { ...valid };
+    delete noLink.link;
+    assert.equal(parseBanner(noLink)?.link, null);
+  });
+
+  it("missing or bad field is no banner", () => {
+    for (const key of ["id", "enabled", "startsAt", "endsAt", "image", "alt", "audience"]) {
+      const raw: Record<string, unknown> = { ...valid };
+      delete raw[key];
+      assert.equal(parseBanner(raw), null, `without ${key}`);
+    }
+    for (const patch of [{ id: "a b" }, { image: "../a.webp" }, { image: "a.gif" }, { alt: "ก".repeat(121) }, { audience: "vip" }, { link: "shop" }, { endsAt: valid.startsAt }]) {
+      assert.equal(parseBanner({ ...valid, ...patch }), null, JSON.stringify(patch));
+    }
+  });
+
+  it("a bad entry or a repeated id drops only itself", () => {
+    const { banners, invalid } = parseBanners([valid, { ...valid, image: "a.gif", id: "x" }, { ...valid }, { ...valid, id: "b" }]);
+    assert.deepEqual(banners.map((b) => b.id), ["cny-2570", "b"]);
+    assert.deepEqual(invalid, [1, 2]);
+    assert.deepEqual(parseBanners(undefined), { banners: [], invalid: [] });
+    assert.deepEqual(parseBanners({}), { banners: [], invalid: [-1] });
+  });
+
+  it("bannersFor keeps order, window, audience and the cap", () => {
+    const list = parseBanners([
+      valid,
+      { ...valid, id: "free", audience: "free" },
+      { ...valid, id: "off", enabled: false },
+      { ...valid, id: "later", startsAt: valid.endsAt, endsAt: "2027-03-01T00:00:00+07:00" },
+    ]).banners;
+    assert.deepEqual(bannersFor(list, false, start).map((b) => b.id), ["cny-2570", "free"]);
+    assert.deepEqual(bannersFor(list, true, start).map((b) => b.id), ["cny-2570"]);
+    assert.deepEqual(bannersFor(list, false, end).map((b) => b.id), ["later"]);
+    assert.deepEqual(bannersFor(list, false, start - 1), []);
+    assert.deepEqual(bannersFor(list, false, start)[0], { id: valid.id, image: valid.image, alt: valid.alt, link: "year", endsAt: end });
+    const many = parseBanners(Array.from({ length: 9 }, (_, i) => ({ ...valid, id: `b${i}` }))).banners;
+    assert.equal(bannersFor(many, false, start).length, MAX_STATUS_BANNERS);
+  });
+
+  it("English needs imageEn and altEn", () => {
+    const list = parseBanners([valid, { ...valid, id: "en", imageEn: "en.webp", altEn: "Year" }]).banners;
+    assert.deepEqual(bannersFor(list, false, start, "en").map((b) => [b.id, b.image, b.alt]), [["en", "en.webp", "Year"]]);
+    assert.equal(bannersFor(list, false, start).length, 2);
+  });
+
+  it("bannerAfterRow defaults to 2 and takes only whole numbers from 0", () => {
+    assert.equal(status(freeUser(start), null, mergeConfig(undefined), start).bannerAfterRow, 2);
+    for (const v of [0, 1, 3, 99]) assert.equal(mergeConfig({ bannerAfterRow: v }).bannerAfterRow, v);
+    for (const v of [-1, 1.5, 100, "2", null]) assert.equal(mergeConfig({ bannerAfterRow: v }).bannerAfterRow, 2, String(v));
+  });
+
+  it("status and config warnings carry the banners", () => {
+    assert.deepEqual(status(freeUser(start), null, mergeConfig({ banners: [valid] }), start).banners.map((b) => b.id), [valid.id]);
+    assert.deepEqual(status(premiumUser(start), null, mergeConfig(undefined), start).banners, []);
+    assert.deepEqual(configWarnings({ banners: [valid, { ...valid, id: "x", alt: "" }] }), ["banner_invalid:1"]);
+    assert.deepEqual(configWarnings({ banners: "nope" }), ["banners_invalid"]);
+    assert.deepEqual(configWarnings({ banners: [valid] }), []);
   });
 });
 
