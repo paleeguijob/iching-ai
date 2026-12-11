@@ -1,0 +1,37 @@
+<template>
+  <style>
+    @font-face { font-family: Charm; src: url('assets/fonts/charm_700.ttf'); font-weight: 700; }
+    @font-face { font-family: PlexThai; src: url('assets/fonts/plex_thai_looped_400.ttf'); font-weight: 400; }
+    @font-face { font-family: PlexThai; src: url('assets/fonts/plex_thai_looped_600.ttf'); font-weight: 600; }
+    #chat { position: absolute; inset: 0; }
+    #chat-title { position: absolute; left: 120px; width: 840px; top: 300px; text-align: center; font: 700 68px Charm; color: #FFF4DA;
+      line-height: 1.7; text-shadow: 0 8px 30px rgba(0, 0, 0, 0.6); }
+    #chat-list { position: absolute; left: 130px; width: 760px; top: 590px; display: flex; flex-direction: column; gap: 26px; }
+    .chat-b { max-width: 600px; opacity: 0; }
+    .chat-b.L { align-self: flex-start; }
+    .chat-b.R { align-self: flex-end; text-align: right; }
+    .chat-b .who { font: 600 30px PlexThai; color: #FBE7B5; margin: 0 18px 6px; }
+    .chat-b .tx { display: inline-block; padding: 18px 30px 22px; border-radius: 34px; font: 600 44px PlexThai; line-height: 1.4;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35); }
+    .chat-b.L .tx { background: #FBF3EC; color: #2B3142; border-bottom-left-radius: 8px; }
+    .chat-b.R .tx { background: #B8382C; color: #FFF4DA; border-bottom-right-radius: 8px; }
+  </style>
+  <div id="chat" data-composition-id="chat" data-width="1080" data-height="1920">
+    <div id="chat-title">POV: ตัดสินใจไม่ได้<br>ว่าจะลาออกดีไหม</div>
+    <div id="chat-list"><div class="chat-b L" id="chat-b0"><div class="who">เพื่อน</div><div class="tx">ลาออกเลยแก!!</div></div><div class="chat-b L" id="chat-b1"><div class="who">แม่</div><div class="tx">อดทนไว้ก่อนลูก</div></div><div class="chat-b R" id="chat-b2"><div class="who">เรา</div><div class="tx">งั้นถามอี้จิงดีกว่า</div></div></div>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      const p = "#chat";
+      tl.fromTo(p + "-title", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 0.1);
+      [4.284, 6.786, 9.775].forEach((t, j) => {
+        const b = p + "-b" + j;
+        const right = document.querySelector(b).classList.contains("R");
+        tl.fromTo(b, { opacity: 0, x: right ? 60 : -60, scale: 0.85 }, { opacity: 1, x: 0, scale: 1, duration: 0.35, ease: "back.out(1.8)" }, t);
+      });
+      tl.to([p + "-title", p + "-list"], { opacity: 0, y: -40, duration: 0.3, ease: "power2.in" }, 11.649 - 0.3);
+      window.__timelines["chat"] = tl;
+    })();
+  </script>
+</template>

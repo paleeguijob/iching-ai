@@ -1,0 +1,35 @@
+<template>
+  <style>
+    {{fonts}}
+    #{{id}} { position: absolute; inset: 0; }
+    #{{id}}-title { position: absolute; left: 120px; width: 840px; top: 300px; text-align: center; font: 700 68px Charm; color: #FFF4DA;
+      line-height: 1.7; text-shadow: 0 8px 30px rgba(0, 0, 0, 0.6); }
+    #{{id}}-list { position: absolute; left: 130px; width: 760px; top: 590px; display: flex; flex-direction: column; gap: 26px; }
+    .{{id}}-b { max-width: 600px; opacity: 0; }
+    .{{id}}-b.L { align-self: flex-start; }
+    .{{id}}-b.R { align-self: flex-end; text-align: right; }
+    .{{id}}-b .who { font: 600 30px PlexThai; color: #FBE7B5; margin: 0 18px 6px; }
+    .{{id}}-b .tx { display: inline-block; padding: 18px 30px 22px; border-radius: 34px; font: 600 44px PlexThai; line-height: 1.4;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35); }
+    .{{id}}-b.L .tx { background: #FBF3EC; color: #2B3142; border-bottom-left-radius: 8px; }
+    .{{id}}-b.R .tx { background: #B8382C; color: #FFF4DA; border-bottom-right-radius: 8px; }
+  </style>
+  <div id="{{id}}" data-composition-id="{{id}}" data-width="1080" data-height="1920">
+    <div id="{{id}}-title">{{title}}</div>
+    <div id="{{id}}-list">{{bubbles}}</div>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      const p = "#{{id}}";
+      tl.fromTo(p + "-title", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 0.1);
+      {{btimes}}.forEach((t, j) => {
+        const b = p + "-b" + j;
+        const right = document.querySelector(b).classList.contains("R");
+        tl.fromTo(b, { opacity: 0, x: right ? 60 : -60, scale: 0.85 }, { opacity: 1, x: 0, scale: 1, duration: 0.35, ease: "back.out(1.8)" }, t);
+      });
+      tl.to([p + "-title", p + "-list"], { opacity: 0, y: -40, duration: 0.3, ease: "power2.in" }, {{dur}} - 0.3);
+      window.__timelines["{{id}}"] = tl;
+    })();
+  </script>
+</template>

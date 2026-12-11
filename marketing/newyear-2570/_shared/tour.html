@@ -1,0 +1,44 @@
+<template>
+  <style>
+    {{fonts}}
+    #{{id}} { position: absolute; inset: 0; }
+    .{{id}}-lb { position: absolute; left: 120px; width: 840px; top: 320px; text-align: center; font: 700 80px Charm; color: #FFF4DA;
+      line-height: 1.45; text-shadow: 0 8px 30px rgba(40, 0, 0, 0.6); opacity: 0; }
+    #{{id}}-phone { position: absolute; left: 340px; top: 480px; width: 400px; height: 870px; border-radius: 54px; overflow: hidden;
+      border: 10px solid #1D1F27; background: #1D1F27; box-shadow: 0 30px 70px rgba(30, 0, 0, 0.55); }
+    .{{id}}-s { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; opacity: 0; }
+  </style>
+  <div id="{{id}}" data-composition-id="{{id}}" data-width="1080" data-height="1920">
+    <div class="{{id}}-lb" id="{{id}}-l1">{{l1}}</div>
+    <div class="{{id}}-lb" id="{{id}}-l2">{{l2}}</div>
+    <div class="{{id}}-lb" id="{{id}}-l3">{{l3}}</div>
+    <div class="{{id}}-lb" id="{{id}}-l4">{{l4}}</div>
+    <div id="{{id}}-phone">
+      <img class="{{id}}-s" id="{{id}}-s1" src="{{s1}}" alt="" />
+      <img class="{{id}}-s" id="{{id}}-s2" src="{{s2}}" alt="" />
+      <img class="{{id}}-s" id="{{id}}-s3" src="{{s3}}" alt="" />
+      <img class="{{id}}-s" id="{{id}}-s4" src="{{s4}}" alt="" />
+    </div>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      const p = "#{{id}}";
+      const at = [{{c1}}, {{c2}}, {{c3}}, {{c4}}];
+      tl.fromTo(p + "-phone", { opacity: 0, y: 200, rotation: 5 }, { opacity: 1, y: 0, rotation: -2, duration: 0.6, ease: "power3.out" }, 0);
+      tl.fromTo(p + "-phone", { rotation: -2 }, { rotation: 2, duration: {{dur}} - 0.6, ease: "sine.inOut" }, 0.6);
+      at.forEach((t, i) => {
+        const n = i + 1;
+        if (i > 0) {
+          tl.to(p + "-l" + i, { opacity: 0, y: -30, duration: 0.2, ease: "power2.in" }, t - 0.2);
+          tl.fromTo(p + "-s" + n, { opacity: 0, scale: 1.08 }, { opacity: 1, scale: 1, duration: 0.35, ease: "power2.out" }, t);
+          tl.to(p + "-s" + i, { opacity: 0, duration: 0.2 }, t + 0.35);
+        } else {
+          tl.set(p + "-s1", { opacity: 1 }, 0);
+        }
+        tl.fromTo(p + "-l" + n, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.35, ease: "back.out(1.8)" }, i ? t : 0.2);
+      });
+      window.__timelines["{{id}}"] = tl;
+    })();
+  </script>
+</template>

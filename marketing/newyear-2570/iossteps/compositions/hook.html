@@ -1,0 +1,27 @@
+<template>
+  <style>
+    @font-face { font-family: Charm; src: url('assets/fonts/charm_700.ttf'); font-weight: 700; }
+    @font-face { font-family: PlexThai; src: url('assets/fonts/plex_thai_looped_400.ttf'); font-weight: 400; }
+    @font-face { font-family: PlexThai; src: url('assets/fonts/plex_thai_looped_600.ttf'); font-weight: 600; }
+    #hook { position: absolute; inset: 0; }
+    #hook-kicker { position: absolute; left: 120px; width: 768px; top: 270px; text-align: center; font: 600 48px PlexThai; color: #F2C35B; }
+    #hook-title { position: absolute; left: 120px; width: 768px; top: 395px; text-align: center; font: 700 100px Charm; color: #FFF4DA;
+      line-height: 1.45; text-shadow: 0 8px 30px rgba(0, 0, 0, 0.6); }
+    #hook-img { position: absolute; left: 300px; top: 700px; width: 400px; height: 400px; filter: drop-shadow(0 20px 30px rgba(0, 0, 0, 0.5)); }
+  </style>
+  <div id="hook" data-composition-id="hook" data-width="1080" data-height="1920">
+    <div id="hook-kicker">อี้จิง Ai</div>
+    <div id="hook-title">ดูดวงบน iPhone<br>ง่ายแค่ 3 ขั้น</div>
+    <img id="hook-img" src="assets/art/sage_cheer.png" alt="" />
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      const p = "#hook";
+      tl.fromTo(p + "-img", { y: 0, rotation: 0 }, { y: -16, rotation: -3, duration: 0.8, ease: "sine.inOut", yoyo: true, repeat: Math.max(1, Math.floor(3.091 / 0.8) - 1) }, 0);
+      tl.fromTo(p + "-title", { scale: 1 }, { scale: 1.05, duration: 0.45, ease: "power2.out", yoyo: true, repeat: 1 }, 0.3);
+      tl.fromTo(p + "-kicker", { scale: 1 }, { scale: 1.12, duration: 0.3, ease: "back.out(2)", yoyo: true, repeat: 1 }, Math.max(0.6, 3.091 - 1.4));
+      window.__timelines["hook"] = tl;
+    })();
+  </script>
+</template>

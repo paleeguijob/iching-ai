@@ -1,0 +1,50 @@
+<template>
+  <style>
+    @font-face { font-family: Charm; src: url('assets/fonts/charm_700.ttf'); font-weight: 700; }
+    @font-face { font-family: PlexThai; src: url('assets/fonts/plex_thai_looped_400.ttf'); font-weight: 400; }
+    @font-face { font-family: PlexThai; src: url('assets/fonts/plex_thai_looped_600.ttf'); font-weight: 600; }
+    #game { position: absolute; inset: 0; }
+    #game-kicker { position: absolute; left: 120px; width: 840px; top: 300px; text-align: center; font: 600 46px PlexThai; color: #FBE7B5; }
+    #game-title { position: absolute; left: 120px; width: 840px; top: 400px; text-align: center; font: 700 110px Charm; color: #FFF4DA;
+      line-height: 1.45; text-shadow: 0 8px 30px rgba(0, 0, 0, 0.6); }
+    .game-cd { position: absolute; left: 340px; width: 400px; top: 560px; text-align: center; font: 600 300px PlexThai; color: #FFF4DA;
+      line-height: 1.2; text-shadow: 0 10px 40px rgba(0, 0, 0, 0.6); opacity: 0; }
+    .game-card { position: absolute; left: 160px; top: 340px; width: 680px; height: 640px; background: #FBF3EC; border-radius: 48px;
+      border: 6px solid #E9C27A; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5); visibility: hidden; }
+    .game-card .gl { position: absolute; right: 40px; top: 40px; font: 700 120px "Noto Sans JP"; color: #A8322A; line-height: 1; }
+    .game-card .nm { position: absolute; left: 50px; top: 50px; font: 700 96px Charm; color: #A8322A; line-height: 1.3; }
+    .game-card .hx { position: absolute; left: 50px; top: 200px; width: 200px; height: 150px; }
+    .game-card .hx .ln { position: absolute; left: 0; width: 200px; height: 16px; display: flex; justify-content: space-between; }
+    .game-card .hx .ln span { display: block; height: 16px; border-radius: 5px; background: #B8382C; }
+    .game-card .ms { position: absolute; left: 50px; width: 570px; top: 390px; font: 600 42px PlexThai; color: #2B3142; line-height: 1.5; }
+  </style>
+  <div id="game" data-composition-id="game" data-width="1080" data-height="1920">
+    <div id="game-kicker">เกมเสี่ยงทาย</div>
+    <div id="game-title">หยุดจอให้ทัน!</div>
+    <div class="game-cd" id="game-c3">3</div>
+    <div class="game-cd" id="game-c2">2</div>
+    <div class="game-cd" id="game-c1">1</div>
+    <div class="game-card" id="game-k0"><div class="gl">乾</div><div class="nm">เฉียน</div><div class="hx"><div class="ln" style="top:140px"><span style="width:100%"></span></div><div class="ln" style="top:114px"><span style="width:100%"></span></div><div class="ln" style="top:88px"><span style="width:100%"></span></div><div class="ln" style="top:62px"><span style="width:100%"></span></div><div class="ln" style="top:36px"><span style="width:100%"></span></div><div class="ln" style="top:10px"><span style="width:100%"></span></div></div><div class="ms">ฟ้าไม่เคยหยุดเคลื่อน วันนี้ท่านจะก้าวต่อในเรื่องใด แม้เพียงก้าวเล็ก ๆ</div></div><div class="game-card" id="game-k1"><div class="gl">復</div><div class="nm">ฟู่</div><div class="hx"><div class="ln" style="top:140px"><span style="width:100%"></span></div><div class="ln" style="top:114px"><span style="width:43%"></span><span style="width:43%"></span></div><div class="ln" style="top:88px"><span style="width:43%"></span><span style="width:43%"></span></div><div class="ln" style="top:62px"><span style="width:43%"></span><span style="width:43%"></span></div><div class="ln" style="top:36px"><span style="width:43%"></span><span style="width:43%"></span></div><div class="ln" style="top:10px"><span style="width:43%"></span><span style="width:43%"></span></div></div><div class="ms">หลังคืนที่ยาวนานที่สุด แสงเริ่มหวนกลับมา วันนี้เริ่มใหม่อีกครั้งก็ยังทัน</div></div><div class="game-card" id="game-k2"><div class="gl">升</div><div class="nm">เซิง</div><div class="hx"><div class="ln" style="top:140px"><span style="width:43%"></span><span style="width:43%"></span></div><div class="ln" style="top:114px"><span style="width:100%"></span></div><div class="ln" style="top:88px"><span style="width:100%"></span></div><div class="ln" style="top:62px"><span style="width:43%"></span><span style="width:43%"></span></div><div class="ln" style="top:36px"><span style="width:43%"></span><span style="width:43%"></span></div><div class="ln" style="top:10px"><span style="width:43%"></span><span style="width:43%"></span></div></div><div class="ms">ต้นไม้เติบโตจากใต้ดินขึ้นมาทีละน้อย อย่าดูแคลนก้าวเล็ก ๆ ที่ทำอยู่</div></div><div class="game-card" id="game-k3"><div class="gl">漸</div><div class="nm">เจี้ยน</div><div class="hx"><div class="ln" style="top:140px"><span style="width:43%"></span><span style="width:43%"></span></div><div class="ln" style="top:114px"><span style="width:43%"></span><span style="width:43%"></span></div><div class="ln" style="top:88px"><span style="width:100%"></span></div><div class="ln" style="top:62px"><span style="width:43%"></span><span style="width:43%"></span></div><div class="ln" style="top:36px"><span style="width:100%"></span></div><div class="ln" style="top:10px"><span style="width:100%"></span></div></div><div class="ms">ต้นไม้บนภูเขาเติบโตช้าแต่มั่นคง เรื่องที่สำคัญไม่จำเป็นต้องรีบให้ถึงปลายทาง</div></div><div class="game-card" id="game-k4"><div class="gl">中孚</div><div class="nm">จงฝู</div><div class="hx"><div class="ln" style="top:140px"><span style="width:100%"></span></div><div class="ln" style="top:114px"><span style="width:100%"></span></div><div class="ln" style="top:88px"><span style="width:43%"></span><span style="width:43%"></span></div><div class="ln" style="top:62px"><span style="width:43%"></span><span style="width:43%"></span></div><div class="ln" style="top:36px"><span style="width:100%"></span></div><div class="ln" style="top:10px"><span style="width:100%"></span></div></div><div class="ms">ใจที่ว่างและจริงใจสื่อถึงผู้อื่นได้แม้ไม่ต้องพูด วันนี้ลองจริงใจกับตนเองก่อน</div></div><div class="game-card" id="game-k5"><div class="gl">謙</div><div class="nm">เชียน</div><div class="hx"><div class="ln" style="top:140px"><span style="width:43%"></span><span style="width:43%"></span></div><div class="ln" style="top:114px"><span style="width:43%"></span><span style="width:43%"></span></div><div class="ln" style="top:88px"><span style="width:100%"></span></div><div class="ln" style="top:62px"><span style="width:43%"></span><span style="width:43%"></span></div><div class="ln" style="top:36px"><span style="width:43%"></span><span style="width:43%"></span></div><div class="ln" style="top:10px"><span style="width:43%"></span><span style="width:43%"></span></div></div><div class="ms">ภูเขาซ่อนตัวอยู่ใต้ดิน ความถ่อมตนที่แท้ไม่ต้องประกาศให้ใครรู้</div></div><div class="game-card" id="game-k6"><div class="gl">兌</div><div class="nm">ตุ้ย</div><div class="hx"><div class="ln" style="top:140px"><span style="width:100%"></span></div><div class="ln" style="top:114px"><span style="width:100%"></span></div><div class="ln" style="top:88px"><span style="width:43%"></span><span style="width:43%"></span></div><div class="ln" style="top:62px"><span style="width:100%"></span></div><div class="ln" style="top:36px"><span style="width:100%"></span></div><div class="ln" style="top:10px"><span style="width:43%"></span><span style="width:43%"></span></div></div><div class="ms">ความยินดีแท้เกิดจากใจที่จริง วันนี้ลองคุยกับเพื่อนสักคนอย่างเปิดใจ</div></div><div class="game-card" id="game-k7"><div class="gl">泰</div><div class="nm">ไท่</div><div class="hx"><div class="ln" style="top:140px"><span style="width:100%"></span></div><div class="ln" style="top:114px"><span style="width:100%"></span></div><div class="ln" style="top:88px"><span style="width:100%"></span></div><div class="ln" style="top:62px"><span style="width:43%"></span><span style="width:43%"></span></div><div class="ln" style="top:36px"><span style="width:43%"></span><span style="width:43%"></span></div><div class="ln" style="top:10px"><span style="width:43%"></span><span style="width:43%"></span></div></div><div class="ms">ฟ้าและดินเชื่อมถึงกัน ช่วงเวลาที่ราบรื่นคือเวลาดีที่จะดูแลความสัมพันธ์</div></div>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      const p = "#game";
+      const n = 8, step = 0.3;
+      tl.fromTo(p + "-kicker", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 0.1);
+      tl.fromTo(p + "-title", { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, duration: 0.45, ease: "back.out(2)" }, 0.2);
+      tl.to([p + "-kicker", p + "-title"], { opacity: 0, y: -40, duration: 0.25, ease: "power2.in" }, 5.594 - 0.25);
+      [["-c3", 5.594], ["-c2", 6.124], ["-c1", 6.653]].forEach(([c, t], i, a) => {
+        const end = i < 2 ? a[i + 1][1] : 7.279;
+        tl.fromTo(p + c, { opacity: 0, scale: 1.6 }, { opacity: 1, scale: 1, duration: 0.15, ease: "power3.out" }, t);
+        tl.set(p + c, { opacity: 0 }, end);
+      });
+      // hard cuts between cards: a viewer pauses on one whole card, never a blend
+      let k = 0;
+      for (let t = 7.279; t < 12.178; t += step, k++) tl.set(p + "-k" + (k % n), { visibility: "visible" }, t).set(p + "-k" + (k % n), { visibility: "hidden" }, Math.min(t + step, 12.178) - 0.001);
+      tl.set(p + "-k" + ((k - 1 + n) % n), { visibility: "visible" }, 12.178);
+      tl.fromTo(p + "-k" + ((k - 1 + n) % n), { scale: 1 }, { scale: 1.05, duration: 0.25, ease: "power2.out", yoyo: true, repeat: 1 }, 12.178);
+      window.__timelines["game"] = tl;
+    })();
+  </script>
+</template>
