@@ -570,7 +570,7 @@ siamsi.titlePua	เสี่ยงไม้ปัว	Moon blocks
 siamsi.titleSiamsi	เซียมซี	Siam Si
 siamsi.titleSlip	ใบเซียมซี	Siam Si slip
 siamsi.tossLabel	โยนไม้ปัว	Toss the blocks
-siamsi.tossPrompt	แตะเพื่อโยนไม้ปัว ถามว่าใบนี้ใช่หรือไม่	Tap to toss the moon blocks and ask whether this is your slip
+siamsi.tossPrompt	เขย่าโทรศัพท์ หรือแตะไม้ปัวเพื่อโยน ถามว่าใบนี้ใช่หรือไม่	Shake your phone or tap the moon blocks to toss them, and ask whether this is your slip
 siamsi.tossPua	โยนไม้ปัว	Toss the blocks
 siamsi.limitRateLimited(1)	โปรดเว้นจังหวะหายใจสักครู่ (1 วินาที) แล้วจึงขอให้นักพรตแปลอีกครั้ง	Please take a breath (1 second) and then ask the hermit to interpret again.
 siamsi.limitRateLimited(3)	โปรดเว้นจังหวะหายใจสักครู่ (3 วินาที) แล้วจึงขอให้นักพรตแปลอีกครั้ง	Please take a breath (3 seconds) and then ask the hermit to interpret again.

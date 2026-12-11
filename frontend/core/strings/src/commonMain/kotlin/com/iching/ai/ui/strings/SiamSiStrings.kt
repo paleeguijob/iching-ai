@@ -133,7 +133,7 @@ object ThSiamSiStrings : SiamSiStrings {
     override fun stickDrawnDescription(number: Int) = "ได้ไม้หมายเลข ${formatNumber(number, lang)}"
     override fun stickTitle(number: Int) = "ไม้เซียมซีที่ ${formatNumber(number, lang)}"
 
-    override val tossPrompt = "แตะเพื่อโยนไม้ปัว ถามว่าใบนี้ใช่หรือไม่"
+    override val tossPrompt = "เขย่าโทรศัพท์ หรือแตะไม้ปัวเพื่อโยน ถามว่าใบนี้ใช่หรือไม่"
     override val puaRules = "ศักดิ์ = ยืนยัน · หัวเราะ / ไม่ = เขย่าใหม่ (ไม่นับโควตา)\nรอบที่ ๓ ยืนยันใบสุดท้ายให้อัตโนมัติ"
     override fun puaLabel(result: PuaResult) = when (result) {
         PuaResult.SAK -> "ศักดิ์ — คว่ำหนึ่ง หงายหนึ่ง ฟ้ายืนยันใบนี้"
@@ -219,7 +219,7 @@ object EnSiamSiStrings : SiamSiStrings {
     override fun stickDrawnDescription(number: Int) = "You drew stick number $number"
     override fun stickTitle(number: Int) = "Siam Si stick $number"
 
-    override val tossPrompt = "Tap to toss the moon blocks and ask whether this is your slip"
+    override val tossPrompt = "Shake your phone or tap the moon blocks to toss them, and ask whether this is your slip"
     override val puaRules = "Sacred = confirmed · Laughing / No = shake again (not counted against your quota)\nOn the 3rd round the last slip is confirmed automatically"
     override fun puaLabel(result: PuaResult) = when (result) {
         PuaResult.SAK -> "Sacred: one up, one down. Heaven confirms this slip"

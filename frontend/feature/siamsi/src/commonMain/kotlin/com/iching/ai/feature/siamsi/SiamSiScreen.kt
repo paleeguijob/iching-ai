@@ -61,6 +61,7 @@ import com.iching.ai.oracle.SiamSiSlipContent
 import com.iching.ai.oracle.siamsiPreCastCopy
 import com.iching.ai.platform.ShakeAccumulator
 import com.iching.ai.platform.ZenSound
+import com.iching.ai.platform.rememberHaptics
 import com.iching.ai.platform.rememberShakeDetector
 import com.iching.ai.platform.rememberSoundPlayer
 import com.iching.ai.ui.components.PaperBackground
@@ -77,6 +78,7 @@ import kotlinx.coroutines.delay
 
 private const val RATTLE_EVERY_MILLIS = 420L
 private const val SHAKE_VISIBLE_MILLIS = 300L
+private const val BUZZ_EVERY_MILLIS = 140L
 
 /** One Siam Si draw: shake the cylinder, see the stick, toss the pua, open the slip. */
 @Composable
@@ -385,6 +387,7 @@ private const val TAP_SHAKE_MILLIS = 1_800L
 private fun ShakeStage(viewModel: SiamSiViewModel, soundEnabled: Boolean) {
     val detector = rememberShakeDetector()
     val sound = rememberSoundPlayer()
+    val haptics = rememberHaptics()
     val accumulator = remember { ShakeAccumulator() }
     var held by remember { mutableStateOf(false) }
     var lastShakeAt by remember { mutableLongStateOf(0L) }
@@ -398,7 +401,10 @@ private fun ShakeStage(viewModel: SiamSiViewModel, soundEnabled: Boolean) {
             if (lastShakeAt == 0L) viewModel.onShakeStarted()
             lastShakeAt = at
         }
-        if (accumulator.onSample(g, at)) onShaken()
+        if (accumulator.onSample(g, at)) {
+            haptics.thud()
+            onShaken()
+        }
     }
     DisposableEffect(detector) {
         detector.start { g -> sample(g) }
@@ -431,6 +437,13 @@ private fun ShakeStage(viewModel: SiamSiViewModel, soundEnabled: Boolean) {
         while (shaking && soundEnabled) {
             sound.play(ZenSound.STICK_RATTLE)
             delay(RATTLE_EVERY_MILLIS)
+        }
+    }
+    // The sticks knocking in the hand, felt even with the sound off.
+    LaunchedEffect(shaking) {
+        while (shaking) {
+            haptics.tick()
+            delay(BUZZ_EVERY_MILLIS)
         }
     }
     DrawStep(progress = 0.5f, button = null, onButton = {}, bottom = { HoldButton(strings.holdToShake, onHold) }) {
@@ -493,15 +506,19 @@ private fun PuaStep(
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = ZenSpacing.lg),
         )
-        Spacer(Modifier.height(ZenSpacing.xl + ZenSpacing.lg))
+        // The space above the blocks is where they fly when tossed.
+        Spacer(Modifier.weight(1f))
         PuaBlocks(result = shown, onToss = onToss)
-        Spacer(Modifier.height(ZenSpacing.xl))
-        if (shown != null) {
-            PuaResultCard(results, autoConfirmed)
-        } else if (results.isNotEmpty()) {
-            RoundDots(results)
-        }
         Spacer(Modifier.height(ZenSpacing.lg))
+        // Room kept for the result card, so the blocks do not jump when it appears after the toss.
+        Box(Modifier.fillMaxWidth().heightIn(min = 132.dp), contentAlignment = Alignment.TopCenter) {
+            if (shown != null) {
+                PuaResultCard(results, autoConfirmed)
+            } else if (results.isNotEmpty()) {
+                RoundDots(results)
+            }
+        }
+        Spacer(Modifier.height(ZenSpacing.sm))
         Text(
             strings.puaRules,
             style = MaterialTheme.typography.labelSmall,

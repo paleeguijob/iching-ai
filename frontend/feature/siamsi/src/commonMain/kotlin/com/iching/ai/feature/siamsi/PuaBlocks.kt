@@ -1,6 +1,26 @@
 package com.iching.ai.feature.siamsi
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameMillis
+import androidx.compose.ui.unit.Dp
+import com.iching.ai.platform.ShakeAccumulator
+import com.iching.ai.platform.rememberHaptics
+import com.iching.ai.platform.rememberShakeDetector
+import kotlin.math.sin
+import kotlin.time.Clock
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.ui.graphics.BlendMode
@@ -69,21 +89,76 @@ private fun PuaResult.faces(): Pair<Boolean, Boolean> = when (this) {
 }
 
 /**
- * The two crescent blocks with หงาย / คว่ำ under each. A new [result] replays a short toss before they settle;
- * null shows them resting, unlabelled. Tapping them tosses ([onToss], null once tossed).
+ * The two crescent blocks with หงาย / คว่ำ under each, sized to fill the width (up to [MAX_BLOCK_W] each). A new
+ * [result] replays a toss before they settle, with a firm buzz as they land; null shows them resting, unlabelled.
+ * While [onToss] is set they can be tossed by a tap or by shaking the phone: they bob gently to invite it, and
+ * rattle as if cupped in the hands while the phone shakes, until enough shaking throws them.
  */
 @Composable
 fun PuaBlocks(result: PuaResult?, onToss: (() -> Unit)?, modifier: Modifier = Modifier) {
+    val haptics = rememberHaptics()
     val hop = remember { Animatable(0f) }
     LaunchedEffect(result) {
         if (result == null) return@LaunchedEffect
         hop.snapTo(1f)
-        hop.animateTo(0f, tween(950, easing = LinearOutSlowInEasing))
+        launch {
+            snapshotFlow { hop.value }.first { it < LANDED }
+            haptics.thud()
+        }
+        hop.animateTo(0f, tween(TOSS_MILLIS, easing = LinearOutSlowInEasing))
     }
+
+    // A clock for the idle bob and the rattle, running only while the blocks wait to be tossed.
+    var seconds by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(onToss != null) {
+        if (onToss == null) return@LaunchedEffect
+        val start = withFrameMillis { it }
+        while (true) withFrameMillis { seconds = (it - start) / 1000f }
+    }
+
+    // Shaking the phone: each strong sample rattles the blocks for a moment; enough of it throws them.
+    var lastShakeAt by remember { mutableLongStateOf(0L) }
+    var rattling by remember { mutableStateOf(false) }
+    if (onToss != null) {
+        val detector = rememberShakeDetector()
+        val toss by rememberUpdatedState(onToss)
+        DisposableEffect(detector) {
+            val accumulator = ShakeAccumulator(thresholdG = SHAKE_G, needMillis = SHAKE_TOSS_MILLIS, maxGapMillis = 400)
+            detector.start { g ->
+                val at = Clock.System.now().toEpochMilliseconds()
+                if (g >= SHAKE_G) lastShakeAt = at
+                if (accumulator.onSample(g, at)) toss()
+            }
+            onDispose { detector.stop() }
+        }
+    }
+    LaunchedEffect(lastShakeAt) {
+        if (lastShakeAt == 0L) return@LaunchedEffect
+        rattling = true
+        delay(RATTLE_HOLD_MILLIS)
+        rattling = false
+    }
+    LaunchedEffect(rattling, onToss != null) {
+        while (rattling && onToss != null) {
+            haptics.tick()
+            delay(BUZZ_EVERY_MILLIS)
+        }
+    }
+    val rattle by animateFloatAsState(if (rattling && onToss != null) 1f else 0f, tween(120), label = "rattle")
+    val waiting = onToss != null && result == null
+    val motion = { i: Int ->
+        // Rotation and lift for block [i]: a slow bob while waiting, a quick knock about while rattled.
+        val t = seconds
+        val bob = if (waiting) sin(t * 2.4f + i * 1.7f) else 0f
+        val knock = sin(t * 38f + i * 2.1f) * rattle
+        Offset(x = bob * 1.6f + knock * 9f, y = bob * 3f - abs(sin(t * 31f + i)) * rattle * 10f)
+    }
+
     val (leftUp, rightUp) = result?.faces() ?: (true to false)
     val strings = LocalStrings.current.siamsi
-    Row(
+    BoxWithConstraints(
         modifier
+            .fillMaxWidth()
             .then(
                 if (onToss != null) {
                     Modifier.clickable(remember { MutableInteractionSource() }, indication = null, onClickLabel = strings.tossLabel, onClick = onToss)
@@ -92,28 +167,48 @@ fun PuaBlocks(result: PuaResult?, onToss: (() -> Unit)?, modifier: Modifier = Mo
                 },
             )
             .semantics { contentDescription = result?.let(strings::puaLabel) ?: strings.blocksDescription },
-        horizontalArrangement = Arrangement.spacedBy(34.dp),
-        verticalAlignment = Alignment.Top,
+        contentAlignment = Alignment.Center,
     ) {
-        Block(up = leftUp, spin = -1, hopProvider = { hop.value }, label = if (result != null) leftUp else null)
-        Block(up = rightUp, spin = 1, hopProvider = { hop.value }, label = if (result != null) rightUp else null)
+        val w = ((maxWidth - BLOCK_GAP) / 2).coerceAtMost(MAX_BLOCK_W)
+        val size = BlockSize(width = w, height = w * (52f / 96f), depth = w * (16f / 96f))
+        Row(horizontalArrangement = Arrangement.spacedBy(BLOCK_GAP), verticalAlignment = Alignment.Top) {
+            Block(leftUp, spin = -1, size, { hop.value }, { motion(0) }, label = if (result != null) leftUp else null)
+            Block(rightUp, spin = 1, size, { hop.value }, { motion(1) }, label = if (result != null) rightUp else null)
+        }
     }
 }
 
-/** Block size from the design (74×40 at 300 wide), scaled up for a phone; [BLOCK_DEPTH] is how much of its thickness shows. */
-private val BLOCK_W = 96.dp
-private val BLOCK_H = 52.dp
-private val BLOCK_DEPTH = 16.dp
+/** How big one block is drawn: its face [width]×[height] and the [depth] of thickness that shows. */
+private data class BlockSize(val width: Dp, val height: Dp, val depth: Dp)
+
+/** Each block takes half the width, up to this, so they read as the solid wooden pieces in the hand. */
+private val MAX_BLOCK_W = 168.dp
+private val BLOCK_GAP = 18.dp
 private const val LAYERS = 30
+private const val TOSS_MILLIS = 950
+/** The toss counts as landed once it is this close to the floor: the buzz goes then, not after the slow settle. */
+private const val LANDED = 0.06f
+private const val SHAKE_G = 1.8f
+/** Less shaking than the cylinder needs: the blocks are thrown with a flick, not a long rattle. */
+private const val SHAKE_TOSS_MILLIS = 450L
+private const val RATTLE_HOLD_MILLIS = 260L
+private const val BUZZ_EVERY_MILLIS = 120L
 
 /**
  * One crescent block drawn as a solid: its front face is a half-moon with a hollowed base, swept back and up
- * by [BLOCK_DEPTH] so the flat face (หงาย) or the lit curved back (คว่ำ) shows above it. Once the
+ * by its depth so the flat face (หงาย) or the lit curved back (คว่ำ) shows above it. Once the
  * renders ship (docs/design/3d-hexagram-pieces.md) they are drawn instead, tumbling the same way. While tossed it
  * tumbles end over end and spins, then lands on a soft ground shadow.
  */
 @Composable
-private fun Block(up: Boolean, spin: Int, hopProvider: () -> Float, label: Boolean?) {
+private fun Block(
+    up: Boolean,
+    spin: Int,
+    blockSize: BlockSize,
+    hopProvider: () -> Float,
+    motionProvider: () -> Offset,
+    label: Boolean?,
+) {
     val p = ZenColors.current
     // The หงาย one leaning left and the คว่ำ one right, as in the design.
     val upArt = rememberArt(ArtPaths.PUA_UP)
@@ -131,14 +226,14 @@ private fun Block(up: Boolean, spin: Int, hopProvider: () -> Float, label: Boole
     val top = if (up) lerp(p.puaLight, p.puaShade, 0.35f) else lerp(p.puaLight, Color.White, 0.12f)
     val side = if (up) p.puaDeep else p.puaDark
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(BLOCK_W, BLOCK_H + BLOCK_DEPTH)) {
+        Box(Modifier.size(blockSize.width, blockSize.height + blockSize.depth)) {
             Spacer(
                 Modifier.matchParentSize().drawBehind {
                     val t = 1f - hopProvider()
                     val air = 4f * t * (1f - t)
                     val spread = 1f - air * 0.4f
                     val w = size.width * 0.9f * spread
-                    val h = 12.dp.toPx() * spread
+                    val h = blockSize.width.toPx() * 0.13f * spread
                     drawOval(
                         p.cardShadow.copy(alpha = (p.cardShadow.alpha * 3f).coerceAtMost(0.4f) * (1f - air * 0.7f)),
                         topLeft = Offset((size.width - w) / 2, size.height - h * 0.6f),
@@ -154,7 +249,8 @@ private fun Block(up: Boolean, spin: Int, hopProvider: () -> Float, label: Boole
                         // 0 → 1 over the toss: up and back down in an arc, rather than starting at the top.
                         val t = 1f - hop
                         val air = 4f * t * (1f - t)
-                        rotationZ = lean + spin * 320f * hop
+                        val motion = motionProvider()
+                        rotationZ = lean + spin * 320f * hop + motion.x
                         if (art == null) {
                             rotationY = spin * 360f * hop
                             rotationX = 180f * hop
@@ -163,15 +259,16 @@ private fun Block(up: Boolean, spin: Int, hopProvider: () -> Float, label: Boole
                             rotationY = spin * 18f * air
                         }
                         cameraDistance = 12f * density
-                        translationY = -46.dp.toPx() * air
+                        // Thrown about a block-width up, so the bigger blocks still clear the floor in an arc.
+                        translationY = -blockSize.width.toPx() * 0.62f * air + motion.y.dp.toPx()
                     }
                     .drawWithCache {
                         if (art != null && flipArt != null) {
-                            val depth = BLOCK_DEPTH.toPx()
+                            val depth = blockSize.depth.toPx()
                             val shade = ColorFilter.tint(Color.Black.copy(alpha = 0.35f), BlendMode.SrcAtop)
                             return@drawWithCache onDrawBehind { drawTumblingBlock(art, flipArt, turns = hopProvider(), depth, shade) }
                         }
-                        val depth = BLOCK_DEPTH.toPx()
+                        val depth = blockSize.depth.toPx()
                         val shiftX = depth * 0.22f
                         val w = size.width - shiftX
                         val h = size.height - depth
@@ -201,14 +298,14 @@ private fun Block(up: Boolean, spin: Int, hopProvider: () -> Float, label: Boole
                     },
             )
         }
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(16.dp))
         Text(
             when (label) {
                 true -> LocalStrings.current.siamsi.blockUp
                 false -> LocalStrings.current.siamsi.blockDown
                 null -> " "
             },
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.titleSmall,
             color = ZenColors.InkSoft,
         )
     }
