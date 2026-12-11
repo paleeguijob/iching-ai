@@ -33,7 +33,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -82,6 +81,9 @@ import com.iching.ai.ui.components.ZenDialog
 import com.iching.ai.ui.theme.ZenColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.iching.ai.ui.components.readableWidth
+import com.iching.ai.ui.components.safeHorizontalPadding
+import com.iching.ai.ui.components.safeTopOnlyPadding
 
 @Composable
 fun DivinationScreen(
@@ -189,7 +191,8 @@ fun DivinationScreen(
             },
             page = {
                 Box(Modifier.fillMaxSize().background(warmColors().field)) {
-                    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+                    // Top only: the reading's sheet reaches the side edges, and each part keeps the sides clear itself.
+                    Column(Modifier.fillMaxSize().safeTopOnlyPadding()) {
                         WarmTopBar(
                             title = when (state.phase) {
                                 DivinationPhase.CASTING -> LocalStrings.current.divination.titleCasting
@@ -198,7 +201,7 @@ fun DivinationScreen(
                                 else -> LocalStrings.current.divination.titleReading
                             },
                             onBack = requestBack,
-                            modifier = Modifier.padding(horizontal = ZenSpacing.screen).padding(bottom = 8.dp),
+                            modifier = Modifier.safeHorizontalPadding().padding(horizontal = ZenSpacing.screen).padding(bottom = 8.dp),
                         )
                         AnimatedContent(
                             targetState = state.phase,
@@ -230,6 +233,7 @@ fun DivinationScreen(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
+                    .safeHorizontalPadding()
                     .padding(20.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(ZenColors.InkBlack.copy(alpha = 0.9f))
@@ -242,7 +246,7 @@ fun DivinationScreen(
 /** Year readings have no toss: the year hexagram arrives from the server. */
 @Composable
 private fun YearWaitingStage() {
-    Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().safeHorizontalPadding().padding(32.dp), contentAlignment = Alignment.Center) {
         Text(
             LocalStrings.current.divination.yearOpening,
             style = MaterialTheme.typography.bodyMedium,
@@ -280,7 +284,7 @@ private fun ReadingStage(
     onOpenCard: () -> Unit,
 ) {
     val cast = state.cast ?: run {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize().safeHorizontalPadding(), contentAlignment = Alignment.Center) {
             Text(state.error ?: "", color = ZenColors.CinnabarRed)
         }
         return
@@ -305,10 +309,10 @@ private fun ReadingStage(
             relating = cast.relating,
             createdAtMillis = null,
             onHexagramClick = onOpenHexagram,
-            modifier = Modifier.padding(horizontal = ZenSpacing.screen),
+            modifier = Modifier.safeHorizontalPadding().padding(horizontal = ZenSpacing.screen).readableWidth(),
         )
         Spacer(Modifier.height(12.dp))
-        JudgmentLine(cast.primary.judgment, Modifier.padding(horizontal = ZenSpacing.screen))
+        JudgmentLine(cast.primary.judgment, Modifier.safeHorizontalPadding().padding(horizontal = ZenSpacing.screen).readableWidth())
         Spacer(Modifier.height(24.dp))
         // The sheet holds the hermit's words and everything after them; it reaches the bottom on a short page.
         Column(
@@ -318,8 +322,10 @@ private fun ReadingStage(
                 .clip(WarmSheetShape)
                 .background(sheetColor)
                 .navigationBarsPadding()
+                .safeHorizontalPadding()
                 .padding(horizontal = 20.dp)
-                .padding(top = 20.dp),
+                .padding(top = 20.dp)
+                .readableWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
         if (state.phase != DivinationPhase.REVEAL && guides.reading) {

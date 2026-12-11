@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -57,6 +56,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.min
+import com.iching.ai.ui.components.readableWidth
+import com.iching.ai.ui.components.safeTopPadding
 
 private const val CARD_WIDTH_PX = 1080f
 private const val CARD_HEIGHT_PX = 1920f
@@ -162,13 +163,13 @@ private fun CardDialog(
             Modifier
                 .fillMaxSize()
                 .background(ZenColors.PaperShade)
-                .statusBarsPadding()
+                .safeTopPadding()
                 .navigationBarsPadding()
                 .padding(16.dp),
         ) {
             CardCanvas(layer, ready, pop = false, modifier = Modifier.weight(1f).fillMaxWidth(), card = card)
             CardNote(note, Modifier.align(Alignment.CenterHorizontally))
-            Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp).readableWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 actions(layer, ready)
             }
         }

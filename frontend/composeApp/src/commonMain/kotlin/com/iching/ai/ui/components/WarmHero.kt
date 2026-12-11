@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -38,6 +37,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -146,19 +146,19 @@ fun WarmTopBar(
 
 /**
  * The head of a tab's main page: its name on the warm field, the sheet's rounded edge rising under it,
- * the same two grounds as the home page. Sits as the first item of a list that has [bleed] side padding,
- * and reaches past it to the screen edges.
+ * the same two grounds as the home page. Sits as the first item of a list whose side padding is
+ * [safeSidePadding] of [bleed], and reaches past it to the screen edges; its words stay clear of the side safe areas.
  */
 @Composable
 fun WarmTabHeader(title: String, subtitle: String, modifier: Modifier = Modifier, bleed: Dp = ZenSpacing.screen) {
     val (field, sheet) = warmColors()
-    Column(modifier.fillMaxWidth().bleedHorizontally(bleed)) {
+    Column(modifier.fillMaxWidth().bleedPastSafeSides(bleed)) {
         Column(
             Modifier
                 .fillMaxWidth()
                 .extendColorAbove(field)
                 .background(field)
-                .statusBarsPadding()
+                .safeTopPadding()
                 .padding(horizontal = ZenSpacing.screen)
                 .padding(top = ZenSpacing.lg, bottom = ZenSpacing.lg),
         ) {
@@ -171,13 +171,25 @@ fun WarmTabHeader(title: String, subtitle: String, modifier: Modifier = Modifier
     }
 }
 
-/** Lays the content out [by] wider on each side than its slot, cancelling a parent's side padding. */
-internal fun Modifier.bleedHorizontally(by: Dp): Modifier = layout { measurable, constraints ->
-    val extra = by.roundToPx() * 2
+/**
+ * Lays the content out [by] plus the side safe area wider on each side than its slot, cancelling a parent's
+ * [safeSidePadding] of [by], so its ground reaches both screen edges. Pad the words inside with [safeTopPadding].
+ */
+@Composable
+internal fun Modifier.bleedPastSafeSides(by: Dp): Modifier {
+    val sides = safeSidePadding(by)
+    val direction = LocalLayoutDirection.current
+    return bleedHorizontally(left = sides.calculateLeftPadding(direction), right = sides.calculateRightPadding(direction))
+}
+
+/** Lays the content out [left] and [right] wider than its slot on those sides, cancelling a parent's side padding. */
+private fun Modifier.bleedHorizontally(left: Dp, right: Dp): Modifier = layout { measurable, constraints ->
+    val leftPx = left.roundToPx()
+    val extra = leftPx + right.roundToPx()
     if (!constraints.hasBoundedWidth || extra == 0) {
         val placeable = measurable.measure(constraints)
         return@layout layout(placeable.width, placeable.height) { placeable.place(0, 0) }
     }
     val placeable = measurable.measure(constraints.copy(minWidth = constraints.minWidth + extra, maxWidth = constraints.maxWidth + extra))
-    layout(placeable.width - extra, placeable.height) { placeable.place(-extra / 2, 0) }
+    layout(placeable.width - extra, placeable.height) { placeable.place(-leftPx, 0) }
 }

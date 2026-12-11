@@ -57,6 +57,8 @@ import com.iching.ai.ui.components.ZenPrimaryButton
 import com.iching.ai.ui.components.ZenSecondaryButton
 import com.iching.ai.ui.components.ZenDialog
 import com.iching.ai.ui.theme.ZenColors
+import com.iching.ai.ui.components.readableWidth
+import com.iching.ai.ui.components.safeHorizontalPadding
 
 /** Explains why the scroll shows raw scripture, with the ways to get the hermit's words. */
 @Composable
@@ -284,7 +286,9 @@ fun SafetyStage(message: String, onDone: () -> Unit) {
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .navigationBarsPadding()
-            .padding(horizontal = ZenSpacing.screen, vertical = 16.dp),
+            .safeHorizontalPadding()
+            .padding(horizontal = ZenSpacing.screen, vertical = 16.dp)
+            .readableWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {

@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -52,6 +51,9 @@ import com.iching.ai.ui.components.ZenDialog
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.theme.ZenColors
 import com.iching.ai.ui.theme.ZenSpacing
+import com.iching.ai.ui.components.readableWidth
+import com.iching.ai.ui.components.safeHorizontalPadding
+import com.iching.ai.ui.components.safeTopPadding
 
 /** The prefix the set files put on every book's name; the screens show the name without it. Thai data key, never displayed as is. */
 private const val SET_NAME_PREFIX = "เซียมซี"
@@ -117,7 +119,7 @@ fun SiamSiPickScreen(
 
     val (field, sheet) = warmColors()
     Column(Modifier.fillMaxSize().background(field)) {
-        Column(Modifier.statusBarsPadding().padding(horizontal = ZenSpacing.screen)) {
+        Column(Modifier.safeTopPadding().padding(horizontal = ZenSpacing.screen).readableWidth()) {
             WarmTopBar(title = strings.titleSiamsi, onBack = onBack)
             // The page name is in the bar; one line asks for the choice, so the sets sit high on the page.
             Text(
@@ -133,14 +135,16 @@ fun SiamSiPickScreen(
                 .fillMaxWidth()
                 .clip(WarmSheetShape)
                 .background(sheet)
-                .navigationBarsPadding(),
+                .navigationBarsPadding()
+                .safeHorizontalPadding(),
         ) {
             Column(
                 Modifier
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = ZenSpacing.screen)
-                    .padding(top = ZenSpacing.lg),
+                    .padding(top = ZenSpacing.lg)
+                    .readableWidth(),
             ) {
                 Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(ZenSpacing.sm + 4.dp)) {
                     sets.forEach { set ->
@@ -168,7 +172,7 @@ fun SiamSiPickScreen(
                 onClick = viewModel::onStart,
                 enabled = selected != null,
                 showSeal = false,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = ZenSpacing.screen, vertical = ZenSpacing.md),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = ZenSpacing.screen, vertical = ZenSpacing.md).readableWidth(),
             )
         }
     }

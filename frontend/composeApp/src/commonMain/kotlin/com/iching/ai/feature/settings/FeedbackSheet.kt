@@ -31,6 +31,7 @@ import com.iching.ai.ui.components.ZenPrimaryButton
 import com.iching.ai.ui.theme.ZenColors
 import com.iching.ai.ui.theme.ZenSpacing
 import com.iching.ai.ui.strings.LocalStrings
+import com.iching.ai.ui.components.safeHorizontalPadding
 
 /** A send in flight keeps the sheet up, so its result (thanks or the error) is seen; see PreCastSheet for the same guard. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -62,6 +63,7 @@ fun FeedbackSheet(
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .imePadding()
+                .safeHorizontalPadding()
                 .padding(horizontal = ZenSpacing.screen)
                 .padding(bottom = ZenSpacing.lg),
         ) {

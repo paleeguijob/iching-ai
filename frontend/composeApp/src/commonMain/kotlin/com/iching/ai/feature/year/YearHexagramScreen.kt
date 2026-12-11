@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -63,6 +62,9 @@ import com.iching.ai.ui.strings.LocalAppLanguage
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.strings.zodiacYearLabel
 import kotlinx.coroutines.delay
+import com.iching.ai.ui.components.readableWidth
+import com.iching.ai.ui.components.safeHorizontalPadding
+import com.iching.ai.ui.components.safeTopOnlyPadding
 
 /**
  * The year hexagram: the ritual first, then the result. [onShare] and [onAskHermit] show their button
@@ -101,11 +103,12 @@ fun YearHexagramScreen(
     val warm = warmColors()
     // The ritual stands on the warm field like the reading's toss; the result reads on the sheet.
     Box(Modifier.fillMaxSize().background(if (ui is YearUi.Result) warm.sheet else warm.field)) {
-        Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        // Top only: the ritual's sheet reaches the side edges, and each stage keeps the sides clear itself.
+        Column(Modifier.fillMaxSize().safeTopOnlyPadding()) {
             WarmTopBar(
                 if (ui is YearUi.Ritual) strings.ritualTitle else "",
                 onBack = onBack,
-                modifier = Modifier.padding(horizontal = ZenSpacing.screen).padding(bottom = 8.dp),
+                modifier = Modifier.safeHorizontalPadding().padding(horizontal = ZenSpacing.screen).padding(bottom = 8.dp),
             )
             when (ui) {
                 YearUi.Loading -> Message(strings.loading)
@@ -125,6 +128,7 @@ fun YearHexagramScreen(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
+                    .safeHorizontalPadding()
                     .padding(20.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(ZenColors.InkBlack.copy(alpha = 0.9f))
@@ -137,7 +141,7 @@ fun YearHexagramScreen(
 @Composable
 private fun Message(text: String, retry: (() -> Unit)? = null) {
     Column(
-        Modifier.fillMaxSize().padding(32.dp),
+        Modifier.fillMaxSize().safeHorizontalPadding().padding(32.dp).readableWidth(),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -200,7 +204,9 @@ private fun ResultStage(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .navigationBarsPadding()
-            .padding(horizontal = ZenSpacing.screen, vertical = 8.dp),
+            .safeHorizontalPadding()
+            .padding(horizontal = ZenSpacing.screen, vertical = 8.dp)
+            .readableWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         // 1. Header

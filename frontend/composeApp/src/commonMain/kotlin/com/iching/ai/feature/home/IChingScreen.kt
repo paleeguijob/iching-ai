@@ -34,7 +34,6 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -86,6 +85,9 @@ import com.iching.ai.ui.strings.HomeStrings
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.theme.ZenColors
 import com.iching.ai.ui.theme.ZenSpacing
+import com.iching.ai.ui.components.readableWidth
+import com.iching.ai.ui.components.safeHorizontalPadding
+import com.iching.ai.ui.components.safeTopPadding
 
 /**
  * The I Ching page, opened from Home: three coins that start the cast like the button does, the question box and
@@ -160,10 +162,10 @@ fun IChingScreen(
         WarmTopBar(
             title = strings.modeIching,
             onBack = onBack,
-            modifier = Modifier.statusBarsPadding().padding(horizontal = ZenSpacing.screen),
+            modifier = Modifier.safeTopPadding().padding(horizontal = ZenSpacing.screen),
         )
         Box(
-            Modifier.weight(1f).fillMaxWidth().padding(horizontal = ZenSpacing.screen).padding(bottom = ZenSpacing.lg),
+            Modifier.weight(1f).fillMaxWidth().safeHorizontalPadding().padding(horizontal = ZenSpacing.screen).padding(bottom = ZenSpacing.lg),
             contentAlignment = Alignment.Center,
         ) {
             // While typing the ritual shrinks to its question and the coins, so the band above the keyboard never goes blank.
@@ -174,9 +176,11 @@ fun IChingScreen(
                 .fillMaxWidth()
                 .clip(WarmSheetShape)
                 .background(sheetColor)
+                .safeHorizontalPadding()
                 .padding(horizontal = ZenSpacing.screen)
                 .padding(top = ZenSpacing.lg)
-                .bottomPaddingInLayout { max(ime.getBottom(this).toDp(), navBars.getBottom(this).toDp()) + ZenSpacing.md },
+                .bottomPaddingInLayout { max(ime.getBottom(this).toDp(), navBars.getBottom(this).toDp()) + ZenSpacing.md }
+                .readableWidth(),
         ) {
             // The topics stay in view from the start, so a seeker can pick one before tapping the box.
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {

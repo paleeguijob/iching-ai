@@ -38,6 +38,8 @@ import com.iching.ai.ui.components.HexagramFigure
 import com.iching.ai.ui.components.ZenPrimaryButton
 import com.iching.ai.ui.theme.ZenColors
 import com.iching.ai.ui.strings.LocalStrings
+import com.iching.ai.ui.components.readableWidth
+import com.iching.ai.ui.components.safeHorizontalPadding
 
 /**
  * The coin-toss stage shared by the reading and the year ritual: the hexagram building up line by line,
@@ -68,7 +70,7 @@ internal fun TossStage(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         // On the warm field: progress, the question, the coins and what the last toss gave.
-        Column(Modifier.fillMaxWidth().padding(horizontal = ZenSpacing.screen), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.fillMaxWidth().safeHorizontalPadding().padding(horizontal = ZenSpacing.screen).readableWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             CastProgress(tosses.size)
             Spacer(Modifier.height(ZenSpacing.md))
             Text(
@@ -128,8 +130,10 @@ internal fun TossStage(
                 .clip(WarmSheetShape)
                 .background(sheet)
                 .navigationBarsPadding()
+                .safeHorizontalPadding()
                 .padding(horizontal = ZenSpacing.screen)
-                .padding(top = 20.dp),
+                .padding(top = 20.dp)
+                .readableWidth(),
         ) {
         // Tall phones get a bigger hexagram, so the sheet is not left half empty under it.
         val roomy = maxHeight > 470.dp

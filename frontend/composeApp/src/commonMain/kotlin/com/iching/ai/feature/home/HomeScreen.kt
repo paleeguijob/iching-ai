@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -87,6 +86,9 @@ import com.iching.ai.ui.theme.LocalTabBarHeight
 import com.iching.ai.ui.theme.ZenColors
 import com.iching.ai.ui.theme.ZenSpacing
 import com.iching.ai.ui.theme.tabContentBottomPadding
+import com.iching.ai.ui.components.readableWidth
+import com.iching.ai.ui.components.safeHorizontalPadding
+import com.iching.ai.ui.components.safeTopPadding
 
 /**
  * Home: the seeker chooses how to ask. A warm band carries the greeting and the sage; below it a rounded sheet
@@ -149,9 +151,10 @@ fun HomeScreen(
                     .fillMaxWidth()
                     .extendColorAbove(heroField)
                     .background(heroField)
-                    .statusBarsPadding()
+                    .safeTopPadding()
                     .padding(horizontal = ZenSpacing.screen)
-                    .padding(bottom = 20.dp + SheetOverlap),
+                    .padding(bottom = 20.dp + SheetOverlap)
+                    .readableWidth(),
             ) {
                 // Settings live in the tab bar's "More"; the row keeps the height the gear gave it.
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -196,9 +199,11 @@ fun HomeScreen(
                     .offset(y = -SheetOverlap)
                     .clip(WarmSheetShape)
                     .background(sheet)
+                    .safeHorizontalPadding()
                     .padding(horizontal = ZenSpacing.screen)
                     .padding(top = ZenSpacing.lg)
-                    .padding(bottom = tabContentBottomPadding(LocalTabBarHeight.current)),
+                    .padding(bottom = tabContentBottomPadding(LocalTabBarHeight.current))
+                    .readableWidth(),
             ) {
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max).graphicsLayer { alpha = cardsAlpha }, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     MethodCard(

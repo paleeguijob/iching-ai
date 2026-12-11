@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Check
@@ -30,6 +29,8 @@ import com.iching.ai.ui.strings.LocalAppLanguage
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.theme.ZenColors
 import com.iching.ai.ui.theme.ZenSpacing
+import com.iching.ai.ui.components.readableWidth
+import com.iching.ai.ui.components.safeTopPadding
 
 /** Settings > Language. Choosing swaps the language app-wide, which also returns the app to Home. */
 @Composable
@@ -37,9 +38,9 @@ fun LanguageSettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val strings = LocalStrings.current
     val selected = LocalAppLanguage.current
     PaperBackground(showMountains = false) {
-        Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        Column(Modifier.fillMaxSize().safeTopPadding()) {
             WarmTopBar(strings.settings.language, onBack = onBack, modifier = Modifier.padding(horizontal = ZenSpacing.screen).padding(bottom = 8.dp))
-            Column(Modifier.padding(horizontal = ZenSpacing.screen, vertical = ZenSpacing.xs)) {
+            Column(Modifier.padding(horizontal = ZenSpacing.screen, vertical = ZenSpacing.xs).readableWidth()) {
                 ZenCard(contentPadding = PaddingValues(0.dp)) {
                     LanguageRow(strings.onboarding.languageThai, selected == AppLanguage.TH) { viewModel.setLanguage(AppLanguage.TH) }
                     ZenCardDivider()

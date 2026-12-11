@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -72,6 +71,8 @@ import com.iching.ai.ui.theme.ZenMotion
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
+import com.iching.ai.ui.components.readableWidth
+import com.iching.ai.ui.components.safeTopPadding
 
 /**
  * The page a new reading opens on. While the hermit writes, it shows the hexagram and the hermit at work;
@@ -138,7 +139,7 @@ private fun CardPageFrame(onClose: () -> Unit, modifier: Modifier, content: @Com
         modifier
             .fillMaxSize()
             .background(warmColors().field)
-            .statusBarsPadding()
+            .safeTopPadding()
             .navigationBarsPadding()
             .padding(horizontal = ZenSpacing.screen),
     ) {
@@ -324,7 +325,7 @@ private fun CardWithActions(
             )
         }
         Row(
-            Modifier.fillMaxWidth().padding(top = 12.dp),
+            Modifier.fillMaxWidth().padding(top = 12.dp).readableWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceEvenly,
         ) {
@@ -345,7 +346,7 @@ private fun CardWithActions(
         ZenPrimaryButton(
             readInFull,
             onClick = onReadInFull,
-            modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 12.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 12.dp).readableWidth(),
         )
     }
 }

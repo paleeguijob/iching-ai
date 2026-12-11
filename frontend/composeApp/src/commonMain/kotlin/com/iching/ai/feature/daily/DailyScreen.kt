@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -54,6 +53,9 @@ import com.iching.ai.ui.components.ZenPrimaryButton
 import com.iching.ai.ui.components.ZenSecondaryButton
 import com.iching.ai.ui.components.ZenDialog
 import com.iching.ai.ui.theme.ZenColors
+import com.iching.ai.ui.components.readableWidth
+import com.iching.ai.ui.components.safeHorizontalPadding
+import com.iching.ai.ui.components.safeTopOnlyPadding
 
 @Composable
 fun DailyScreen(
@@ -78,8 +80,9 @@ fun DailyScreen(
 
     val (field, sheet) = warmColors()
     Box(Modifier.fillMaxSize().background(field)) {
-        Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            WarmTopBar(strings.title, onBack = onBack, modifier = Modifier.padding(horizontal = ZenSpacing.screen).padding(bottom = 8.dp))
+        // Top only: the sheet reaches the side edges, and each part keeps the sides clear itself.
+        Column(Modifier.fillMaxSize().safeTopOnlyPadding()) {
+            WarmTopBar(strings.title, onBack = onBack, modifier = Modifier.safeHorizontalPadding().padding(horizontal = ZenSpacing.screen).padding(bottom = 8.dp))
             val hexagram = state.hexagram ?: return@Column
             val scroll = rememberScrollState()
             val sheetEdge = remember { SheetEdge() }
@@ -92,7 +95,7 @@ fun DailyScreen(
                 ) {
                     // On the warm field: today's hexagram and the sage's message for the day.
                     Column(
-                        Modifier.fillMaxWidth().padding(horizontal = ZenSpacing.screen).padding(top = 8.dp),
+                        Modifier.fillMaxWidth().safeHorizontalPadding().padding(horizontal = ZenSpacing.screen).padding(top = 8.dp).readableWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         HexagramFigure(hexagram.pattern, lineWidth = 104.dp, lineHeight = 11.dp, gap = 12.dp)
@@ -124,8 +127,10 @@ fun DailyScreen(
                             .clip(WarmSheetShape)
                             .background(sheet)
                             .navigationBarsPadding()
+                            .safeHorizontalPadding()
                             .padding(horizontal = ZenSpacing.screen)
-                            .padding(top = 20.dp),
+                            .padding(top = 20.dp)
+                            .readableWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         val week = state.week

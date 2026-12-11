@@ -58,6 +58,8 @@ import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.strings.PrayerText
 import com.iching.ai.ui.theme.ZenColors
 import com.iching.ai.ui.theme.ZenSpacing
+import com.iching.ai.ui.components.readableWidth
+import com.iching.ai.ui.components.safeHorizontalPadding
 
 /**
  * The prayer said before every reading: the words to say, a voice that can read them aloud, and the button that
@@ -75,8 +77,9 @@ fun PrayerDialog(prayer: PrayerText, confirm: String, onPrayed: () -> Unit, onDi
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(
             Modifier
+                .safeHorizontalPadding()
                 .padding(horizontal = 20.dp)
-                .fillMaxWidth()
+                .readableWidth()
                 .background(ZenColors.PaperCream, RoundedCornerShape(24.dp))
                 .verticalScroll(rememberScrollState())
                 .padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 10.dp),

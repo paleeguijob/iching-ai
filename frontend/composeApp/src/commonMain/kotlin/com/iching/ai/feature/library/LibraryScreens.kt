@@ -40,7 +40,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -81,6 +80,9 @@ import com.iching.ai.ui.components.LineGlyph
 import com.iching.ai.ui.components.PaperBackground
 import com.iching.ai.ui.components.SectionLabel
 import com.iching.ai.ui.theme.ZenColors
+import com.iching.ai.ui.components.readableWidth
+import com.iching.ai.ui.components.safeSidePadding
+import com.iching.ai.ui.components.safeTopPadding
 
 @Composable
 fun LibraryScreen(viewModel: LibraryViewModel, onOpenHexagram: (Int) -> Unit) {
@@ -92,7 +94,7 @@ fun LibraryScreen(viewModel: LibraryViewModel, onOpenHexagram: (Int) -> Unit) {
     Box(Modifier.fillMaxSize().background(warmColors().sheet)) {
         LazyColumn(
             modifier = Modifier.fillMaxSize().imePadding(),
-            contentPadding = PaddingValues(start = ZenSpacing.screen, end = ZenSpacing.screen, bottom = bottom),
+            contentPadding = safeSidePadding(ZenSpacing.screen, bottom = bottom),
         ) {
             item(contentType = "header") {
                 Column {
@@ -100,7 +102,7 @@ fun LibraryScreen(viewModel: LibraryViewModel, onOpenHexagram: (Int) -> Unit) {
                     TextField(
                         value = state.query,
                         onValueChange = viewModel::onQueryChange,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).readableWidth(),
                         singleLine = true,
                         leadingIcon = { Icon(Icons.Outlined.Search, null, tint = ZenColors.InkFaint) },
                         trailingIcon = {
@@ -126,7 +128,7 @@ fun LibraryScreen(viewModel: LibraryViewModel, onOpenHexagram: (Int) -> Unit) {
                 }
             }
             item(contentType = "filter") {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(ZenSpacing.sm)) {
+                LazyRow(Modifier.readableWidth(), horizontalArrangement = Arrangement.spacedBy(ZenSpacing.sm)) {
                     item { ZenChip(library.filterAll, state.trigram == null, onClick = { viewModel.onTrigramChange(null) }) }
                     items(Trigram.entries) { t ->
                         ZenChip("${t.symbol} ${strings.common.trigramNature(t)}", state.trigram == t, onClick = { viewModel.onTrigramChange(t) })
@@ -135,12 +137,14 @@ fun LibraryScreen(viewModel: LibraryViewModel, onOpenHexagram: (Int) -> Unit) {
                 Spacer(Modifier.height(ZenSpacing.md))
             }
             itemsIndexed(visible, key = { _, h -> h.id }, contentType = { _, _ -> "hexagram" }) { index, hexagram ->
-                HexagramRow(
-                    hexagram,
-                    first = index == 0,
-                    last = index == visible.lastIndex,
-                    onClick = { onOpenHexagram(hexagram.id) },
-                )
+                Box(Modifier.readableWidth()) {
+                    HexagramRow(
+                        hexagram,
+                        first = index == 0,
+                        last = index == visible.lastIndex,
+                        onClick = { onOpenHexagram(hexagram.id) },
+                    )
+                }
             }
             if (!state.isLoading && visible.isEmpty()) {
                 item(contentType = "empty") {
@@ -149,7 +153,7 @@ fun LibraryScreen(viewModel: LibraryViewModel, onOpenHexagram: (Int) -> Unit) {
                         style = MaterialTheme.typography.bodyMedium,
                         color = ZenColors.InkSoft,
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().padding(32.dp),
+                        modifier = Modifier.fillMaxWidth().padding(32.dp).readableWidth(),
                     )
                 }
             }
@@ -198,7 +202,7 @@ fun HexagramDetailScreen(viewModel: HexagramDetailViewModel, onBack: () -> Unit)
     val lang = LocalAppLanguage.current
     val library = strings.library
     PaperBackground(showMountains = false) {
-        Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        Column(Modifier.fillMaxSize().safeTopPadding()) {
             val h = hexagram
             WarmTopBar(
                 h?.let { "${it.nameCn} · ${it.shortName(lang)}" }.orEmpty(),
@@ -211,7 +215,8 @@ fun HexagramDetailScreen(viewModel: HexagramDetailViewModel, onBack: () -> Unit)
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
                     .navigationBarsPadding()
-                    .padding(horizontal = ZenSpacing.screen),
+                    .padding(horizontal = ZenSpacing.screen)
+                    .readableWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(library.hexagramNumber(h.id), style = MaterialTheme.typography.labelLarge, color = ZenColors.CinnabarRed)

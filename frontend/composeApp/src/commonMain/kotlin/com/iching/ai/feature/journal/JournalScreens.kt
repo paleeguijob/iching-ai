@@ -41,7 +41,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -131,6 +130,10 @@ import com.iching.ai.domain.model.QuestionCategory
 import com.iching.ai.ui.strings.CommonStrings
 import kotlin.math.abs
 import kotlinx.coroutines.launch
+import com.iching.ai.ui.components.readableWidth
+import com.iching.ai.ui.components.safeHorizontalPadding
+import com.iching.ai.ui.components.safeSidePadding
+import com.iching.ai.ui.components.safeTopPadding
 
 @Composable
 fun JournalScreen(
@@ -196,8 +199,9 @@ private fun JournalPages(
             Modifier
                 .fillMaxWidth()
                 .background(warmColors().field)
-                .statusBarsPadding()
-                .padding(horizontal = ZenSpacing.screen),
+                .safeTopPadding()
+                .padding(horizontal = ZenSpacing.screen)
+                .readableWidth(),
         ) {
             Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (searching) {
@@ -304,7 +308,9 @@ private fun TopicChips(categories: List<QuestionCategory>, selected: QuestionCat
         Modifier
             .fillMaxWidth()
             .background(ZenColors.Card)
-            .drawBehind { drawLine(edge, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) },
+            .drawBehind { drawLine(edge, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }
+            .safeHorizontalPadding()
+            .readableWidth(),
         contentPadding = PaddingValues(horizontal = ZenSpacing.screen, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -374,7 +380,7 @@ private fun JournalList(
     val divider = ZenColors.current.outlineVariant
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = tabContentBottomPadding(LocalTabBarHeight.current)),
+        contentPadding = safeSidePadding(bottom = tabContentBottomPadding(LocalTabBarHeight.current)),
     ) {
         months.forEach { month ->
             item(key = "month-${month.label}", contentType = "month") {
@@ -382,12 +388,14 @@ private fun JournalList(
                     month.label,
                     style = MaterialTheme.typography.labelMedium,
                     color = ZenColors.InkSoft,
-                    modifier = Modifier.padding(start = ZenSpacing.screen, end = ZenSpacing.screen, top = 14.dp, bottom = 4.dp),
+                    modifier = Modifier.readableWidth().padding(start = ZenSpacing.screen, end = ZenSpacing.screen, top = 14.dp, bottom = 4.dp),
                 )
             }
             items(month.entries, key = { it.reading.id }, contentType = { "reading" }) { entry ->
-                JournalRow(entry, onClick = { onOpenEntry(entry.reading.id) }, onAction = onAction)
-                Box(Modifier.padding(start = ZenSpacing.screen + 56.dp).fillMaxWidth().height(1.dp).background(divider))
+                Column(Modifier.readableWidth()) {
+                    JournalRow(entry, onClick = { onOpenEntry(entry.reading.id) }, onAction = onAction)
+                    Box(Modifier.padding(start = ZenSpacing.screen + 56.dp).fillMaxWidth().height(1.dp).background(divider))
+                }
             }
         }
         if (hiddenCount > 0) {
@@ -395,6 +403,7 @@ private fun JournalList(
                 Row(
                     Modifier
                         .fillMaxWidth()
+                        .readableWidth()
                         .clickable(onClick = onOpenPaywall)
                         .padding(horizontal = ZenSpacing.screen, vertical = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -555,8 +564,10 @@ private fun EmptyJournalPage(art: String, title: String, body: String?, action: 
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
+            .safeHorizontalPadding()
             .padding(horizontal = 32.dp)
-            .padding(top = 40.dp, bottom = tabContentBottomPadding(LocalTabBarHeight.current)),
+            .padding(top = 40.dp, bottom = tabContentBottomPadding(LocalTabBarHeight.current))
+            .readableWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         sage?.let {
@@ -579,7 +590,7 @@ private fun EmptyJournalPage(art: String, title: String, body: String?, action: 
 private fun EmptyJournal(onStartCasting: () -> Unit) {
     val strings = LocalStrings.current.journal
     Column(
-        Modifier.fillMaxSize().statusBarsPadding().padding(32.dp),
+        Modifier.fillMaxSize().safeTopPadding().padding(32.dp).readableWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -613,7 +624,7 @@ fun JournalEntryScreen(
     val journal = strings.journal
     var confirmDelete by remember { mutableStateOf(false) }
     PaperBackground(showMountains = false) {
-        Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        Column(Modifier.fillMaxSize().safeTopPadding()) {
             WarmTopBar(journal.title, onBack = onBack, modifier = Modifier.padding(horizontal = ZenSpacing.screen).padding(bottom = 8.dp)) {
                 IconButton(onClick = { confirmDelete = true }) {
                     Icon(Icons.Outlined.DeleteOutline, contentDescription = journal.deleteDescription, tint = ZenColors.InkSoft)
@@ -632,7 +643,8 @@ fun JournalEntryScreen(
                     .imePadding()
                     .verticalScroll(rememberScrollState())
                     .navigationBarsPadding()
-                    .padding(horizontal = 20.dp, vertical = 8.dp),
+                    .padding(horizontal = 20.dp, vertical = 8.dp)
+                    .readableWidth(),
             ) {
                 CastSummary(
                     question = e.reading.question,
@@ -711,7 +723,8 @@ private fun SiamSiJournalDetail(
             .imePadding()
             .verticalScroll(rememberScrollState())
             .navigationBarsPadding()
-            .padding(horizontal = 20.dp, vertical = 8.dp),
+            .padding(horizontal = 20.dp, vertical = 8.dp)
+            .readableWidth(),
     ) {
         Text(
             "${formatShortDate(reading.createdAtMillis, lang)} · ${formatTime(reading.createdAtMillis, lang)}",

@@ -2,6 +2,8 @@ package com.iching.ai.feature.home
 
 import com.iching.ai.ui.components.WarmTopBar
 import com.iching.ai.feature.prayer.PrayerDialog
+import com.iching.ai.ui.components.readableWidth
+import com.iching.ai.ui.components.safeTopPadding
 
 import com.iching.ai.ui.theme.ZenSpacing
 import com.iching.ai.ui.strings.LocalStrings
@@ -16,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -85,9 +86,9 @@ fun AskYearScreen(
     var question by rememberSaveable { mutableStateOf(yearSample) }
 
     PaperBackground {
-        Column(Modifier.fillMaxSize().statusBarsPadding().imePadding().verticalScroll(rememberScrollState())) {
+        Column(Modifier.fillMaxSize().safeTopPadding().imePadding().verticalScroll(rememberScrollState())) {
             WarmTopBar(LocalStrings.current.home.askYearTitle, onBack = onBack, modifier = Modifier.padding(horizontal = ZenSpacing.screen).padding(bottom = 8.dp))
-            Column(Modifier.padding(horizontal = ZenSpacing.screen)) {
+            Column(Modifier.padding(horizontal = ZenSpacing.screen).readableWidth()) {
                 Spacer(Modifier.height(24.dp))
                 QuestionField(question, onChange = { question = it })
                 Spacer(Modifier.height(12.dp))

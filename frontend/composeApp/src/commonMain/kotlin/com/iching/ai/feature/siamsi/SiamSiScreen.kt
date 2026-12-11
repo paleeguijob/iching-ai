@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -73,6 +72,8 @@ import com.iching.ai.ui.theme.ZenColors
 import com.iching.ai.ui.theme.ZenSpacing
 import kotlinx.coroutines.delay
 import kotlin.time.Clock
+import com.iching.ai.ui.components.safeTopPadding
+import com.iching.ai.ui.components.readableWidth
 
 private const val RATTLE_EVERY_MILLIS = 420L
 private const val SHAKE_VISIBLE_MILLIS = 300L
@@ -186,7 +187,7 @@ fun SiamSiScreen(
         },
         page = {
             Box(Modifier.fillMaxSize().background(if (slip != null) warm.sheet else warm.field)) {
-                Column(Modifier.fillMaxSize().statusBarsPadding()) {
+                Column(Modifier.fillMaxSize().safeTopPadding()) {
                     val puaNumber = when (val s = stage) {
                         is SiamSiStage.Tossing -> s.number
                         is SiamSiStage.Pua -> s.progress.rounds.last().stick
@@ -254,7 +255,8 @@ fun SiamSiScreen(
                                     .weight(1f)
                                     .verticalScroll(rememberScrollState())
                                     .navigationBarsPadding()
-                                    .padding(horizontal = ZenSpacing.screen, vertical = ZenSpacing.sm),
+                                    .padding(horizontal = ZenSpacing.screen, vertical = ZenSpacing.sm)
+                                    .readableWidth(),
                             ) {
                                 SiamSiSlipContent(
                                     set = set,
@@ -337,7 +339,7 @@ private fun DrawStep(
     notice: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(Modifier.fillMaxSize().navigationBarsPadding()) {
+    Column(Modifier.fillMaxSize().navigationBarsPadding().readableWidth()) {
         Spacer(Modifier.height(ZenSpacing.sm))
         DrawProgress(progress)
         Column(

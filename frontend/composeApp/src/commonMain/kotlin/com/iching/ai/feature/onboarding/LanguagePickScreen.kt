@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,6 +22,8 @@ import com.iching.ai.ui.components.ZenPrimaryButton
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.theme.ZenColors
 import com.iching.ai.ui.theme.ZenSpacing
+import com.iching.ai.ui.components.readableWidth
+import com.iching.ai.ui.components.safeTopPadding
 
 /**
  * First launch, before the disclaimer: Thai or English. The text is the same in both languages on purpose,
@@ -33,7 +34,7 @@ fun LanguagePickScreen(onPick: (AppLanguage) -> Unit) {
     val strings = LocalStrings.current.onboarding
     PaperBackground(showMountains = true) {
         Column(
-            Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = ZenSpacing.screen),
+            Modifier.fillMaxSize().safeTopPadding().navigationBarsPadding().padding(horizontal = ZenSpacing.screen).readableWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {

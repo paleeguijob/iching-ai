@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -64,6 +63,8 @@ import com.iching.ai.ui.components.ZenSecondaryButton
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.theme.ZenColors
 import kotlinx.coroutines.delay
+import com.iching.ai.ui.components.readableWidth
+import com.iching.ai.ui.components.safeTopPadding
 
 @Composable
 fun PaywallScreen(viewModel: PaywallViewModel, onClose: () -> Unit) {
@@ -79,7 +80,7 @@ fun PaywallScreen(viewModel: PaywallViewModel, onClose: () -> Unit) {
     }
 
     PaperBackground(showMountains = false) {
-        Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        Column(Modifier.fillMaxSize().safeTopPadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onClose) { Icon(Icons.Outlined.Close, contentDescription = strings.common.close, tint = ZenColors.InkBlack) }
             }
@@ -88,7 +89,8 @@ fun PaywallScreen(viewModel: PaywallViewModel, onClose: () -> Unit) {
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
                     .navigationBarsPadding()
-                    .padding(horizontal = ZenSpacing.screen),
+                    .padding(horizontal = ZenSpacing.screen)
+                    .readableWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 FloatingArt(Modifier.size(156.dp), shadow = false) {

@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
@@ -83,6 +82,8 @@ import com.iching.ai.ui.theme.ZenMotion
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.random.Random
+import com.iching.ai.ui.components.readableWidth
+import com.iching.ai.ui.components.safeTopPadding
 
 /** The three things a newcomer needs before the first cast: what to ask, how the coins work, what comes back. */
 private enum class IntroPage { ASK, CAST, READ }
@@ -126,7 +127,7 @@ private fun IntroFlow(withDisclaimer: Boolean, onFinish: () -> Unit, onClose: ((
         Column(
             Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
+                .safeTopPadding()
                 .navigationBarsPadding(),
         ) {
             Row(
@@ -170,7 +171,7 @@ private fun IntroFlow(withDisclaimer: Boolean, onFinish: () -> Unit, onClose: ((
             }
 
             Column(
-                Modifier.fillMaxWidth().padding(horizontal = ZenSpacing.screen),
+                Modifier.fillMaxWidth().padding(horizontal = ZenSpacing.screen).readableWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 StepMarks(count = pageCount, current = page)
@@ -221,16 +222,10 @@ private fun IntroPageContent(page: IntroPage, active: Boolean) {
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val compact = maxHeight < 520.dp
-        // Centred in the space between the top bar and the button; scrolls instead when the font is large.
-        Column(
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .heightIn(min = maxHeight)
-                .padding(horizontal = ZenSpacing.screen),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
+        // A wide, short window (an unfolded iPhone Duo) stacks the picture beside the words, not above them,
+        // so the page fits its height instead of spilling under the step marks.
+        val sideBySide = maxWidth >= 600.dp && maxWidth > maxHeight
+        val visual: @Composable () -> Unit = {
             Box(
                 Modifier.fillMaxWidth().heightIn(min = if (compact) 220.dp else 300.dp),
                 contentAlignment = Alignment.Center,
@@ -241,34 +236,69 @@ private fun IntroPageContent(page: IntroPage, active: Boolean) {
                     IntroPage.READ -> ReadVisual()
                 }
             }
-            Spacer(Modifier.height(ZenSpacing.lg))
-            Text(
-                title,
-                style = MaterialTheme.typography.headlineMedium,
-                color = ZenColors.InkBlack,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(ZenSpacing.md))
-            Text(
-                body,
-                style = MaterialTheme.typography.bodyLarge,
-                color = ZenColors.InkSoft,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.widthIn(max = 420.dp),
-            )
-            if (page == IntroPage.READ) {
-                Spacer(Modifier.height(ZenSpacing.md))
-                Text(
-                    strings.readNote,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = ZenColors.InkSoft,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.widthIn(max = 420.dp),
-                )
+        }
+        val words: @Composable () -> Unit = { IntroWords(page, title, body) }
+        // Centred in the space between the top bar and the button; scrolls instead when the font is large.
+        if (sideBySide) {
+            Row(
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .heightIn(min = maxHeight)
+                    .padding(horizontal = ZenSpacing.screen),
+                horizontalArrangement = Arrangement.spacedBy(ZenSpacing.lg, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.weight(1f).widthIn(max = 420.dp), contentAlignment = Alignment.Center) { visual() }
+                Column(Modifier.weight(1f).widthIn(max = 420.dp), horizontalAlignment = Alignment.CenterHorizontally) { words() }
             }
-            Spacer(Modifier.height(ZenSpacing.lg))
+        } else {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .heightIn(min = maxHeight)
+                    .padding(horizontal = ZenSpacing.screen),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                visual()
+                Spacer(Modifier.height(ZenSpacing.lg))
+                words()
+            }
         }
     }
+}
+
+/** A page's title and body, with the reading page's note under them. */
+@Composable
+private fun IntroWords(page: IntroPage, title: String, body: String) {
+    val strings = LocalStrings.current.onboarding
+    Text(
+        title,
+        style = MaterialTheme.typography.headlineMedium,
+        color = ZenColors.InkBlack,
+        textAlign = TextAlign.Center,
+    )
+    Spacer(Modifier.height(ZenSpacing.md))
+    Text(
+        body,
+        style = MaterialTheme.typography.bodyLarge,
+        color = ZenColors.InkSoft,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.widthIn(max = 420.dp),
+    )
+    if (page == IntroPage.READ) {
+        Spacer(Modifier.height(ZenSpacing.md))
+        Text(
+            strings.readNote,
+            style = MaterialTheme.typography.bodySmall,
+            color = ZenColors.InkSoft,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.widthIn(max = 420.dp),
+        )
+    }
+    Spacer(Modifier.height(ZenSpacing.lg))
 }
 
 /** The question box as home shows it, cycling through the sample questions of each category. */
@@ -444,7 +474,8 @@ private fun DisclaimerPage() {
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .heightIn(min = maxHeight)
-            .padding(horizontal = ZenSpacing.screen),
+            .padding(horizontal = ZenSpacing.screen)
+            .readableWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {

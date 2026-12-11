@@ -71,7 +71,9 @@ fun InkTabBar(tabs: List<InkTab>, selectedIndex: Int, onSelect: (Int) -> Unit, m
         modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+            .safeHorizontalPadding()
+            .padding(start = 16.dp, end = 16.dp, bottom = 8.dp)
+            .readableWidth(),
     ) {
         Row(
             Modifier

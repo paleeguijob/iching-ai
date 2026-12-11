@@ -27,6 +27,7 @@ import com.iching.ai.ui.components.ZenSecondaryButton
 import com.iching.ai.ui.theme.ZenColors
 import com.iching.ai.ui.strings.HomeStrings
 import com.iching.ai.ui.strings.LocalStrings
+import com.iching.ai.ui.components.safeHorizontalPadding
 
 /** The words that differ between an I Ching cast and a Siam Si interpretation. */
 data class PreCastCopy(val adButton: String, val withoutWords: String, val ready: String)
@@ -59,7 +60,7 @@ fun PreCastSheet(
     )
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = ZenColors.PaperCream) {
         Column(
-            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = ZenSpacing.screen).padding(bottom = 20.dp),
+            Modifier.fillMaxWidth().navigationBarsPadding().safeHorizontalPadding().padding(horizontal = ZenSpacing.screen).padding(bottom = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(

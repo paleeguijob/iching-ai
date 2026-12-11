@@ -10,7 +10,7 @@ import com.iching.ai.ui.components.ArtPaths
 import com.iching.ai.ui.components.Illustration
 import com.iching.ai.ui.components.SageAvatar
 import com.iching.ai.ui.components.warmColors
-import com.iching.ai.ui.components.bleedHorizontally
+import com.iching.ai.ui.components.bleedPastSafeSides
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.draw.shadow
@@ -40,6 +40,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.iching.ai.ui.components.readableWidth
+import com.iching.ai.ui.components.safeSidePadding
+import com.iching.ai.ui.components.safeTopPadding
 
 import androidx.compose.ui.semantics.selected
 import com.iching.ai.ui.theme.ZenSpacing
@@ -70,7 +73,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -197,7 +199,7 @@ fun SettingsScreen(
         ) { shown ->
             PaperBackground(showMountains = false) {
                 // The main page is a tab: its warm head runs up under the status bar and holds the title. Sub-pages step back to it.
-                Column(Modifier.fillMaxSize().then(if (shown == SettingsPage.MAIN) Modifier else Modifier.statusBarsPadding())) {
+                Column(Modifier.fillMaxSize().then(if (shown == SettingsPage.MAIN) Modifier else Modifier.safeTopPadding())) {
                     if (shown != SettingsPage.MAIN) {
                         WarmTopBar(
                             shown.title(st),
@@ -211,10 +213,10 @@ fun SettingsScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = ZenColors.PaperCream,
                             modifier = Modifier
-                                .then(if (shown == SettingsPage.MAIN) Modifier.statusBarsPadding() else Modifier)
+                                .then(if (shown == SettingsPage.MAIN) Modifier.safeTopPadding() else Modifier)
                                 .padding(horizontal = ZenSpacing.screen)
                                 .padding(bottom = ZenSpacing.sm)
-                                .fillMaxWidth()
+                                .readableWidth()
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(ZenColors.BambooDeep)
                                 .padding(12.dp),
@@ -224,103 +226,108 @@ fun SettingsScreen(
                             Modifier
                                 .fillMaxSize()
                                 .verticalScroll(if (shown == SettingsPage.MAIN) mainScroll else rememberScrollState())
-                                .padding(horizontal = ZenSpacing.screen)
-                                .padding(top = if (shown == SettingsPage.MAIN) 0.dp else ZenSpacing.xs, bottom = tabContentBottomPadding(LocalTabBarHeight.current)),
+                                // The main page has no top bar to keep the sides clear, and its warm head reaches past them.
+                                .then(if (shown == SettingsPage.MAIN) Modifier.padding(safeSidePadding(ZenSpacing.screen)) else Modifier.padding(horizontal = ZenSpacing.screen))
+                                .padding(top = if (shown == SettingsPage.MAIN) 0.dp else ZenSpacing.xs, bottom = tabContentBottomPadding(LocalTabBarHeight.current))
+                                // The main page's warm head spans the screen, so there only the cards below it are narrowed.
+                                .then(if (shown == SettingsPage.MAIN) Modifier else Modifier.readableWidth()),
                             verticalArrangement = Arrangement.spacedBy(ZenSpacing.md),
                         ) {
                             when (shown) {
                                 SettingsPage.MAIN -> {
                                     val guest = (account?.provider ?: SignInProvider.ANONYMOUS) == SignInProvider.ANONYMOUS
                                     ProfileHero(account = account, title = page.title(st), strings = st, busy = busy, onSignOut = { confirmSignOut = true })
-                                    PremiumCard(
-                                        premium = status.premium,
-                                        untilMillis = status.premiumUntilMillis,
-                                        strings = st,
-                                        onClick = onOpenPaywall,
-                                        // Rides up over the bottom of the warm head, and takes the column's gap with it.
-                                        modifier = Modifier.pullUp(PremiumOverlap + ZenSpacing.md),
-                                    )
-                                    StatTiles(
-                                        readingsLeft = status.readingsLeftToday,
-                                        coins = status.coins,
-                                        streak = current.streak.currentOn(bangkokEpochDay(Clock.System.now().toEpochMilliseconds())),
-                                        strings = st,
-                                    )
-                                    if (guest) {
-                                        AccountCard(
-                                            account = account,
-                                            supportsApple = viewModel.supportsApple,
-                                            supportsGoogle = viewModel.supportsGoogle,
-                                            busy = busy,
+                                    Column(Modifier.readableWidth(), verticalArrangement = Arrangement.spacedBy(ZenSpacing.md)) {
+                                        PremiumCard(
+                                            premium = status.premium,
+                                            untilMillis = status.premiumUntilMillis,
                                             strings = st,
-                                            onLink = viewModel::link,
-                                            onSignOut = { confirmSignOut = true },
+                                            onClick = onOpenPaywall,
+                                            // Rides up over the bottom of the warm head, and takes the column's gap with it.
+                                            modifier = Modifier.pullUp(PremiumOverlap + ZenSpacing.md),
                                         )
-                                    }
-
-                                    Card {
-                                        SwitchRow(st.sound, checked = current.soundEnabled, onCheckedChange = viewModel::setSound)
-                                        if (viewModel.dailyPushSupported) {
-                                            Divider()
-                                            SwitchRow(
-                                                st.dailyPush,
-                                                subtitle = st.dailyPushSubtitle,
-                                                checked = current.dailyPushEnabled && notificationsGranted,
-                                                onCheckedChange = viewModel::setDailyPush,
+                                        StatTiles(
+                                            readingsLeft = status.readingsLeftToday,
+                                            coins = status.coins,
+                                            streak = current.streak.currentOn(bangkokEpochDay(Clock.System.now().toEpochMilliseconds())),
+                                            strings = st,
+                                        )
+                                        if (guest) {
+                                            AccountCard(
+                                                account = account,
+                                                supportsApple = viewModel.supportsApple,
+                                                supportsGoogle = viewModel.supportsGoogle,
+                                                busy = busy,
+                                                strings = st,
+                                                onLink = viewModel::link,
+                                                onSignOut = { confirmSignOut = true },
                                             )
                                         }
-                                        yearResult?.let { year ->
-                                            Divider()
-                                            LinkRow(st.yearRow(year), onClick = onOpenYear)
-                                        }
-                                        if (englishEnabled) {
-                                            Divider()
-                                            LinkRow(st.language, onClick = onOpenLanguage)
-                                        }
-                                    }
 
-                                    // Testing only: never shown in a release build, so it needs no translation.
-                                    if (BuildFlags.isDebug) {
                                         Card {
-                                            SwitchRow(
-                                                "Debug · ไม่จำกัดโควตา",
-                                                subtitle = "เปิด: เสี่ยงเซียมซีได้ไม่จำกัด · ปิด: ติดโควตาเหมือนผู้ใช้จริง",
-                                                checked = current.debugUnlimitedQuota,
-                                                onCheckedChange = viewModel::setDebugUnlimitedQuota,
+                                            SwitchRow(st.sound, checked = current.soundEnabled, onCheckedChange = viewModel::setSound)
+                                            if (viewModel.dailyPushSupported) {
+                                                Divider()
+                                                SwitchRow(
+                                                    st.dailyPush,
+                                                    subtitle = st.dailyPushSubtitle,
+                                                    checked = current.dailyPushEnabled && notificationsGranted,
+                                                    onCheckedChange = viewModel::setDailyPush,
+                                                )
+                                            }
+                                            yearResult?.let { year ->
+                                                Divider()
+                                                LinkRow(st.yearRow(year), onClick = onOpenYear)
+                                            }
+                                            if (englishEnabled) {
+                                                Divider()
+                                                LinkRow(st.language, onClick = onOpenLanguage)
+                                            }
+                                        }
+
+                                        // Testing only: never shown in a release build, so it needs no translation.
+                                        if (BuildFlags.isDebug) {
+                                            Card {
+                                                SwitchRow(
+                                                    "Debug · ไม่จำกัดโควตา",
+                                                    subtitle = "เปิด: เสี่ยงเซียมซีได้ไม่จำกัด · ปิด: ติดโควตาเหมือนผู้ใช้จริง",
+                                                    checked = current.debugUnlimitedQuota,
+                                                    onCheckedChange = viewModel::setDebugUnlimitedQuota,
+                                                )
+                                            }
+                                        }
+
+                                        Card {
+                                            Row(
+                                                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                Text(st.theme, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                                                Text(
+                                                    st.streak(current.streak.currentOn(bangkokEpochDay(Clock.System.now().toEpochMilliseconds())), current.streak.best),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = ZenColors.InkFaint,
+                                                )
+                                            }
+                                            ThemePicker(
+                                                selected = current.selectedTheme,
+                                                unlocked = current.streak.unlocked,
+                                                hintFor = { lockedThemeHint(it, status.campaign?.active == true, st) },
+                                                lockedSuffix = st.lockedSuffix,
+                                                onSelect = viewModel::selectTheme,
                                             )
                                         }
-                                    }
 
-                                    Card {
-                                        Row(
-                                            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            Text(st.theme, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                                            Text(
-                                                st.streak(current.streak.currentOn(bangkokEpochDay(Clock.System.now().toEpochMilliseconds())), current.streak.best),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = ZenColors.InkFaint,
-                                            )
+                                        Card {
+                                            LinkRow(SettingsPage.ACCOUNT.title(st)) { page = SettingsPage.ACCOUNT }
+                                            Divider()
+                                            LinkRow(SettingsPage.FEEDBACK.title(st)) { page = SettingsPage.FEEDBACK }
+                                            Divider()
+                                            LinkRow(SettingsPage.ABOUT.title(st)) { page = SettingsPage.ABOUT }
                                         }
-                                        ThemePicker(
-                                            selected = current.selectedTheme,
-                                            unlocked = current.streak.unlocked,
-                                            hintFor = { lockedThemeHint(it, status.campaign?.active == true, st) },
-                                            lockedSuffix = st.lockedSuffix,
-                                            onSelect = viewModel::selectTheme,
-                                        )
-                                    }
 
-                                    Card {
-                                        LinkRow(SettingsPage.ACCOUNT.title(st)) { page = SettingsPage.ACCOUNT }
-                                        Divider()
-                                        LinkRow(SettingsPage.FEEDBACK.title(st)) { page = SettingsPage.FEEDBACK }
-                                        Divider()
-                                        LinkRow(SettingsPage.ABOUT.title(st)) { page = SettingsPage.ABOUT }
+                                        VersionLine(st.version(viewModel.appVersion))
                                     }
-
-                                    VersionLine(st.version(viewModel.appVersion))
                                 }
 
                                 SettingsPage.ACCOUNT -> {
@@ -675,10 +682,10 @@ private fun ProfileHero(account: Account?, title: String, strings: SettingsStrin
     Column(
         Modifier
             .fillMaxWidth()
-            .bleedHorizontally(ZenSpacing.screen)
+            .bleedPastSafeSides(ZenSpacing.screen)
             .extendColorAbove(warmColors().field)
             .background(warmColors().field)
-            .statusBarsPadding()
+            .safeTopPadding()
             .padding(horizontal = ZenSpacing.screen)
             .padding(top = 14.dp, bottom = PremiumOverlap + 18.dp),
     ) {
