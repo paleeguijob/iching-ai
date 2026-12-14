@@ -76,6 +76,7 @@ import com.iching.ai.ui.components.HexagramFigure
 import com.iching.ai.ui.components.PaperBackground
 import com.iching.ai.ui.components.ZenCard
 import com.iching.ai.ui.components.ZenPrimaryButton
+import com.iching.ai.ui.layout.LeadingButton
 import com.iching.ai.ui.theme.ZenColors
 import com.iching.ai.ui.theme.ZenSpacing
 import com.iching.ai.ui.theme.ZenMotion
@@ -133,8 +134,10 @@ private fun IntroFlow(withDisclaimer: Boolean, onFinish: () -> Unit, onClose: ((
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (onClose != null) {
-                    IconButton(onClick = onClose) {
-                        Icon(AppIcons.ArrowBack, contentDescription = common.back, tint = ZenColors.InkBlack)
+                    LeadingButton(AppIcons.ArrowBack, common.back, onClose) {
+                        IconButton(onClick = onClose) {
+                            Icon(AppIcons.ArrowBack, contentDescription = common.back, tint = ZenColors.InkBlack)
+                        }
                     }
                 } else {
                     Spacer(Modifier.width(ZenSpacing.lg))

@@ -62,6 +62,8 @@ import com.iching.ai.navigation.YearRoute
 import com.iching.ai.navigation.cachedWhileTransitioning
 import com.iching.ai.session.AppSession
 import com.iching.ai.ui.components.LocalPageMoving
+import com.iching.ai.ui.layout.LocalOnTabPage
+import com.iching.ai.ui.layout.PageFrame
 import com.iching.ai.ui.strings.LocalAppLanguage
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.strings.zodiacYearLabel
@@ -91,12 +93,19 @@ internal fun appEntryProvider(
 
 private inline fun <reified T : NavKey> EntryProviderScope<NavKey>.screen(
     isTab: Boolean = false,
+    /** The page arranges a tall window itself instead of standing in one column. */
+    drawsTall: Boolean = false,
     noinline content: @Composable (T) -> Unit,
 ) {
     entry<T>(metadata = if (isTab) TAB_ENTRY_METADATA else emptyMap()) { route ->
         val animatedScope = LocalNavAnimatedContentScope.current
-        CompositionLocalProvider(LocalPageMoving provides { animatedScope.transition.isRunning }) {
-            Box(Modifier.fillMaxSize().cachedWhileTransitioning(animatedScope)) { content(route) }
+        CompositionLocalProvider(
+            LocalPageMoving provides { animatedScope.transition.isRunning },
+            LocalOnTabPage provides isTab,
+        ) {
+            Box(Modifier.fillMaxSize().cachedWhileTransitioning(animatedScope)) {
+                PageFrame(drawsTall) { content(route) }
+            }
         }
     }
 }

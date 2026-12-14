@@ -82,6 +82,6 @@ struct ContentView: View {
     var body: some View {
         ComposeView()
             .ignoresSafeArea()
-            .overlay(PostureReader().ignoresSafeArea().accessibilityHidden(true))
+            .overlay(PostureReader().ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true))
     }
 }

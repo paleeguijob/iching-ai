@@ -1,0 +1,173 @@
+package com.iching.ai.ui.layout
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.absolutePadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.iching.ai.ui.components.warmColors
+
+/** The widest a single column gets on a tall window. */
+val TallColumnWidth = 560.dp
+
+/** The corner of the right-hand page where it meets the fold, as on the sheets of a phone. */
+private val PageCorner = 28.dp
+
+/** Whether this page is a tab's main page, which shares the window with the tab bar. */
+val LocalOnTabPage = staticCompositionLocalOf { false }
+
+/**
+ * What a page keeps clear on the window's left and right: the strip where this page has one, else the safe area.
+ * iOS counts its strip in the safe area already; the one this app adds on Android stands beside it.
+ */
+internal fun sideInsets(layout: WindowLayout, onTabPage: Boolean, safeLeft: Dp, safeRight: Dp): Pair<Dp, Dp> {
+    val strip = layout.strip?.takeIf { it.onEveryPage || onTabPage } ?: return safeLeft to safeRight
+    fun beside(edge: SideEdge, safe: Dp) = when {
+        strip.edge != edge -> safe
+        strip.onEveryPage -> maxOf(strip.width, safe)
+        else -> strip.width + safe
+    }
+    return beside(SideEdge.LEFT, safeLeft) to beside(SideEdge.RIGHT, safeRight)
+}
+
+@Composable
+private fun currentSideInsets(): Pair<Dp, Dp> {
+    val density = LocalDensity.current
+    val direction = LocalLayoutDirection.current
+    val safe = WindowInsets.safeDrawing
+    return sideInsets(
+        layout = LocalWindowLayout.current,
+        onTabPage = LocalOnTabPage.current,
+        safeLeft = with(density) { safe.getLeft(this, direction).toDp() },
+        safeRight = with(density) { safe.getRight(this, direction).toDp() },
+    )
+}
+
+/**
+ * Two facing pages that meet at the fold: [left] on the warm field holds what is asked and what is happening,
+ * [right] on the sheet holds the text and the main buttons. The grounds reach the window's edges, the contents
+ * stay off the side strip. Inside, each page is laid out like a phone's.
+ *
+ * Keep scroll positions, text and open sheets above the point where a screen chooses this layout: folding the
+ * phone swaps the layout, and whatever was remembered inside it goes with it.
+ */
+@Composable
+fun BookPanes(
+    modifier: Modifier = Modifier,
+    left: @Composable BoxScope.() -> Unit,
+    right: @Composable BoxScope.() -> Unit,
+) {
+    val layout = LocalWindowLayout.current
+    val (field, sheet) = warmColors()
+    val (leftInset, rightInset) = currentSideInsets()
+    Box(modifier.fillMaxSize().background(field)) {
+        Pane(0f, Modifier.width(layout.seamStart).fillMaxHeight().absolutePadding(left = leftInset), left)
+        Pane(
+            1f,
+            Modifier
+                .absoluteOffset(x = layout.seamEnd)
+                .width(layout.width - layout.seamEnd)
+                .fillMaxHeight()
+                .clip(RoundedCornerShape(topStart = PageCorner, bottomStart = PageCorner))
+                .background(sheet)
+                .absolutePadding(right = rightInset),
+            right,
+        )
+    }
+}
+
+/** The same two pages one above the other, for a phone lying half folded on a table: [top] to watch, [bottom] to touch. */
+@Composable
+fun TabletopPanes(
+    modifier: Modifier = Modifier,
+    top: @Composable BoxScope.() -> Unit,
+    bottom: @Composable BoxScope.() -> Unit,
+) {
+    val layout = LocalWindowLayout.current
+    val (field, sheet) = warmColors()
+    val (leftInset, rightInset) = currentSideInsets()
+    Box(modifier.fillMaxSize().background(field)) {
+        Pane(0f, Modifier.fillMaxWidth().height(layout.seamStart).absolutePadding(left = leftInset, right = rightInset), top)
+        Pane(
+            1f,
+            Modifier
+                .absoluteOffset(y = layout.seamEnd)
+                .fillMaxWidth()
+                .height(layout.height - layout.seamEnd)
+                .clip(RoundedCornerShape(topStart = PageCorner, topEnd = PageCorner))
+                .background(sheet)
+                .absolutePadding(left = leftInset, right = rightInset),
+            bottom,
+        )
+    }
+}
+
+/** One page of the two, read aloud in order: the first page, the second, then the tab bar. */
+@Composable
+private fun Pane(order: Float, modifier: Modifier, content: @Composable BoxScope.() -> Unit) {
+    Box(
+        modifier.semantics {
+            isTraversalGroup = true
+            traversalIndex = order
+        },
+    ) {
+        CompositionLocalProvider(LocalLayoutMode provides LayoutMode.COMPACT) { content() }
+    }
+}
+
+/** A page of one column in the middle of a tall window, laid out like a phone's. */
+@Composable
+fun TallColumn(content: @Composable () -> Unit) {
+    Box(Modifier.fillMaxSize().background(warmColors().field), contentAlignment = Alignment.TopCenter) {
+        Box(Modifier.widthIn(max = TallColumnWidth).fillMaxSize()) {
+            CompositionLocalProvider(LocalLayoutMode provides LayoutMode.COMPACT, content = content)
+        }
+    }
+}
+
+/**
+ * Stands every page in the window: beside the strip on a folded phone that has one, in a column on a tall
+ * window, and over the whole window when the page draws its own two panes ([drawsTall] for a tall window too).
+ * [content] has one place in the composition whatever the layout, so folding never starts a page over.
+ */
+@Composable
+fun PageFrame(drawsTall: Boolean = false, content: @Composable () -> Unit) {
+    val layout = LocalWindowLayout.current
+    val (field, sheet) = warmColors()
+    val column = layout.mode == LayoutMode.TALL && !drawsTall
+    val besideStrip = layout.strip?.onEveryPage == true && (layout.mode == LayoutMode.COMPACT || column)
+    val (leftInset, rightInset) = currentSideInsets()
+    Box(
+        Modifier
+            .fillMaxSize()
+            .then(if (column) Modifier.background(field) else if (besideStrip) Modifier.background(sheet) else Modifier)
+            .then(if (besideStrip) Modifier.absolutePadding(left = leftInset, right = rightInset) else Modifier),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        Box(Modifier.then(if (column) Modifier.widthIn(max = TallColumnWidth) else Modifier).fillMaxSize()) {
+            CompositionLocalProvider(LocalLayoutMode provides if (column) LayoutMode.COMPACT else layout.mode, content = content)
+        }
+    }
+}

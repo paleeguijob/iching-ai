@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -43,6 +44,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.iching.ai.ui.icons.AppIcons
+import com.iching.ai.ui.layout.LeadingButton
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.theme.ZenColors
 import com.iching.ai.ui.theme.ZenSpacing
@@ -117,20 +119,27 @@ fun WarmCircleButton(icon: ImageVector, contentDescription: String, onClick: () 
     }
 }
 
-/** Back button and page name: the one top bar every pushed page uses, on the warm field or the sheet. */
+/**
+ * Back button and page name: the one top bar every pushed page uses, on the warm field or the sheet.
+ * [onBack] null leaves the button out (a page shown beside its list).
+ */
 @Composable
 fun WarmTopBar(
     title: String,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
     /** The leading button: back by default; a page that closes rather than goes back passes a cross. */
     backIcon: ImageVector = AppIcons.ArrowBack,
     backLabel: String = LocalStrings.current.common.back,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
-    Row(modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        WarmCircleButton(backIcon, backLabel, onBack)
-        Spacer(Modifier.width(8.dp))
+    Row(modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (onBack != null) {
+            LeadingButton(backIcon, backLabel, onBack) {
+                WarmCircleButton(backIcon, backLabel, onBack)
+                Spacer(Modifier.width(8.dp))
+            }
+        }
         Text(
             title,
             style = MaterialTheme.typography.titleLarge,

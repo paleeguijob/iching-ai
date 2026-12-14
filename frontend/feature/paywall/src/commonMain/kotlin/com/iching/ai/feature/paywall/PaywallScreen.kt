@@ -59,6 +59,7 @@ import com.iching.ai.ui.components.PaperBackground
 import com.iching.ai.ui.components.SectionLabel
 import com.iching.ai.ui.components.ZenPrimaryButton
 import com.iching.ai.ui.components.ZenSecondaryButton
+import com.iching.ai.ui.layout.LeadingButton
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.theme.ZenColors
 import kotlinx.coroutines.delay
@@ -79,7 +80,9 @@ fun PaywallScreen(viewModel: PaywallViewModel, onClose: () -> Unit) {
     PaperBackground(showMountains = false) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onClose) { Icon(AppIcons.Close, contentDescription = strings.common.close, tint = ZenColors.InkBlack) }
+                LeadingButton(AppIcons.Close, strings.common.close, onClose) {
+                    IconButton(onClick = onClose) { Icon(AppIcons.Close, contentDescription = strings.common.close, tint = ZenColors.InkBlack) }
+                }
             }
             Column(
                 Modifier

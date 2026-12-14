@@ -5,9 +5,11 @@ import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -15,6 +17,8 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.zIndex
+import com.iching.ai.ui.layout.LocalSideBack
+import com.iching.ai.ui.layout.SideBackState
 import com.iching.ai.ui.theme.ZenMotion
 
 /**
@@ -44,6 +48,7 @@ fun CardPageHost(
         if (transition.currentState) sliding = true
     }
     val moving = transition.isRunning
+    val covered = remember { SideBackState() }
 
     Box(modifier.fillMaxSize().clipToBounds()) {
         // The page: still under the card while the card first fades in; above it, sliding, from then on.
@@ -74,7 +79,10 @@ fun CardPageHost(
                         }
                         compositingStrategy = if (moving) CompositingStrategy.Offscreen else CompositingStrategy.Auto
                     },
-            ) { card() }
+            ) {
+                // Under the page, the card stays composed but its cross must not take the side strip from the page.
+                CompositionLocalProvider(LocalSideBack provides if (cardOpen) LocalSideBack.current else covered) { card() }
+            }
         }
     }
 }

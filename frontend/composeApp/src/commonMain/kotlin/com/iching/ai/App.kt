@@ -12,8 +12,16 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -23,6 +31,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
@@ -30,6 +39,10 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.scene.Scene
@@ -58,9 +71,18 @@ import com.iching.ai.navigation.toEntries
 import com.iching.ai.session.AppSession
 import com.iching.ai.ui.components.InkTab
 import com.iching.ai.ui.components.InkTabBar
+import com.iching.ai.ui.components.InkTabRail
 import com.iching.ai.ui.components.TabGlyph
+import com.iching.ai.ui.layout.LayoutMode
 import com.iching.ai.ui.layout.LocalLayoutMode
+import com.iching.ai.ui.layout.LocalSideBack
 import com.iching.ai.ui.layout.LocalWindowLayout
+import com.iching.ai.ui.layout.PageFrame
+import com.iching.ai.ui.layout.SideBackButton
+import com.iching.ai.ui.layout.SideBackState
+import com.iching.ai.ui.layout.SideEdge
+import com.iching.ai.ui.layout.SideStrip
+import com.iching.ai.ui.layout.TallColumnWidth
 import com.iching.ai.ui.layout.windowLayout
 import com.iching.ai.ui.strings.AppLanguageHolder
 import com.iching.ai.ui.strings.HomeStrings
@@ -110,13 +132,15 @@ fun App() {
                 LaunchedEffect(firstLaunchPage) { if (firstLaunchPage) StartupGate.markReady() }
                 when {
                     current == null || !ready -> Box(Modifier.fillMaxSize().background(ZenColors.PaperCream))
-                    current.needsLanguagePick(englishEnabled) -> LanguagePickScreen(onPick = { lang ->
-                        scope.launch { updateSettings { it.copy(language = lang) } }
-                        session.log("language_selected", mapOf("lang" to lang.wire, "source" to "first_launch"))
-                    })
-                    !current.onboardingAccepted -> OnboardingScreen(onAccept = {
-                        scope.launch { updateSettings { it.copy(onboardingAccepted = true) } }
-                    })
+                    current.needsLanguagePick(englishEnabled) -> PageFrame {
+                        LanguagePickScreen(onPick = { lang ->
+                            scope.launch { updateSettings { it.copy(language = lang) } }
+                            session.log("language_selected", mapOf("lang" to lang.wire, "source" to "first_launch"))
+                        })
+                    }
+                    !current.onboardingAccepted -> PageFrame {
+                        OnboardingScreen(onAccept = { scope.launch { updateSettings { it.copy(onboardingAccepted = true) } } })
+                    }
                     else -> {
                         LaunchedEffect(Unit) { session.start() }
                         // A new language rebuilds everything below, which is what returns the app to Home after a switch.
@@ -126,6 +150,11 @@ fun App() {
             }
         }
     }
+}
+
+private fun SideStrip.alignment(top: Boolean): Alignment = when (edge) {
+    SideEdge.LEFT -> if (top) AbsoluteAlignment.TopLeft else AbsoluteAlignment.BottomLeft
+    SideEdge.RIGHT -> if (top) AbsoluteAlignment.TopRight else AbsoluteAlignment.BottomRight
 }
 
 /**
@@ -147,7 +176,19 @@ private fun ProvideWindowLayout(content: @Composable () -> Unit) {
             safeRight = with(density) { safe.getRight(this, direction).toDp() },
             stripInBook = stripInBook,
         )
-        CompositionLocalProvider(LocalWindowLayout provides layout, LocalLayoutMode provides layout.mode, content = content)
+        val strip = layout.strip
+        val sideBack = remember { SideBackState() }
+        CompositionLocalProvider(
+            LocalWindowLayout provides layout,
+            LocalLayoutMode provides layout.mode,
+            LocalSideBack provides sideBack,
+            content = content,
+        )
+        if (strip?.onEveryPage == true) {
+            Box(Modifier.align(strip.alignment(top = true)).padding(top = strip.top).width(strip.width), contentAlignment = Alignment.TopCenter) {
+                SideBackButton(sideBack)
+            }
+        }
     }
 }
 
@@ -205,13 +246,17 @@ private fun MainNavigation() {
     // and a scroll cancels the gesture, so neither reaches this.
     val density = LocalDensity.current
     var tabBarHeight by remember { mutableStateOf(ZenSpacing.tabBar) }
+    val layout = LocalWindowLayout.current
+    val strip = layout.strip
+    // Beside the pages instead of under them, the bar leaves their foot free but for the system's own bar.
+    val footHeight = if (strip == null) tabBarHeight else WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     Box(
         Modifier
             .fillMaxSize()
             .background(ZenColors.PaperCream)
             .pointerInput(Unit) { detectTapGestures { focusManager.clearFocus() } },
     ) {
-        CompositionLocalProvider(LocalTabBarHeight provides tabBarHeight) {
+        CompositionLocalProvider(LocalTabBarHeight provides footHeight) {
             NavDisplay(
                 entries = navigationState.toEntries(entryProvider),
                 onBack = navigator::goBack,
@@ -246,13 +291,30 @@ private fun MainNavigation() {
             visible = currentTab != null,
             enter = slideInHorizontally(ZenMotion.push()) { -it / ZenMotion.PARALLAX } + fadeIn(ZenMotion.push()),
             exit = slideOutHorizontally(ZenMotion.push()) { -it / ZenMotion.PARALLAX } + fadeOut(tween(ZenMotion.FADE_OUT_MILLIS)),
-            modifier = Modifier.align(Alignment.BottomCenter),
+            modifier = Modifier
+                .align(
+                    when {
+                        strip == null -> Alignment.BottomCenter
+                        strip.onEveryPage -> strip.alignment(top = false)
+                        else -> AbsoluteAlignment.CenterLeft
+                    },
+                )
+                .semantics {
+                    isTraversalGroup = true
+                    traversalIndex = 2f
+                },
         ) {
-            ZenTabBar(
-                selected = currentTab,
-                onSelect = { navigator.openTab(it.route) },
-                modifier = Modifier.onSizeChanged { tabBarHeight = with(density) { it.height.toDp() } },
-            )
+            if (strip != null) {
+                ZenTabRail(selected = currentTab, strip = strip, onSelect = { navigator.openTab(it.route) })
+            } else {
+                ZenTabBar(
+                    selected = currentTab,
+                    onSelect = { navigator.openTab(it.route) },
+                    modifier = Modifier
+                        .then(if (layout.mode == LayoutMode.TALL) Modifier.widthIn(max = TallColumnWidth) else Modifier)
+                        .onSizeChanged { tabBarHeight = with(density) { it.height.toDp() } },
+                )
+            }
         }
     }
 }
@@ -268,4 +330,22 @@ private fun ZenTabBar(selected: TopLevelTab?, onSelect: (TopLevelTab) -> Unit, m
         onSelect = { onSelect(TABS[it]) },
         modifier = modifier,
     )
+}
+
+/** How far the rail stands from the foot of the window in the system's strip. */
+private val RAIL_FOOT = 32.dp
+
+/** The tab bar standing in the side strip: at its foot under the clock on iOS, half way up on Android. */
+@Composable
+private fun ZenTabRail(selected: TopLevelTab?, strip: SideStrip, onSelect: (TopLevelTab) -> Unit) {
+    val home = LocalStrings.current.home
+    val tabs = remember(home) { TABS.map { InkTab(it.glyph, it.label(home)) } }
+    val place = if (strip.onEveryPage) {
+        Modifier.padding(bottom = RAIL_FOOT)
+    } else {
+        Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Left + WindowInsetsSides.Vertical))
+    }
+    Box(place.width(strip.width), contentAlignment = Alignment.Center) {
+        InkTabRail(tabs = tabs, selectedIndex = TABS.indexOf(selected), onSelect = { onSelect(TABS[it]) })
+    }
 }
