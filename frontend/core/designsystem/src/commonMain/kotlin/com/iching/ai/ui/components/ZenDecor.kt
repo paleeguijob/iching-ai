@@ -52,12 +52,14 @@ import com.iching.ai.ui.theme.ZenColors
 fun PaperBackground(
     modifier: Modifier = Modifier,
     showMountains: Boolean = false,
+    /** Off for a page that stands on another page's ground. */
+    painted: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
     Box(modifier.fillMaxSize()) {
         // Never changes while a screen is up, so it stays in a texture instead of being repainted
         // behind every frame of whatever moves in front of it.
-        Spacer(
+        if (painted) Spacer(
             Modifier
                 .fillMaxSize()
                 .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }

@@ -158,7 +158,14 @@ fun WarmTopBar(
  * and reaches past it to the screen edges.
  */
 @Composable
-fun WarmTabHeader(title: String, subtitle: String, modifier: Modifier = Modifier, bleed: Dp = ZenSpacing.screen) {
+fun WarmTabHeader(
+    title: String,
+    subtitle: String,
+    modifier: Modifier = Modifier,
+    bleed: Dp = ZenSpacing.screen,
+    /** The whole page is the warm field, so no sheet begins under the header: the left one of two pages. */
+    onField: Boolean = false,
+) {
     val (field, sheet) = warmColors()
     Column(modifier.fillMaxWidth().bleedHorizontally(bleed)) {
         Column(
@@ -173,7 +180,7 @@ fun WarmTabHeader(title: String, subtitle: String, modifier: Modifier = Modifier
             Text(title, style = MaterialTheme.typography.displaySmall, color = ZenColors.CinnabarRed, modifier = Modifier.semantics { heading() })
             Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = ZenColors.InkSoft)
         }
-        Box(Modifier.fillMaxWidth().height(28.dp).background(field)) {
+        if (!onField) Box(Modifier.fillMaxWidth().height(28.dp).background(field)) {
             Box(Modifier.fillMaxSize().clip(WarmSheetShape).background(sheet))
         }
     }

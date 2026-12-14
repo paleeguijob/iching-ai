@@ -14,11 +14,11 @@ import androidx.navigation3.scene.SceneStrategyScope
 private const val LIST_PANE = "iching.pane.list"
 private const val DETAIL_PANE = "iching.pane.detail"
 
-/** Marks an entry whose page is a list that can show a [detailPane] entry beside it. */
-fun listPane(): Map<String, Any> = mapOf(LIST_PANE to true)
+/** Marks the entry of [list], a page that can show one of its [detailPane] entries beside it. */
+fun listPane(list: NavKey): Map<String, Any> = mapOf(LIST_PANE to list)
 
-/** Marks an entry that may stand beside the list it was opened from. */
-fun detailPane(): Map<String, Any> = mapOf(DETAIL_PANE to true)
+/** Marks an entry that stands beside [list] when it was opened from there. */
+fun detailPane(list: NavKey): Map<String, Any> = mapOf(DETAIL_PANE to list)
 
 /** The detail to show on the list page's other side; null while the seeker has not chosen one. */
 val LocalDetailPane = compositionLocalOf<(@Composable () -> Unit)?> { null }
@@ -59,7 +59,8 @@ class ListDetailSceneStrategy(private val enabled: Boolean) : SceneStrategy<NavK
         val top = entries.lastOrNull() ?: return null
         if (LIST_PANE in top.metadata) return ListDetailScene(top, null, entries.dropLast(1))
         val below = entries.getOrNull(entries.lastIndex - 1) ?: return null
-        if (DETAIL_PANE !in top.metadata || LIST_PANE !in below.metadata) return null
+        val list = below.metadata[LIST_PANE]
+        if (list == null || top.metadata[DETAIL_PANE] != list) return null
         return ListDetailScene(below, top, entries.dropLast(2))
     }
 }

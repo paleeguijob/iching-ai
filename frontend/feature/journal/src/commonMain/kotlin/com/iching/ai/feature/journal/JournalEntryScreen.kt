@@ -31,6 +31,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -81,10 +82,15 @@ import com.iching.ai.ui.theme.ZenColors
 import com.iching.ai.ui.theme.ZenSpacing
 import kotlinx.coroutines.flow.drop
 
+/**
+ * One reading from the journal. With [onBack] it is a page of its own; without, it stands beside the journal's
+ * list, on that page's ground and under no title. [onDeleted] runs once the reading is gone.
+ */
 @Composable
 fun JournalEntryScreen(
     viewModel: JournalEntryViewModel,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
+    onDeleted: () -> Unit,
     onOpenHexagram: (Int) -> Unit,
     onAskHermit: (Reading) -> Unit,
     onInterpretSiamSi: (SiamSiRoute) -> Unit,
@@ -93,9 +99,11 @@ fun JournalEntryScreen(
     val strings = LocalStrings.current
     val journal = strings.journal
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
-    PaperBackground(showMountains = false) {
+    // Shown again after the hermit was asked from the list beside it, the reading has new words.
+    LaunchedEffect(viewModel) { viewModel.load() }
+    PaperBackground(showMountains = false, painted = onBack != null) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            WarmTopBar(journal.title, onBack = onBack, modifier = Modifier.padding(horizontal = ZenSpacing.screen).padding(bottom = 8.dp)) {
+            WarmTopBar(journal.title.takeIf { onBack != null }.orEmpty(), onBack = onBack, modifier = Modifier.padding(horizontal = ZenSpacing.screen).padding(bottom = 8.dp)) {
                 IconButton(onClick = { confirmDelete = true }) {
                     Icon(AppIcons.DeleteOutline, contentDescription = journal.deleteDescription, tint = ZenColors.InkSoft)
                 }
@@ -161,7 +169,7 @@ fun JournalEntryScreen(
             confirmLabel = journal.delete,
             onConfirm = {
                 confirmDelete = false
-                viewModel.delete(onBack)
+                viewModel.delete(onDeleted)
             },
             destructive = true,
             dismissLabel = strings.common.cancel,

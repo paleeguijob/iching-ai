@@ -191,14 +191,16 @@ fun TallColumn(enabled: Boolean = true, content: @Composable () -> Unit) {
 /**
  * Stands every page in the window: beside the strip on a folded phone that has one, in a column on a tall
  * window, and over the whole window when the page draws its own two panes ([drawsTall] for a tall window too).
+ * A page shown on one of another page's two ([inPane]) already has its bounds, so it only passes them on.
  * [content] has one place in the composition whatever the layout, so folding never starts a page over.
  */
 @Composable
-fun PageFrame(drawsTall: Boolean = false, content: @Composable () -> Unit) {
+fun PageFrame(drawsTall: Boolean = false, inPane: Boolean = false, content: @Composable () -> Unit) {
     val layout = LocalWindowLayout.current
     val (field, sheet) = warmColors()
-    val column = layout.mode == LayoutMode.TALL && !drawsTall
-    val besideStrip = layout.strip?.onEveryPage == true && (layout.mode == LayoutMode.COMPACT || column)
+    val mode = if (inPane) LocalLayoutMode.current else layout.mode
+    val column = !inPane && layout.mode == LayoutMode.TALL && !drawsTall
+    val besideStrip = !inPane && layout.strip?.onEveryPage == true && (layout.mode == LayoutMode.COMPACT || column)
     val (leftInset, rightInset) = currentSideInsets()
     Box(
         Modifier
@@ -208,7 +210,7 @@ fun PageFrame(drawsTall: Boolean = false, content: @Composable () -> Unit) {
         contentAlignment = Alignment.TopCenter,
     ) {
         Box(Modifier.then(if (column) Modifier.widthIn(max = TallColumnWidth) else Modifier).fillMaxSize()) {
-            CompositionLocalProvider(LocalLayoutMode provides if (column) LayoutMode.COMPACT else layout.mode, content = content)
+            CompositionLocalProvider(LocalLayoutMode provides if (column) LayoutMode.COMPACT else mode, content = content)
         }
     }
 }

@@ -197,6 +197,19 @@ class NavigatorTest {
     }
 
     @Test
+    fun aListKeepsItsChoiceWhileAnotherTabOrPageIsInView() {
+        val nav = newNavigator()
+        nav.openTab(JournalRoute)
+        nav.openDetail(JournalEntryRoute(5))
+        nav.navigate(HexagramRoute(3))
+        assertEquals(JournalEntryRoute(5), nav.state.detailOf(JournalRoute))
+
+        nav.openTab(LibraryRoute)
+        assertEquals(JournalEntryRoute(5), nav.state.detailOf(JournalRoute))
+        assertNull(nav.state.detailOf(LibraryRoute))
+    }
+
+    @Test
     fun selectionWaitsForTheList() {
         assertFalse(selectionIsGone(5, null))
         assertTrue(selectionIsGone(5, listOf(1, 2)))

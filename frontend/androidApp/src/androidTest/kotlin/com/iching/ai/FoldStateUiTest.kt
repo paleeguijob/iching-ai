@@ -265,6 +265,59 @@ class FoldStateUiTest {
         assertTrue("back uncovers the card, it does not ask", !has(hasText("ปิดหน้าคำทำนาย?")))
     }
 
+    private val firstHexagram = hasText("กวาที่ ๑")
+    private val thirdHexagram = hasText("กวาที่ ๓")
+    private val librarySearch = hasText("ค้นหาด้วยชื่อ เลข หรือความหมาย")
+
+    private fun openLibrary() {
+        click(hasText("คัมภีร์"))
+        waitFor(librarySearch)
+    }
+
+    private fun back() = InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+
+    @Test
+    fun libraryShowsTheFirstHexagramUntilOneIsChosen() {
+        fold("OPENED")
+        openLibrary()
+        waitFor(firstHexagram)
+        fold("CLOSED")
+        waitFor(librarySearch)
+        assertTrue("nothing was chosen, so the phone shows the list", !has(firstHexagram))
+    }
+
+    @Test
+    fun chosenHexagramFollowsTheFold() {
+        fold("OPENED")
+        openLibrary()
+        waitFor(firstHexagram)
+        click(hasText("屯", substring = true))
+        waitFor(thirdHexagram)
+        assertTrue("the list stays beside it", has(librarySearch))
+        fold("CLOSED")
+        waitFor(thirdHexagram)
+        rule.waitUntil(10_000) { !has(librarySearch) }
+        back()
+        waitFor(librarySearch)
+        rule.waitUntil(10_000) { !has(thirdHexagram) }
+    }
+
+    @Test
+    fun searchingAwayTheChoiceFallsBackToTheFirstResult() {
+        fold("OPENED")
+        openLibrary()
+        waitFor(firstHexagram)
+        click(hasText("屯", substring = true))
+        waitFor(thirdHexagram)
+        rule.onNode(hasSetTextAction()).performTextInput("1")
+        waitFor(firstHexagram)
+        rule.waitUntil(10_000) { !has(thirdHexagram) }
+        // The choice is gone for good: the phone folds onto the results.
+        fold("CLOSED")
+        waitFor(hasSetTextAction() and hasText("1"))
+        assertTrue(!has(firstHexagram))
+    }
+
     /** The phone keeps the card and the full text both composed, the hidden one beyond the window's side. */
     private fun onScreen(matcher: SemanticsMatcher): Boolean {
         val widthPx = widthDp() * rule.density.density

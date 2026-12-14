@@ -14,8 +14,8 @@ class ListDetailSceneTest {
     private fun entry(route: NavKey, metadata: Map<String, Any> = emptyMap()) = NavEntry(route, metadata = metadata) {}
 
     private val home = entry(HomeRoute)
-    private val library = entry(LibraryRoute, listPane() + ("tab" to true))
-    private fun hexagram(id: Int) = entry(HexagramRoute(id), detailPane())
+    private val library = entry(LibraryRoute, listPane(LibraryRoute) + ("tab" to true))
+    private fun hexagram(id: Int) = entry(HexagramRoute(id), detailPane(LibraryRoute))
 
     private fun scene(vararg entries: NavEntry<NavKey>, enabled: Boolean = true): Scene<NavKey>? =
         with(ListDetailSceneStrategy(enabled)) { SceneStrategyScope<NavKey>().calculateScene(entries.toList()) }
@@ -38,7 +38,9 @@ class ListDetailSceneTest {
         assertNull(scene(home))
         // A hexagram opened from anywhere but the list is a page of its own.
         assertNull(scene(home, entry(DailyRoute), hexagram(1)))
-        assertNull(scene(home, library, entry(JournalEntryRoute(1), detailPane()), hexagram(1)))
+        assertNull(scene(home, library, entry(JournalEntryRoute(1), detailPane(JournalRoute)), hexagram(1)))
+        // Nor does it stand beside another list: the reading it was opened from would be gone.
+        assertNull(scene(home, entry(JournalRoute, listPane(JournalRoute)), hexagram(1)))
     }
 
     @Test

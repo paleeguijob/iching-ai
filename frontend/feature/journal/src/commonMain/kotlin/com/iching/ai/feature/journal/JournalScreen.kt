@@ -8,6 +8,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -73,6 +75,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.iching.ai.domain.model.AppLanguage
 import com.iching.ai.domain.model.QuestionCategory
+import com.iching.ai.navigation.selectionIsGone
 import com.iching.ai.ui.components.ArtPaths
 import com.iching.ai.ui.components.CinnabarSeal
 import com.iching.ai.ui.components.HexagramFigure
@@ -81,8 +84,14 @@ import com.iching.ai.ui.components.PaperBackground
 import com.iching.ai.ui.components.ZenPrimaryButton
 import com.iching.ai.ui.components.cachedIllustration
 import com.iching.ai.ui.components.loadIllustration
+import com.iching.ai.ui.components.shownInDetail
 import com.iching.ai.ui.components.warmColors
 import com.iching.ai.ui.icons.AppIcons
+import com.iching.ai.ui.layout.BookPage
+import com.iching.ai.ui.layout.BookPanes
+import com.iching.ai.ui.layout.LayoutMode
+import com.iching.ai.ui.layout.LocalLayoutMode
+import com.iching.ai.ui.layout.SideEdge
 import com.iching.ai.ui.strings.CommonStrings
 import com.iching.ai.ui.strings.JournalStrings
 import com.iching.ai.ui.strings.LocalAppLanguage
@@ -98,6 +107,11 @@ import kotlin.math.abs
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
+/**
+ * Every reading asked so far. On two pages [detail] stands beside them: the reading chosen ([selectedId]), or the
+ * first one of the open tab until the seeker chooses, which [detail] is given. [onSelectionGone] runs when a
+ * search, topic or tab leaves the chosen one out.
+ */
 @Composable
 fun JournalScreen(
     viewModel: JournalViewModel,
@@ -107,6 +121,9 @@ fun JournalScreen(
     onStartSiamsi: () -> Unit,
     onStartCasting: () -> Unit,
     onOpenPaywall: () -> Unit,
+    selectedId: Long? = null,
+    onSelectionGone: () -> Unit = {},
+    detail: @Composable (firstVisible: Long) -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
@@ -128,6 +145,9 @@ fun JournalScreen(
                     onStartIching = onStartIching,
                     onStartSiamsi = onStartSiamsi,
                     onOpenPaywall = onOpenPaywall,
+                    selectedId = selectedId,
+                    onSelectionGone = onSelectionGone,
+                    detail = detail,
                 )
             }
         }
@@ -150,68 +170,106 @@ private fun JournalPages(
     onStartIching: () -> Unit,
     onStartSiamsi: () -> Unit,
     onOpenPaywall: () -> Unit,
+    selectedId: Long?,
+    onSelectionGone: () -> Unit,
+    detail: @Composable (firstVisible: Long) -> Unit,
 ) {
     val strings = LocalStrings.current.journal
-    val common = LocalStrings.current.common
     val lang = LocalAppLanguage.current
     val pages = JournalFilter.entries
     val pager = rememberPagerState { pages.size }
     var searching by rememberSaveable { mutableStateOf(query.isNotEmpty()) }
-    Column(Modifier.fillMaxSize()) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .background(warmColors().field)
-                .statusBarsPadding()
-                .padding(horizontal = ZenSpacing.screen),
-        ) {
-            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (searching) {
-                    JournalSearchField(query, onQueryChange, Modifier.weight(1f))
-                    IconButton(onClick = {
-                        searching = false
-                        onQueryChange("")
-                    }) {
-                        Icon(AppIcons.Close, contentDescription = strings.closeSearch, tint = ZenColors.InkBlack)
+    val book = LocalLayoutMode.current == LayoutMode.BOOK
+    val openTab = pages[pager.settledPage]
+    val openMonths = remember(state.entries, openTab, lang) { journalMonths(state.entries, openTab, lang) }
+    val openIds = openMonths.flatMap { month -> month.entries.map { it.reading.id } }
+    val shownId = (selectedId ?: openIds.firstOrNull()).takeIf { book }
+    if (book) {
+        val gone = selectionIsGone(selectedId, openIds)
+        LaunchedEffect(gone) { if (gone) onSelectionGone() }
+    }
+    Box(Modifier.fillMaxSize().then(if (book) Modifier.background(warmColors().field) else Modifier)) {
+        BookPage(SideEdge.LEFT.takeIf { book }) {
+            Column(Modifier.fillMaxSize()) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .background(warmColors().field)
+                        .statusBarsPadding()
+                        .padding(horizontal = ZenSpacing.screen),
+                ) {
+                    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (searching) {
+                            JournalSearchField(query, onQueryChange, Modifier.weight(1f))
+                            IconButton(onClick = {
+                                searching = false
+                                onQueryChange("")
+                            }) {
+                                Icon(AppIcons.Close, contentDescription = strings.closeSearch, tint = ZenColors.InkBlack)
+                            }
+                        } else {
+                            Column(Modifier.weight(1f)) {
+                                Text(strings.title, style = MaterialTheme.typography.titleLarge, color = ZenColors.InkBlack)
+                                Text(strings.subtitle(state.journalDays, state.shownCount), style = MaterialTheme.typography.labelSmall, color = ZenColors.InkSoft)
+                            }
+                            IconButton(onClick = { searching = true }) {
+                                Icon(AppIcons.Search, contentDescription = strings.searchDescription, tint = ZenColors.InkBlack)
+                            }
+                        }
                     }
-                } else {
-                    Column(Modifier.weight(1f)) {
-                        Text(strings.title, style = MaterialTheme.typography.titleLarge, color = ZenColors.InkBlack)
-                        Text(strings.subtitle(state.journalDays, state.shownCount), style = MaterialTheme.typography.labelSmall, color = ZenColors.InkSoft)
-                    }
-                    IconButton(onClick = { searching = true }) {
-                        Icon(AppIcons.Search, contentDescription = strings.searchDescription, tint = ZenColors.InkBlack)
+                    UnderlineTabs(
+                        labels = pages.map { filterLabel(it, strings) },
+                        pager = pager,
+                    )
+                }
+                if (state.categories.isNotEmpty()) {
+                    TopicChips(state.categories, category, onCategory)
+                }
+                HorizontalPager(pager, Modifier.fillMaxWidth().weight(1f).background(ZenColors.Card), beyondViewportPageCount = 1) { index ->
+                    val filter = pages[index]
+                    val months = remember(state.entries, filter, lang) { journalMonths(state.entries, filter, lang) }
+                    if (months.isEmpty()) {
+                        val empty = emptyPage(filter, query, category)
+                        EmptyJournalPage(empty, artOnly = book, onAction = if (filter == JournalFilter.SIAMSI) onStartSiamsi else onStartIching)
+                    } else {
+                        JournalList(months, state.hiddenCount, shownId, onOpenEntry, onAction, onOpenPaywall)
                     }
                 }
             }
-            UnderlineTabs(
-                labels = pages.map { filterLabel(it, strings) },
-                pager = pager,
-            )
         }
-        if (state.categories.isNotEmpty()) {
-            TopicChips(state.categories, category, onCategory)
-        }
-        HorizontalPager(pager, Modifier.fillMaxWidth().weight(1f).background(ZenColors.Card), beyondViewportPageCount = 1) { index ->
-            val filter = pages[index]
-            val months = remember(state.entries, filter, lang) { journalMonths(state.entries, filter, lang) }
-            if (months.isEmpty()) {
-                EmptyJournalPage(
-                    art = if (query.isNotBlank()) ArtPaths.SAGE_SEARCHING else ArtPaths.SAGE_WRITING,
-                    title = if (query.isNotBlank()) {
-                        strings.searchEmpty(query.trim())
-                    } else {
-                        strings.emptyFilteredTitle(filter.takeIf { it != JournalFilter.ALL }?.let { filterLabel(it, strings) }, category?.let(common::category))
-                    },
-                    body = strings.emptyFilteredBody(filter == JournalFilter.SIAMSI).takeIf { query.isBlank() },
-                    action = strings.emptyFilteredAction(filter == JournalFilter.SIAMSI).takeIf { query.isBlank() },
-                    onAction = if (filter == JournalFilter.SIAMSI) onStartSiamsi else onStartIching,
-                )
-            } else {
-                JournalList(months, state.hiddenCount, onOpenEntry, onAction, onOpenPaywall)
+        if (book) {
+            BookPage(SideEdge.RIGHT) {
+                if (shownId != null) {
+                    detail(shownId)
+                } else {
+                    Column(
+                        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(32.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        EmptyPageText(emptyPage(openTab, query, category), if (openTab == JournalFilter.SIAMSI) onStartSiamsi else onStartIching)
+                    }
+                }
             }
         }
     }
+}
+
+/** What an empty tab, topic or search says: the sage's picture, a line on why, and a way to start one. */
+private class EmptyPage(val art: String, val title: String, val body: String?, val action: String?)
+
+@Composable
+private fun emptyPage(filter: JournalFilter, query: String, category: QuestionCategory?): EmptyPage {
+    val strings = LocalStrings.current.journal
+    val common = LocalStrings.current.common
+    if (query.isNotBlank()) return EmptyPage(ArtPaths.SAGE_SEARCHING, strings.searchEmpty(query.trim()), body = null, action = null)
+    val siamsi = filter == JournalFilter.SIAMSI
+    return EmptyPage(
+        art = ArtPaths.SAGE_WRITING,
+        title = strings.emptyFilteredTitle(filter.takeIf { it != JournalFilter.ALL }?.let { filterLabel(it, strings) }, category?.let(common::category)),
+        body = strings.emptyFilteredBody(siamsi),
+        action = strings.emptyFilteredAction(siamsi),
+    )
 }
 
 private fun filterLabel(filter: JournalFilter, strings: JournalStrings) = when (filter) {
@@ -346,6 +404,7 @@ private fun JournalSearchField(query: String, onQueryChange: (String) -> Unit, m
 private fun JournalList(
     months: List<JournalMonth>,
     hiddenCount: Int,
+    shownId: Long?,
     onOpenEntry: (Long) -> Unit,
     onAction: (JournalAction) -> Unit,
     onOpenPaywall: () -> Unit,
@@ -374,6 +433,7 @@ private fun JournalList(
                     strings = strings,
                     common = common,
                     lang = lang,
+                    selected = entry.reading.id == shownId,
                     onClick = { onOpenEntry(entry.reading.id) },
                     onAction = onAction,
                 )
@@ -411,6 +471,7 @@ private fun JournalRow(
     strings: JournalStrings,
     common: CommonStrings,
     lang: AppLanguage,
+    selected: Boolean,
     onClick: () -> Unit,
     onAction: (JournalAction) -> Unit,
 ) {
@@ -419,6 +480,7 @@ private fun JournalRow(
     Row(
         Modifier
             .fillMaxWidth()
+            .shownInDetail(selected)
             .clickable(onClick = onClick)
             .padding(horizontal = ZenSpacing.screen, vertical = 14.dp),
     ) {
@@ -539,9 +601,10 @@ private fun RowArt(entry: JournalEntry) {
     }
 }
 
-/** A tab, topic or search with nothing in it: the sage, a line on why, and a way to start one. */
+/** An empty tab of the pager. On two pages its words stand on the facing page and only the picture is here. */
 @Composable
-private fun EmptyJournalPage(art: String, title: String, body: String?, action: String?, onAction: () -> Unit) {
+private fun EmptyJournalPage(empty: EmptyPage, artOnly: Boolean, onAction: () -> Unit) {
+    val art = empty.art
     val sage by produceState(cachedIllustration(art), art) {
         value = cachedIllustration(art) ?: loadIllustration(art) ?: loadIllustration(ArtPaths.HERO)
     }
@@ -557,40 +620,68 @@ private fun EmptyJournalPage(art: String, title: String, body: String?, action: 
             Image(it, contentDescription = null, contentScale = ContentScale.Fit, filterQuality = FilterQuality.High, modifier = Modifier.size(148.dp))
             Spacer(Modifier.height(10.dp))
         }
-        Text(title, style = MaterialTheme.typography.titleMedium, color = ZenColors.InkBlack, textAlign = TextAlign.Center)
-        if (body != null) {
-            Spacer(Modifier.height(6.dp))
-            Text(body, style = MaterialTheme.typography.bodySmall, color = ZenColors.InkSoft, textAlign = TextAlign.Center)
-        }
-        if (action != null) {
-            Spacer(Modifier.height(16.dp))
-            ActionPill(action, onClick = onAction)
-        }
+        if (!artOnly) EmptyPageText(empty, onAction)
     }
 }
 
 @Composable
+private fun ColumnScope.EmptyPageText(empty: EmptyPage, onAction: () -> Unit) {
+    Text(empty.title, style = MaterialTheme.typography.titleMedium, color = ZenColors.InkBlack, textAlign = TextAlign.Center)
+    if (empty.body != null) {
+        Spacer(Modifier.height(6.dp))
+        Text(empty.body, style = MaterialTheme.typography.bodySmall, color = ZenColors.InkSoft, textAlign = TextAlign.Center)
+    }
+    if (empty.action != null) {
+        Spacer(Modifier.height(16.dp))
+        ActionPill(empty.action, onClick = onAction)
+    }
+}
+
+/** Nothing asked yet. On two pages the sage sits on the left and the invitation on the right. */
+@Composable
 private fun EmptyJournal(onStartCasting: () -> Unit) {
-    val strings = LocalStrings.current.journal
+    if (LocalLayoutMode.current == LayoutMode.BOOK) {
+        BookPanes(
+            left = { EmptyJournalColumn { EmptyJournalArt() } },
+            right = { EmptyJournalColumn { EmptyJournalText(onStartCasting) } },
+        )
+        return
+    }
+    EmptyJournalColumn {
+        EmptyJournalArt()
+        Spacer(Modifier.height(16.dp))
+        EmptyJournalText(onStartCasting)
+    }
+}
+
+@Composable
+private fun EmptyJournalColumn(content: @Composable ColumnScope.() -> Unit) {
     Column(
         Modifier.fillMaxSize().statusBarsPadding().padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
-    ) {
-        Illustration(ArtPaths.SAGE_WRITING, contentDescription = null, modifier = Modifier.size(180.dp)) {
-            CinnabarSeal(text = "命錄", size = 64.dp)
-        }
-        Spacer(Modifier.height(16.dp))
-        Text(strings.emptyTitle, style = MaterialTheme.typography.headlineSmall, color = ZenColors.InkBlack)
-        Spacer(Modifier.height(8.dp))
-        Text(
-            strings.emptyBody,
-            style = MaterialTheme.typography.bodyMedium,
-            color = ZenColors.InkSoft,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(28.dp))
-        ZenPrimaryButton(strings.emptyAction, onClick = onStartCasting)
+        content = content,
+    )
+}
+
+@Composable
+private fun EmptyJournalArt() {
+    Illustration(ArtPaths.SAGE_WRITING, contentDescription = null, modifier = Modifier.size(180.dp)) {
+        CinnabarSeal(text = "命錄", size = 64.dp)
     }
 }
 
+@Composable
+private fun EmptyJournalText(onStartCasting: () -> Unit) {
+    val strings = LocalStrings.current.journal
+    Text(strings.emptyTitle, style = MaterialTheme.typography.headlineSmall, color = ZenColors.InkBlack, textAlign = TextAlign.Center)
+    Spacer(Modifier.height(8.dp))
+    Text(
+        strings.emptyBody,
+        style = MaterialTheme.typography.bodyMedium,
+        color = ZenColors.InkSoft,
+        textAlign = TextAlign.Center,
+    )
+    Spacer(Modifier.height(28.dp))
+    ZenPrimaryButton(strings.emptyAction, onClick = onStartCasting)
+}
