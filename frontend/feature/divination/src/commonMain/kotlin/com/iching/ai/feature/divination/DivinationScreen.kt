@@ -243,7 +243,10 @@ fun DivinationScreen(
                                         CastingStage(state, viewModel::onToss, viewModel::onTossRemaining, guide = guides.cast, topBar = topBar)
                                     }
                                     DivinationPhase.SAFETY -> TitledPages(topBar) { SafetyStage(state.safetyMessage.orEmpty(), onDone) }
-                                    else -> ReadingStage(state, viewModel, onOpenHexagram, onOpenPaywall, onDone, guides, onOpenCard = if (sideBySide) null else ({ cardOpen = true }))
+                                    // Nothing to read beside a card: it is still opening, or it never arrived.
+                                    else -> if (state.cast == null) {
+                                        TitledPages(topBar) { NoReadingStage(state.error.orEmpty()) }
+                                    } else ReadingStage(state, viewModel, onOpenHexagram, onOpenPaywall, onDone, guides, onOpenCard = if (sideBySide) null else ({ cardOpen = true }))
                                 }
                             }
                         }
@@ -285,6 +288,13 @@ private fun YearWaitingStage() {
 }
 
 @Composable
+private fun NoReadingStage(error: String) {
+    Box(Modifier.fillMaxSize().padding(horizontal = ZenSpacing.screen), contentAlignment = Alignment.Center) {
+        Text(error, color = ZenColors.CinnabarRed, textAlign = TextAlign.Center)
+    }
+}
+
+@Composable
 private fun CastingStage(state: DivinationUiState, onToss: () -> Unit, onTossRemaining: () -> Unit, guide: Boolean, topBar: @Composable () -> Unit) {
     TossStage(
         prompt = if (state.question.isBlank()) LocalStrings.current.divination.blankPrompt else "“${state.question}”",
@@ -312,12 +322,7 @@ private fun ReadingStage(
     /** Opens the reading's card page again, where it can be shared or saved; null where the card is in view already. */
     onOpenCard: (() -> Unit)?,
 ) {
-    val cast = state.cast ?: run {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(state.error ?: "", color = ZenColors.CinnabarRed)
-        }
-        return
-    }
+    val cast = state.cast ?: return
     var showReport by rememberSaveable { mutableStateOf(false) }
     val scroll = rememberScrollState()
     val sheetColor = warmColors().sheet

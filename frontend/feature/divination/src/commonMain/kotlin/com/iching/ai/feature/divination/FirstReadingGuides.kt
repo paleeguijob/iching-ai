@@ -12,11 +12,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.SpanStyle
@@ -29,27 +31,35 @@ import com.iching.ai.domain.usecase.UpdateSettingsUseCase
 import com.iching.ai.ui.components.ZenCard
 import com.iching.ai.ui.theme.ZenColors
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 
 /**
- * Which plain-language notes this reading shows. Read once when the screen opens, so a note does not
- * vanish halfway through the reading that marked it seen.
+ * Which plain-language notes this reading shows. Read once when the screen opens and kept when folding the
+ * phone rebuilds it, so a note does not vanish halfway through the reading that marked it seen.
  */
 @Stable
 class FirstReadingGuides internal constructor(
     private val scope: CoroutineScope,
     private val update: UpdateSettingsUseCase,
+    loaded: MutableState<Boolean>,
+    cast: MutableState<Boolean>,
+    reading: MutableState<Boolean>,
 ) {
-    var cast by mutableStateOf(false)
-        internal set
-    var reading by mutableStateOf(false)
+    private var loaded by loaded
+    var cast by cast
+        private set
+    var reading by reading
         private set
 
-    internal fun load(settings: AppSettings) {
-        cast = !settings.castGuideSeen
-        reading = !settings.readingGuideSeen
+    internal suspend fun load(settings: Flow<AppSettings>) {
+        if (loaded) return
+        val now = settings.first()
+        cast = !now.castGuideSeen
+        reading = !now.readingGuideSeen
+        loaded = true
     }
 
     /** The first full cast is done; later casts go without the notes. Leaving mid-cast keeps them. */
@@ -72,8 +82,11 @@ internal fun rememberFirstReadingGuides(castDone: Boolean): FirstReadingGuides {
     val observe = koinInject<ObserveSettingsUseCase>()
     val update = koinInject<UpdateSettingsUseCase>()
     val scope = rememberCoroutineScope()
-    val guides = remember { FirstReadingGuides(scope, update) }
-    LaunchedEffect(Unit) { guides.load(observe().first()) }
+    val loaded = rememberSaveable { mutableStateOf(false) }
+    val cast = rememberSaveable { mutableStateOf(false) }
+    val reading = rememberSaveable { mutableStateOf(false) }
+    val guides = remember { FirstReadingGuides(scope, update, loaded, cast, reading) }
+    LaunchedEffect(Unit) { guides.load(observe()) }
     LaunchedEffect(castDone, guides.cast) {
         if (castDone && guides.cast) guides.onCastDone()
     }
