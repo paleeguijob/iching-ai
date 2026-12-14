@@ -6,6 +6,7 @@ import android.view.KeyEvent
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -17,6 +18,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
@@ -124,8 +126,21 @@ class FoldStateUiTest {
         return width
     }
 
+    private var resized = false
+
+    /** Makes the folded screen as low as a closed iPhone Duo's. */
+    private fun lowScreen(heightDp: Int) {
+        resized = true
+        val now = Regex("density: (\\d+)").findAll(shell("wm density")).last().groupValues[1].toInt()
+        var height = 0
+        rule.activityRule.scenario.onActivity { height = it.resources.configuration.screenHeightDp }
+        shell("wm density ${now * height / heightDp}")
+        awaitInFront { it.resources.configuration.screenHeightDp <= heightDp + 8 }
+    }
+
     @After
     fun unfoldAgain() {
+        if (resized) shell("wm density reset")
         if (!folded) return
         shell("cmd device_state state reset")
         awaitInFront { true }
@@ -230,6 +245,18 @@ class FoldStateUiTest {
         fold("OPENED")
         waitFor(one, 10_000)
         assertTrue("folding must not throw again", !has(hasText("๒ / ๖")))
+    }
+
+    @Test
+    fun tossButtonsAreWholeOnALowScreen() {
+        fold("CLOSED")
+        lowScreen(660)
+        openToss()
+        val toss = rule.onNode(hasText("โยนเหรียญ") and hasClickAction()).getBoundsInRoot()
+        val rest = rule.onNode(hasText("โยนต่อเนื่องจนครบ") and hasClickAction()).getBoundsInRoot()
+        val card = rule.onNode(hasText("กวาของท่าน", substring = true), useUnmergedTree = true).getBoundsInRoot()
+        assertTrue("toss $toss, rest $rest", toss.height >= 48.dp && rest.height >= 40.dp && rest.top >= toss.bottom)
+        assertTrue("card $card, toss $toss", card.bottom < toss.top)
     }
 
     /** Needs a server that answers; skipped where no reading arrives. */

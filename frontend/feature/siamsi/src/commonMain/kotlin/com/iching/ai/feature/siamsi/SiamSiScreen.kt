@@ -49,6 +49,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
@@ -375,7 +376,7 @@ private fun DrawProgress(fraction: Float) {
  *
  * On a phone they follow one another between the progress line and the pinned button. On two pages [content] has
  * the left one under [topBar], and the rest stands on the right; over the tabletop [content] is above the fold
- * and the rest below it. [content] begins with a spacer weighing 1 to centre it with the one this adds after.
+ * and the rest below it. [content] begins with a spacer weighing 1 to centre it with the one this adds after; it is told how much room there is.
  */
 @Composable
 private fun DrawStep(
@@ -386,7 +387,7 @@ private fun DrawStep(
     bottom: (@Composable (Modifier) -> Unit)? = null,
     notice: String? = null,
     aside: @Composable ColumnScope.() -> Unit = {},
-    content: @Composable ColumnScope.() -> Unit,
+    content: @Composable ColumnScope.(room: Dp) -> Unit,
 ) {
     val foot: @Composable (Modifier) -> Unit = { buttonModifier ->
         notice?.let {
@@ -410,13 +411,15 @@ private fun DrawStep(
         Column(Modifier.fillMaxSize().navigationBarsPadding()) {
             Spacer(Modifier.height(ZenSpacing.sm))
             DrawProgress(progress)
-            Column(
-                Modifier.weight(1f).fillMaxWidth().padding(horizontal = ZenSpacing.screen),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                content()
-                aside()
-                Spacer(Modifier.weight(1f))
+            BoxWithConstraints(Modifier.weight(1f)) {
+                Column(
+                    Modifier.fillMaxSize().padding(horizontal = ZenSpacing.screen),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    content(this@BoxWithConstraints.maxHeight)
+                    aside()
+                    Spacer(Modifier.weight(1f))
+                }
             }
             foot(Modifier)
         }
@@ -425,9 +428,11 @@ private fun DrawStep(
     val first: @Composable BoxScope.() -> Unit = {
         Column(Modifier.fillMaxSize().then(if (mode == LayoutMode.BOOK) Modifier.navigationBarsPadding() else Modifier)) {
             topBar()
-            CentredScroll(Modifier.weight(1f)) {
-                content()
-                Spacer(Modifier.weight(1f))
+            BoxWithConstraints(Modifier.weight(1f)) {
+                CentredScroll(Modifier.fillMaxSize()) {
+                    content(this@BoxWithConstraints.maxHeight)
+                    Spacer(Modifier.weight(1f))
+                }
             }
         }
     }
@@ -529,9 +534,6 @@ private fun ShakeStage(viewModel: SiamSiViewModel, soundEnabled: Boolean, topBar
             delay(BUZZ_EVERY_MILLIS)
         }
     }
-    // Half a tall window is lower than a phone, so there the cylinder takes the room the question leaves.
-    // Read here, since each half lays its contents out as a phone does.
-    val fitted = LocalLayoutMode.current == LayoutMode.TALL
     DrawStep(
         progress = 0.5f,
         button = null,
@@ -542,9 +544,10 @@ private fun ShakeStage(viewModel: SiamSiViewModel, soundEnabled: Boolean, topBar
             Spacer(Modifier.height(ZenSpacing.md))
             Text(strings.shakeHint, style = MaterialTheme.typography.bodySmall, color = ZenColors.InkSoft)
         },
-    ) {
+    ) { room ->
         QuestionLine(viewModel.question)
-        if (fitted) {
+        // On a low window the cylinder takes the room the question and the hint leave, so its sticks never cover them.
+        if (room < CylinderRoom + 90.dp) {
             BoxWithConstraints(Modifier.weight(9f), contentAlignment = Alignment.BottomCenter) {
                 val density = LocalDensity.current
                 val scale = (maxHeight / CylinderRoom).coerceIn(0.5f, 1f)

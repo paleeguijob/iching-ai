@@ -226,45 +226,68 @@ private fun TossStory(
     }
 }
 
-/** The hexagram building up, then the toss buttons at the foot. */
+/** The least height [TossControls] needs to show its card at full size: the card, a gap, both buttons and the foot. */
+private val ControlsRoom = 340.dp
+
+/** The hexagram building up, then the toss buttons at the foot. Where the window is low the hexagram shrinks, never the buttons. */
 @Composable
 private fun TossControls(tosses: List<CoinToss>, canToss: Boolean, onToss: () -> Unit, onTossRemaining: (() -> Unit)?, modifier: Modifier) {
     BoxWithConstraints(modifier) {
         // Tall phones get a bigger hexagram, so the sheet is not left half empty under it.
         val roomy = maxHeight > 470.dp
+        val low = maxHeight < ControlsRoom
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Spacer(Modifier.weight(0.6f))
-            CastSoFar(tosses, roomy, Modifier.fillMaxWidth())
-            Spacer(Modifier.weight(1f).heightIn(min = 16.dp))
+            if (low) {
+                CastSoFar(tosses, roomy = false, Modifier.fillMaxWidth().weight(1f), fitted = true)
+                Spacer(Modifier.height(12.dp))
+            } else {
+                Spacer(Modifier.weight(0.6f))
+                CastSoFar(tosses, roomy, Modifier.fillMaxWidth())
+                Spacer(Modifier.weight(1f).heightIn(min = 16.dp))
+            }
             TossButtons(tosses, canToss, onToss, onTossRemaining)
             Spacer(Modifier.height(12.dp))
         }
     }
 }
 
-/** The card with the lines cast so far, from the bottom up. */
+/** The card with the lines cast so far, from the bottom up. [fitted] draws the lines in the height the card is given. */
 @Composable
-private fun CastSoFar(tosses: List<CoinToss>, roomy: Boolean, modifier: Modifier) {
+private fun CastSoFar(tosses: List<CoinToss>, roomy: Boolean, modifier: Modifier, fitted: Boolean = false) {
     Column(
         modifier
             .clip(RoundedCornerShape(20.dp))
             .background(ZenColors.current.card)
-            .padding(vertical = 16.dp),
+            .padding(vertical = if (fitted) 10.dp else 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(LocalStrings.current.divination.castBuildsUp, style = MaterialTheme.typography.labelSmall, color = ZenColors.InkSoft)
-        Spacer(Modifier.height(12.dp))
-        HexagramFigure(
-            pattern = null,
-            lines = tosses.map { it.line } + List(6 - tosses.size) { LineType.YOUNG_YANG },
-            revealed = tosses.size,
-            animateReveal = true,
-            lineWidth = if (roomy) 184.dp else 150.dp,
-            lineHeight = if (roomy) 16.dp else 13.dp,
-            // The 3D bars stand taller than the line itself; this keeps a clear gap between them.
-            gap = if (roomy) 18.dp else 15.dp,
-        )
+        Spacer(Modifier.height(if (fitted) 8.dp else 12.dp))
+        // The 3D bars stand taller than the line itself; the gap keeps them clear of each other.
+        val line = if (roomy) 16.dp else 13.dp
+        val gap = if (roomy) 18.dp else 15.dp
+        if (fitted) {
+            BoxWithConstraints(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                val scale = (maxHeight / (line * 6 + gap * 5)).coerceIn(0f, 1f)
+                CastLines(tosses, 150.dp * scale, line * scale, gap * scale)
+            }
+        } else {
+            CastLines(tosses, if (roomy) 184.dp else 150.dp, line, gap)
+        }
     }
+}
+
+@Composable
+private fun CastLines(tosses: List<CoinToss>, width: Dp, line: Dp, gap: Dp) {
+    HexagramFigure(
+        pattern = null,
+        lines = tosses.map { it.line } + List(6 - tosses.size) { LineType.YOUNG_YANG },
+        revealed = tosses.size,
+        animateReveal = true,
+        lineWidth = width,
+        lineHeight = line,
+        gap = gap,
+    )
 }
 
 @Composable
