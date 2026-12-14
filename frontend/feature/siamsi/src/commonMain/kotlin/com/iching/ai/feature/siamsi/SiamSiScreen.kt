@@ -7,6 +7,7 @@ import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -462,6 +463,9 @@ private const val TAP_MILLIS = 350L
 /** How long a tap shakes for: past the 1.5 s of shaking a draw needs. */
 private const val TAP_SHAKE_MILLIS = 1_800L
 
+/** The height [SiamSiCylinder] needs at full size, its tallest stick included. */
+private val CylinderRoom = 410.dp
+
 @Composable
 private fun ShakeStage(viewModel: SiamSiViewModel, soundEnabled: Boolean, topBar: @Composable () -> Unit) {
     val detector = rememberShakeDetector()
@@ -525,10 +529,9 @@ private fun ShakeStage(viewModel: SiamSiViewModel, soundEnabled: Boolean, topBar
             delay(BUZZ_EVERY_MILLIS)
         }
     }
-    // Half a tall window is lower than a phone: the cylinder stands smaller there, its sticks clear of the question.
+    // Half a tall window is lower than a phone, so there the cylinder takes the room the question leaves.
     // Read here, since each half lays its contents out as a phone does.
-    val density = LocalDensity.current
-    val cylinderDensity = if (LocalLayoutMode.current == LayoutMode.TALL) Density(density.density * 0.8f, density.fontScale) else density
+    val fitted = LocalLayoutMode.current == LayoutMode.TALL
     DrawStep(
         progress = 0.5f,
         button = null,
@@ -541,8 +544,16 @@ private fun ShakeStage(viewModel: SiamSiViewModel, soundEnabled: Boolean, topBar
         },
     ) {
         QuestionLine(viewModel.question)
-        Spacer(Modifier.weight(1f))
-        CompositionLocalProvider(LocalDensity provides cylinderDensity) {
+        if (fitted) {
+            BoxWithConstraints(Modifier.weight(9f), contentAlignment = Alignment.BottomCenter) {
+                val density = LocalDensity.current
+                val scale = (maxHeight / CylinderRoom).coerceIn(0.5f, 1f)
+                CompositionLocalProvider(LocalDensity provides Density(density.density * scale, density.fontScale)) {
+                    SiamSiCylinder(shaking = shaking, onHoldChange = onHold)
+                }
+            }
+        } else {
+            Spacer(Modifier.weight(1f))
             SiamSiCylinder(shaking = shaking, onHoldChange = onHold)
         }
     }
