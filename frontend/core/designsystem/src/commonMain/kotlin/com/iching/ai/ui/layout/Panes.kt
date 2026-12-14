@@ -137,12 +137,24 @@ private fun Pane(order: Float, modifier: Modifier, content: @Composable BoxScope
     }
 }
 
-/** A page of one column in the middle of a tall window, laid out like a phone's. */
+/**
+ * For a page that draws its own two halves on a tall window ([PageFrame]'s `drawsTall`): while [enabled] its
+ * [content] stands in the middle as one column, laid out like a phone's. Elsewhere it changes nothing, and
+ * [content] keeps its one place in the composition, so turning or folding the phone never starts it over.
+ */
 @Composable
-fun TallColumn(content: @Composable () -> Unit) {
-    Box(Modifier.fillMaxSize().background(warmColors().field), contentAlignment = Alignment.TopCenter) {
-        Box(Modifier.widthIn(max = TallColumnWidth).fillMaxSize()) {
-            CompositionLocalProvider(LocalLayoutMode provides LayoutMode.COMPACT, content = content)
+fun TallColumn(enabled: Boolean = true, content: @Composable () -> Unit) {
+    val mode = LocalLayoutMode.current
+    val column = enabled && mode == LayoutMode.TALL
+    val (leftInset, rightInset) = currentSideInsets()
+    Box(
+        Modifier
+            .fillMaxSize()
+            .then(if (column) Modifier.background(warmColors().field).absolutePadding(left = leftInset, right = rightInset) else Modifier),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        Box(Modifier.then(if (column) Modifier.widthIn(max = TallColumnWidth) else Modifier).fillMaxSize()) {
+            CompositionLocalProvider(LocalLayoutMode provides if (column) LayoutMode.COMPACT else mode, content = content)
         }
     }
 }

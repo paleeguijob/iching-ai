@@ -16,17 +16,27 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
 import com.iching.ai.domain.model.CoinToss
 import com.iching.ai.domain.model.LineType
 import com.iching.ai.ui.components.AncientCoin
@@ -35,6 +45,10 @@ import com.iching.ai.ui.components.WarmSheetShape
 import com.iching.ai.ui.components.ZenPrimaryButton
 import com.iching.ai.ui.components.ZenTextButton
 import com.iching.ai.ui.components.warmColors
+import com.iching.ai.ui.layout.BookPanes
+import com.iching.ai.ui.layout.LayoutMode
+import com.iching.ai.ui.layout.LocalLayoutMode
+import com.iching.ai.ui.layout.TabletopPanes
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.theme.ZenColors
 import com.iching.ai.ui.theme.ZenSpacing
@@ -44,6 +58,10 @@ import com.iching.ai.ui.theme.ZenSpacing
  * the three coins and the toss button. It shows whatever [tosses] it is given; the caller decides the faces.
  * [onTossRemaining] is null where there is no "toss until done" action. With [guide], the first cast also says
  * how to toss and what each line means in plain words.
+ *
+ * On two pages the coins are on the left and the hexagram with its buttons on the right; on a tall window the
+ * coins are above the fold, to watch, and the rest below it, to touch. There it draws [topBar] itself, over the
+ * coins; on a phone the caller keeps its own above the stage.
  */
 @Composable
 fun TossStage(
@@ -57,118 +75,205 @@ fun TossStage(
     onToss: () -> Unit,
     onTossRemaining: (() -> Unit)? = null,
     guide: Boolean = false,
+    topBar: @Composable () -> Unit = {},
 ) {
-    val strings = LocalStrings.current.divination
     val noRipple = remember { MutableInteractionSource() }
-    val sheet = warmColors().sheet
-    Column(
-        Modifier
-            .fillMaxSize()
-            .clickable(interactionSource = noRipple, indication = null, enabled = canToss, onClick = onToss),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        // On the warm field: progress, the question, the coins and what the last toss gave.
-        Column(Modifier.fillMaxWidth().padding(horizontal = ZenSpacing.screen), horizontalAlignment = Alignment.CenterHorizontally) {
-            CastProgress(tosses.size)
-            Spacer(Modifier.height(ZenSpacing.md))
-            Text(
-                prompt,
-                style = MaterialTheme.typography.titleMedium,
-                color = ZenColors.CinnabarRed,
-                textAlign = TextAlign.Center,
-                maxLines = 3,
+    // The toss already seen to its end. Above the choice of layout, so folding the phone never throws it again.
+    var landedKey by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(tossKey, isTossing) { if (!isTossing) landedKey = tossKey }
+    val story: @Composable (Dp) -> Unit = { coin ->
+        TossStory(prompt, tosses, currentToss, tossKey, landed = tossKey == landedKey, isTossing, awaitingCast, guide, coin)
+    }
+    // A tap anywhere on either page tosses, as the button does.
+    val tapToToss = Modifier.clickable(interactionSource = noRipple, indication = null, enabled = canToss, onClick = onToss)
+    when (LocalLayoutMode.current) {
+        LayoutMode.COMPACT -> Column(Modifier.fillMaxSize().then(tapToToss), horizontalAlignment = Alignment.CenterHorizontally) {
+            // On the warm field: progress, the question, the coins and what the last toss gave.
+            story(78.dp)
+            // The sheet: the hexagram building up, then the toss buttons.
+            TossControls(
+                tosses, canToss, onToss, onTossRemaining,
+                Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .clip(WarmSheetShape)
+                    .background(warmColors().sheet)
+                    .navigationBarsPadding()
+                    .padding(horizontal = ZenSpacing.screen)
+                    .padding(top = 20.dp),
             )
-            if (guide && tosses.isEmpty() && !awaitingCast) {
-                Spacer(Modifier.height(ZenSpacing.sm))
-                Text(
-                    strings.tossHint,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = ZenColors.InkSoft,
-                    textAlign = TextAlign.Center,
+        }
+        LayoutMode.BOOK -> BookPanes(
+            modifier = tapToToss,
+            left = { StoryPage(topBar) { story(118.dp) } },
+            right = {
+                TossControls(
+                    tosses, canToss, onToss, onTossRemaining,
+                    Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = ZenSpacing.screen).padding(top = 20.dp),
                 )
-            }
-            Spacer(Modifier.height(20.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                val faces = currentToss?.faces
-                repeat(3) { i ->
-                    AncientCoin(
-                        face = faces?.get(i),
-                        tossKey = tossKey,
-                        // The middle coin lands a beat later, so the three don't settle as one.
-                        delayMillis = i * 90 + if (i == 1) 80 else 0,
-                        size = 78.dp,
-                    )
+            },
+        )
+        LayoutMode.TALL -> TabletopPanes(
+            modifier = tapToToss,
+            top = {
+                BoxWithConstraints {
+                    val coin = min(148.dp, (maxWidth - ZenSpacing.screen * 2 - CoinGap * 2) / 3)
+                    StoryPage(topBar) { story(coin) }
                 }
-            }
-            Spacer(Modifier.height(14.dp))
-            // Plain words first ("a solid line, steady"), the book's name for it small underneath.
-            Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
-                val last = tosses.lastOrNull()
-                if (awaitingCast) {
-                    Text(strings.settling, style = MaterialTheme.typography.bodyMedium, color = ZenColors.InkSoft)
-                } else if (!isTossing && last != null) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            strings.lineGloss(last.line),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = if (last.line.isChanging) ZenColors.CinnabarRed else ZenColors.InkBlack,
-                            textAlign = TextAlign.Center,
-                        )
-                        Text(strings.lineLabel(last.line), style = MaterialTheme.typography.labelSmall, color = ZenColors.InkSoft)
+            },
+            bottom = {
+                Row(
+                    Modifier.fillMaxSize().navigationBarsPadding().padding(horizontal = ZenSpacing.screen, vertical = ZenSpacing.lg),
+                    horizontalArrangement = Arrangement.spacedBy(ZenSpacing.screen),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    CastSoFar(tosses, roomy = false, Modifier.weight(1f))
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        TossButtons(tosses, canToss, onToss, onTossRemaining, Modifier.heightIn(min = 72.dp))
                     }
                 }
-            }
-            Spacer(Modifier.height(16.dp))
+            },
+        )
+    }
+}
+
+/** The page or half the coins have to themselves: the title at its head, the toss in its middle. */
+@Composable
+private fun StoryPage(topBar: @Composable () -> Unit, story: @Composable () -> Unit) {
+    Column(Modifier.fillMaxSize()) {
+        topBar()
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).heightIn(min = maxHeight),
+                verticalArrangement = Arrangement.Center,
+            ) { story() }
         }
-        // The sheet: the hexagram building up, then the toss buttons.
-        BoxWithConstraints(
-            Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .clip(WarmSheetShape)
-                .background(sheet)
-                .navigationBarsPadding()
-                .padding(horizontal = ZenSpacing.screen)
-                .padding(top = 20.dp),
-        ) {
+    }
+}
+
+private val CoinGap = 18.dp
+
+/** Progress, the question, the three coins and what the last toss gave. [landed] coins are drawn where they fell. */
+@Composable
+private fun TossStory(
+    prompt: String,
+    tosses: List<CoinToss>,
+    currentToss: CoinToss?,
+    tossKey: Int,
+    landed: Boolean,
+    isTossing: Boolean,
+    awaitingCast: Boolean,
+    guide: Boolean,
+    coin: Dp,
+) {
+    val strings = LocalStrings.current.divination
+    Column(Modifier.fillMaxWidth().padding(horizontal = ZenSpacing.screen), horizontalAlignment = Alignment.CenterHorizontally) {
+        CastProgress(tosses.size)
+        Spacer(Modifier.height(ZenSpacing.md))
+        Text(
+            prompt,
+            style = MaterialTheme.typography.titleMedium,
+            color = ZenColors.CinnabarRed,
+            textAlign = TextAlign.Center,
+            maxLines = 3,
+        )
+        if (guide && tosses.isEmpty() && !awaitingCast) {
+            Spacer(Modifier.height(ZenSpacing.sm))
+            Text(
+                strings.tossHint,
+                style = MaterialTheme.typography.bodySmall,
+                color = ZenColors.InkSoft,
+                textAlign = TextAlign.Center,
+            )
+        }
+        Spacer(Modifier.height(20.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(CoinGap)) {
+            val faces = currentToss?.faces
+            repeat(3) { i ->
+                AncientCoin(
+                    face = faces?.get(i),
+                    tossKey = tossKey,
+                    // The middle coin lands a beat later, so the three don't settle as one.
+                    delayMillis = i * 90 + if (i == 1) 80 else 0,
+                    size = coin,
+                    landed = landed,
+                )
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        // Plain words first ("a solid line, steady"), the book's name for it small underneath.
+        Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
+            val last = tosses.lastOrNull()
+            if (awaitingCast) {
+                Text(strings.settling, style = MaterialTheme.typography.bodyMedium, color = ZenColors.InkSoft)
+            } else if (!isTossing && last != null) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        strings.lineGloss(last.line),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (last.line.isChanging) ZenColors.CinnabarRed else ZenColors.InkBlack,
+                        textAlign = TextAlign.Center,
+                    )
+                    Text(strings.lineLabel(last.line), style = MaterialTheme.typography.labelSmall, color = ZenColors.InkSoft)
+                }
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
+/** The hexagram building up, then the toss buttons at the foot. */
+@Composable
+private fun TossControls(tosses: List<CoinToss>, canToss: Boolean, onToss: () -> Unit, onTossRemaining: (() -> Unit)?, modifier: Modifier) {
+    BoxWithConstraints(modifier) {
         // Tall phones get a bigger hexagram, so the sheet is not left half empty under it.
         val roomy = maxHeight > 470.dp
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.weight(0.6f))
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(ZenColors.current.card)
-                    .padding(vertical = 16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(strings.castBuildsUp, style = MaterialTheme.typography.labelSmall, color = ZenColors.InkSoft)
-                Spacer(Modifier.height(12.dp))
-                HexagramFigure(
-                    pattern = null,
-                    lines = tosses.map { it.line } + List(6 - tosses.size) { LineType.YOUNG_YANG },
-                    revealed = tosses.size,
-                    animateReveal = true,
-                    lineWidth = if (roomy) 184.dp else 150.dp,
-                    lineHeight = if (roomy) 16.dp else 13.dp,
-                    // The 3D bars stand taller than the line itself; this keeps a clear gap between them.
-                    gap = if (roomy) 18.dp else 15.dp,
-                )
-            }
+            CastSoFar(tosses, roomy, Modifier.fillMaxWidth())
             Spacer(Modifier.weight(1f).heightIn(min = 16.dp))
-            ZenPrimaryButton(
-                text = if (tosses.isEmpty()) strings.toss else strings.tossNext,
-                onClick = onToss,
-                enabled = canToss,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            if (onTossRemaining != null) {
-                ZenTextButton(strings.tossRest, onClick = onTossRemaining, enabled = canToss)
-            }
+            TossButtons(tosses, canToss, onToss, onTossRemaining)
             Spacer(Modifier.height(12.dp))
         }
-        }
+    }
+}
+
+/** The card with the lines cast so far, from the bottom up. */
+@Composable
+private fun CastSoFar(tosses: List<CoinToss>, roomy: Boolean, modifier: Modifier) {
+    Column(
+        modifier
+            .clip(RoundedCornerShape(20.dp))
+            .background(ZenColors.current.card)
+            .padding(vertical = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(LocalStrings.current.divination.castBuildsUp, style = MaterialTheme.typography.labelSmall, color = ZenColors.InkSoft)
+        Spacer(Modifier.height(12.dp))
+        HexagramFigure(
+            pattern = null,
+            lines = tosses.map { it.line } + List(6 - tosses.size) { LineType.YOUNG_YANG },
+            revealed = tosses.size,
+            animateReveal = true,
+            lineWidth = if (roomy) 184.dp else 150.dp,
+            lineHeight = if (roomy) 16.dp else 13.dp,
+            // The 3D bars stand taller than the line itself; this keeps a clear gap between them.
+            gap = if (roomy) 18.dp else 15.dp,
+        )
+    }
+}
+
+@Composable
+private fun TossButtons(tosses: List<CoinToss>, canToss: Boolean, onToss: () -> Unit, onTossRemaining: (() -> Unit)?, modifier: Modifier = Modifier) {
+    val strings = LocalStrings.current.divination
+    ZenPrimaryButton(
+        text = if (tosses.isEmpty()) strings.toss else strings.tossNext,
+        onClick = onToss,
+        enabled = canToss,
+        modifier = modifier.fillMaxWidth(),
+    )
+    if (onTossRemaining != null) {
+        ZenTextButton(strings.tossRest, onClick = onTossRemaining, enabled = canToss)
     }
 }
 

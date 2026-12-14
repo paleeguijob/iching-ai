@@ -201,4 +201,30 @@ class FoldStateUiTest {
         val middle = (widthDp() / 2).dp
         assertTrue("coins $coins, middle $middle, box $box", coins.right <= middle && middle <= box.left)
     }
+
+    @Test
+    fun coinsAndHexagramStandSideBySideAndTheCastLineSurvivesFolding() {
+        fold("OPENED")
+        openIChing()
+        click(hasText("เริ่มเสี่ยงทาย"))
+        val pray = hasText("อธิษฐานแล้ว เริ่มโยนเหรียญ")
+        waitFor(pray)
+        click(pray)
+        val toss = hasText("โยนเหรียญ")
+        waitFor(toss)
+        click(toss)
+        val next = hasText("โยนครั้งต่อไป")
+        val one = hasText("๑ / ๖")
+        waitFor(next)
+        waitFor(one)
+        val middle = (widthDp() / 2).dp
+        val progress = rule.onNode(one, useUnmergedTree = true).getBoundsInRoot()
+        val button = rule.onNode(next, useUnmergedTree = true).getBoundsInRoot()
+        assertTrue("progress $progress, middle $middle, button $button", progress.right <= middle && middle <= button.left)
+        fold("CLOSED")
+        waitFor(one, 10_000)
+        fold("OPENED")
+        waitFor(one, 10_000)
+        assertTrue("folding must not throw again", !has(hasText("๒ / ๖")))
+    }
 }

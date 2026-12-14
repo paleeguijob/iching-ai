@@ -79,6 +79,10 @@ import com.iching.ai.ui.components.ZenSecondaryButton
 import com.iching.ai.ui.components.sheetBackdrop
 import com.iching.ai.ui.components.sheetEdge
 import com.iching.ai.ui.components.warmColors
+import com.iching.ai.ui.layout.BookPanes
+import com.iching.ai.ui.layout.LayoutMode
+import com.iching.ai.ui.layout.LocalLayoutMode
+import com.iching.ai.ui.layout.TallColumn
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.theme.ZenColors
 import com.iching.ai.ui.theme.ZenMotion
@@ -171,7 +175,9 @@ fun DivinationScreen(
         }
     }
 
-    Box(Modifier.fillMaxSize()) {
+    // A tall window splits at the fold for the toss; every other page is a single column there.
+    val tossing = state.phase == DivinationPhase.CASTING && !state.year
+    TallColumn(enabled = !tossing) { Box(Modifier.fillMaxSize()) {
         // The reading opens on its card; "Read in full" pushes the reading over it, and back pops it off.
         CardPageHost(
             cardOpen = onCardPage,
@@ -192,18 +198,23 @@ fun DivinationScreen(
                 }
             },
             page = {
+                // On two pages, and over the tabletop, a stage places the title on its own first page.
+                val split = LocalLayoutMode.current != LayoutMode.COMPACT
+                val topBar: @Composable () -> Unit = {
+                    WarmTopBar(
+                        title = when (state.phase) {
+                            DivinationPhase.CASTING -> LocalStrings.current.divination.titleCasting
+                            DivinationPhase.REVEAL -> LocalStrings.current.divination.titleReveal
+                            DivinationPhase.SAFETY -> LocalStrings.current.divination.titleSafety
+                            else -> LocalStrings.current.divination.titleReading
+                        },
+                        onBack = requestBack,
+                        modifier = Modifier.then(if (split) Modifier.statusBarsPadding() else Modifier).padding(horizontal = ZenSpacing.screen).padding(bottom = 8.dp),
+                    )
+                }
                 Box(Modifier.fillMaxSize().background(warmColors().field)) {
-                    Column(Modifier.fillMaxSize().statusBarsPadding()) {
-                        WarmTopBar(
-                            title = when (state.phase) {
-                                DivinationPhase.CASTING -> LocalStrings.current.divination.titleCasting
-                                DivinationPhase.REVEAL -> LocalStrings.current.divination.titleReveal
-                                DivinationPhase.SAFETY -> LocalStrings.current.divination.titleSafety
-                                else -> LocalStrings.current.divination.titleReading
-                            },
-                            onBack = requestBack,
-                            modifier = Modifier.padding(horizontal = ZenSpacing.screen).padding(bottom = 8.dp),
-                        )
+                    Column(Modifier.fillMaxSize().then(if (split) Modifier else Modifier.statusBarsPadding())) {
+                        if (!split) topBar()
                         AnimatedContent(
                             targetState = state.phase,
                             contentKey = { phase -> if (phase == DivinationPhase.CASTING) 0 else if (phase == DivinationPhase.SAFETY) 1 else 2 },
@@ -213,11 +224,11 @@ fun DivinationScreen(
                         ) { phase ->
                             when (phase) {
                                 DivinationPhase.CASTING -> if (state.year) {
-                                    YearWaitingStage()
+                                    TitledPages(topBar) { YearWaitingStage() }
                                 } else {
-                                    CastingStage(state, viewModel::onToss, viewModel::onTossRemaining, guide = guides.cast)
+                                    CastingStage(state, viewModel::onToss, viewModel::onTossRemaining, guide = guides.cast, topBar = topBar)
                                 }
-                                DivinationPhase.SAFETY -> SafetyStage(state.safetyMessage.orEmpty(), onDone)
+                                DivinationPhase.SAFETY -> TitledPages(topBar) { SafetyStage(state.safetyMessage.orEmpty(), onDone) }
                                 else -> ReadingStage(state, viewModel, onOpenHexagram, onOpenPaywall, onDone, guides, onOpenCard = { cardOpen = true })
                             }
                         }
@@ -240,6 +251,16 @@ fun DivinationScreen(
                     .padding(horizontal = 16.dp, vertical = 12.dp),
             )
         }
+    } }
+}
+
+/** On two pages, the title on the left and [content] on the right; on a phone just [content], under the screen's own title. */
+@Composable
+private fun TitledPages(topBar: @Composable () -> Unit, content: @Composable () -> Unit) {
+    if (LocalLayoutMode.current == LayoutMode.BOOK) {
+        BookPanes(left = { topBar() }, right = { Box(Modifier.fillMaxSize().statusBarsPadding()) { content() } })
+    } else {
+        content()
     }
 }
 
@@ -257,7 +278,7 @@ private fun YearWaitingStage() {
 }
 
 @Composable
-private fun CastingStage(state: DivinationUiState, onToss: () -> Unit, onTossRemaining: () -> Unit, guide: Boolean) {
+private fun CastingStage(state: DivinationUiState, onToss: () -> Unit, onTossRemaining: () -> Unit, guide: Boolean, topBar: @Composable () -> Unit) {
     TossStage(
         prompt = if (state.question.isBlank()) LocalStrings.current.divination.blankPrompt else "“${state.question}”",
         tosses = state.tosses,
@@ -269,6 +290,7 @@ private fun CastingStage(state: DivinationUiState, onToss: () -> Unit, onTossRem
         onToss = onToss,
         onTossRemaining = onTossRemaining,
         guide = guide,
+        topBar = topBar,
     )
 }
 

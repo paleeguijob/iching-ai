@@ -178,7 +178,7 @@ private fun EntryProviderScope<NavKey>.askingScreens(
 
 /** The year's hexagram and asking the hermit about the year. */
 private fun EntryProviderScope<NavKey>.yearScreens(navigator: Navigator) {
-    screen<YearRoute> { route ->
+    screen<YearRoute>(drawsTall = true) { route ->
         val session = koinInject<AppSession>()
         val yearViewModel: YearViewModel = koinViewModel()
         val yearState by yearViewModel.state.collectAsStateWithLifecycle()
@@ -229,7 +229,7 @@ private fun EntryProviderScope<NavKey>.yearScreens(navigator: Navigator) {
 
 /** A reading, and the library of hexagrams it links to. */
 private fun EntryProviderScope<NavKey>.readingScreens(navigator: Navigator) {
-    screen<DivinationRoute> { route ->
+    screen<DivinationRoute>(drawsTall = true) { route ->
         DivinationScreen(
             viewModel = koinViewModel {
                 parametersOf(*listOfNotNull<Any>(route.question, QuestionCategory.fromWire(route.category), route.resumeId, route.yearOf).toTypedArray())

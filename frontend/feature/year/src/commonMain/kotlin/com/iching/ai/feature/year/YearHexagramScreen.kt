@@ -65,6 +65,10 @@ import com.iching.ai.ui.components.ZenSecondaryButton
 import com.iching.ai.ui.components.sheetBackdrop
 import com.iching.ai.ui.components.sheetEdge
 import com.iching.ai.ui.components.warmColors
+import com.iching.ai.ui.layout.BookPanes
+import com.iching.ai.ui.layout.LayoutMode
+import com.iching.ai.ui.layout.LocalLayoutMode
+import com.iching.ai.ui.layout.TallColumn
 import com.iching.ai.ui.strings.LocalAppLanguage
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.strings.meaning
@@ -110,8 +114,10 @@ fun YearHexagramScreen(
 
     val warm = warmColors()
     // Like the daily hexagram: the ritual and the result's hero stand on the warm field, the reading rises on the sheet.
-    Box(Modifier.fillMaxSize().background(warm.field)) {
-        Column(Modifier.fillMaxSize().statusBarsPadding()) {
+    // A tall window splits at the fold for the toss; every other state is a single column there.
+    TallColumn(enabled = ui !is YearUi.Ritual) {
+        val split = LocalLayoutMode.current != LayoutMode.COMPACT
+        val topBar: @Composable () -> Unit = {
             WarmTopBar(
                 when (ui) {
                     is YearUi.Ritual -> strings.ritualTitle
@@ -119,32 +125,48 @@ fun YearHexagramScreen(
                     else -> ""
                 },
                 onBack = onBack,
-                modifier = Modifier.padding(horizontal = ZenSpacing.screen).padding(bottom = 8.dp),
+                modifier = Modifier.then(if (split) Modifier.statusBarsPadding() else Modifier).padding(horizontal = ZenSpacing.screen).padding(bottom = 8.dp),
             )
-            when (ui) {
-                YearUi.Loading -> Message(strings.loading)
-                is YearUi.Ritual -> RitualStage(ui, soundEnabled, sound::play, viewModel::onToss)
-                is YearUi.Result -> ResultStage(ui, onOpenHexagram, onShare, onAskHermit)
-                YearUi.Offline -> Message(strings.offline, retry = viewModel::retry)
-                YearUi.RateLimited -> Message(strings.rateLimited, retry = viewModel::retry)
-                YearUi.Inactive -> Message(strings.inactive)
+        }
+        Box(Modifier.fillMaxSize().background(warm.field)) {
+            Column(Modifier.fillMaxSize().then(if (split) Modifier else Modifier.statusBarsPadding())) {
+                // On two pages, and over the tabletop, each state places the title on its own first page.
+                if (!split) topBar()
+                when (ui) {
+                    YearUi.Loading -> MessagePages(topBar, strings.loading)
+                    is YearUi.Ritual -> RitualStage(ui, soundEnabled, sound::play, viewModel::onToss, topBar)
+                    is YearUi.Result -> ResultStage(ui, onOpenHexagram, onShare, onAskHermit)
+                    YearUi.Offline -> MessagePages(topBar, strings.offline, retry = viewModel::retry)
+                    YearUi.RateLimited -> MessagePages(topBar, strings.rateLimited, retry = viewModel::retry)
+                    YearUi.Inactive -> MessagePages(topBar, strings.inactive)
+                }
+            }
+            if (notice) {
+                Text(
+                    strings.themeNotice,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ZenColors.PaperCream,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .padding(20.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(ZenColors.InkBlack.copy(alpha = 0.9f))
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                )
             }
         }
-        if (notice) {
-            Text(
-                strings.themeNotice,
-                style = MaterialTheme.typography.bodySmall,
-                color = ZenColors.PaperCream,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(20.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(ZenColors.InkBlack.copy(alpha = 0.9f))
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-            )
-        }
+    }
+}
+
+/** On two pages, the title on the left and the message on the right; on a phone just the message. */
+@Composable
+private fun MessagePages(topBar: @Composable () -> Unit, text: String, retry: (() -> Unit)? = null) {
+    if (LocalLayoutMode.current == LayoutMode.BOOK) {
+        BookPanes(left = { topBar() }, right = { Message(text, retry) })
+    } else {
+        Message(text, retry)
     }
 }
 
@@ -174,7 +196,7 @@ private fun Message(text: String, retry: (() -> Unit)? = null) {
 
 /** The reading's coin-toss stage, minus the question and the "toss until done" action. */
 @Composable
-private fun RitualStage(ui: YearUi.Ritual, soundEnabled: Boolean, play: (ZenSound) -> Unit, onToss: () -> Unit) {
+private fun RitualStage(ui: YearUi.Ritual, soundEnabled: Boolean, play: (ZenSound) -> Unit, onToss: () -> Unit, topBar: @Composable () -> Unit) {
     val haptics = LocalHapticFeedback.current
     OncePerKey(ui.tossKey) {
         if (ui.tossKey > 0) {
@@ -194,6 +216,7 @@ private fun RitualStage(ui: YearUi.Ritual, soundEnabled: Boolean, play: (ZenSoun
         awaitingCast = ui.awaitingCast,
         canToss = ui.canToss,
         onToss = onToss,
+        topBar = topBar,
     )
 }
 
