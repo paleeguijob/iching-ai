@@ -102,7 +102,7 @@ class FoldStateUiTest {
         awaitInFront { (it.resources.configuration.screenWidthDp < 600) == (state == "CLOSED") }
     }
 
-    /** Waits for the app to be in front and [ready]. Folding may put the device to sleep a moment later, so keep waking it. */
+    /** Waits for the app to be in front, focused (a key sent before that is lost) and [ready]. Folding may put the device to sleep a moment later, so keep waking it. */
     private fun awaitInFront(ready: (Activity) -> Boolean) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         repeat(30) {
@@ -110,7 +110,7 @@ class FoldStateUiTest {
             shell("wm dismiss-keyguard")
             var inFront = false
             instrumentation.runOnMainSync {
-                inFront = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).any { it is MainActivity && ready(it) }
+                inFront = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).any { it is MainActivity && it.hasWindowFocus() && ready(it) }
             }
             if (inFront) return
             Thread.sleep(500)
@@ -162,7 +162,7 @@ class FoldStateUiTest {
         waitFor(shake)
         click(shake)
         waitFor(hasText("เสี่ยงไม้ปัวยืนยัน"))
-        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+        back()
         val leave = hasText("ยังเสี่ยงไม่จบ", substring = true)
         waitFor(leave)
         recreate()
@@ -261,7 +261,7 @@ class FoldStateUiTest {
         fold("CLOSED")
         waitOnScreen(judgment)
         assertTrue("the full text is in front", !onScreen(full))
-        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+        back()
         waitOnScreen(full)
         assertTrue("back uncovers the card, it does not ask", !has(hasText("ปิดหน้าคำทำนาย?")))
     }
@@ -291,6 +291,63 @@ class FoldStateUiTest {
             waitFor(confirm)
             assertTrue("the same stick after $state", has(hasContentDescription(label)))
         }
+    }
+
+    private val howToCast = hasText("วิธีเสี่ยงทาย")
+
+    /** Opens More > About the app. */
+    private fun openAbout() {
+        click(hasText("อื่นๆ"))
+        val about = hasText("เกี่ยวกับแอป")
+        waitFor(about)
+        rule.onAllNodes(about).onFirst().performScrollTo().performClick()
+        waitFor(howToCast)
+        rule.waitForIdle()
+    }
+
+    private fun bounds(matcher: SemanticsMatcher) = rule.onAllNodes(matcher, useUnmergedTree = true).onFirst().getBoundsInRoot()
+
+    @Test
+    fun settingsSubPageStaysBesideTheProfileAndSurvivesFolding() {
+        fold("OPENED")
+        click(hasText("อื่นๆ"))
+        val profile = hasText("ยังไม่เชื่อมบัญชี")
+        assumeTrue("Signed in here", runCatching { waitFor(profile, 5_000) }.isSuccess)
+        openAbout()
+        val middle = (widthDp() / 2).dp
+        assertTrue("the profile stays", has(profile))
+        assertTrue("profile ${bounds(profile)}", bounds(profile).right <= middle)
+        assertTrue("sub-page ${bounds(howToCast)}", bounds(howToCast).left >= middle)
+        for (state in listOf("CLOSED", "OPENED")) {
+            fold(state)
+            waitFor(howToCast)
+        }
+        back()
+        rule.waitUntil(5_000) { !has(howToCast) }
+        assertTrue("back leads to the list", has(profile))
+    }
+
+    @Test
+    fun guideStepSurvivesFolding() {
+        fold("OPENED")
+        openAbout()
+        click(howToCast)
+        val next = hasText("ถัดไป")
+        waitFor(next)
+        click(next)
+        val second = hasContentDescription("หน้า ๒ จาก ๓")
+        val title = hasText("โยนเหรียญหกครั้ง")
+        waitFor(second)
+        waitOnScreen(title)
+        val middle = (widthDp() / 2).dp
+        assertTrue("title ${bounds(title)}", bounds(title).left >= middle)
+        for (state in listOf("CLOSED", "OPENED")) {
+            fold(state)
+            waitFor(second)
+            waitOnScreen(title)
+        }
+        back()
+        waitFor(hasContentDescription("หน้า ๑ จาก ๓"))
     }
 
     private val firstHexagram = hasText("กวาที่ ๑")

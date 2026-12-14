@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -66,6 +67,7 @@ import com.iching.ai.ui.components.sheetBackdrop
 import com.iching.ai.ui.components.sheetEdge
 import com.iching.ai.ui.components.warmColors
 import com.iching.ai.ui.layout.BookPanes
+import com.iching.ai.ui.layout.CentredScroll
 import com.iching.ai.ui.layout.LayoutMode
 import com.iching.ai.ui.layout.LocalLayoutMode
 import com.iching.ai.ui.layout.MessageArea
@@ -138,7 +140,7 @@ fun YearHexagramScreen(
                 when (ui) {
                     YearUi.Loading -> MessagePages(topBar, strings.loading)
                     is YearUi.Ritual -> RitualStage(ui, soundEnabled, sound::play, viewModel::onToss, topBar)
-                    is YearUi.Result -> ResultStage(ui, onOpenHexagram, onShare, onAskHermit)
+                    is YearUi.Result -> ResultStage(ui, topBar, onOpenHexagram, onShare, onAskHermit)
                     YearUi.Offline -> MessagePages(topBar, strings.offline, retry = viewModel::retry)
                     YearUi.RateLimited -> MessagePages(topBar, strings.rateLimited, retry = viewModel::retry)
                     YearUi.Inactive -> MessagePages(topBar, strings.inactive)
@@ -231,11 +233,13 @@ private val YearGold = Color(0xFFC9A24B)
 /**
  * The result, laid out like the daily hexagram so the two read as one family: the hexagram and the year's
  * overview on the warm field, then the sheet with the three aspects, the blessing and what to do next.
+ * On two pages the hero keeps the left one, under [topBar], and the sheet is the right one.
  * The New Year shows in a few touches only: the 年 seal on the hexagram, gold rules and the blessing's seal frame.
  */
 @Composable
 private fun ResultStage(
     ui: YearUi.Result,
+    topBar: @Composable () -> Unit,
     onOpenHexagram: (Int) -> Unit,
     onShare: (() -> Unit)?,
     onAskHermit: (() -> Unit)?,
@@ -246,55 +250,112 @@ private fun ResultStage(
     val strings = LocalStrings.current.year
     val common = LocalStrings.current.common
     val sheet = warmColors().sheet
+    // Above the choice of layout, so folding the phone finds each where it was left.
     val scroll = rememberScrollState()
+    val pageScroll = rememberScrollState()
+    // The hexagram stamped with the year's seal, its name and the year's overview, on the warm field.
+    val hero: @Composable ColumnScope.() -> Unit = {
+        Box {
+            HexagramFigure(
+                pattern = null,
+                lines = ui.lines.map(LineType::fromValue),
+                animateReveal = true,
+                lineWidth = 104.dp,
+                lineHeight = 11.dp,
+                gap = 12.dp,
+            )
+            CinnabarSeal(
+                text = "年",
+                size = 36.dp,
+                tilt = -8f,
+                modifier = Modifier.align(Alignment.BottomEnd).offset(x = 26.dp, y = 10.dp).clearAndSetSemantics { },
+            )
+        }
+        Spacer(Modifier.height(18.dp))
+        Text(hexagram.nameCn, style = MaterialTheme.typography.displayMedium, color = ZenColors.InkBlack)
+        Text(
+            "${common.number(hexagram.id)} · ${hexagram.shortName(lang)}",
+            style = MaterialTheme.typography.titleSmall,
+            color = ZenColors.InkBlack,
+        )
+        val meaning = hexagram.meaning(lang)
+        if (meaning.isNotEmpty()) {
+            Text(meaning, style = MaterialTheme.typography.bodyMedium, color = ZenColors.InkSoft, textAlign = TextAlign.Center)
+        }
+        if (message != null) {
+            Spacer(Modifier.height(18.dp))
+            Text(
+                message.overview,
+                style = MaterialTheme.typography.bodyLarge,
+                color = ZenColors.CinnabarRed,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+    val rest: @Composable ColumnScope.() -> Unit = {
+        if (message != null) {
+            ZenCard(contentPadding = PaddingValues(0.dp)) {
+                Box(Modifier.fillMaxWidth().height(3.dp).background(YearGold))
+                Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                    Aspect("業", strings.work, message.work)
+                    ZenCardDivider(Modifier.padding(vertical = 14.dp))
+                    Aspect("緣", strings.love, message.love)
+                    ZenCardDivider(Modifier.padding(vertical = 14.dp))
+                    Aspect("財", strings.money, message.money)
+                }
+            }
+            Spacer(Modifier.height(20.dp))
+            Blessing(message.blessing)
+        }
+
+        if (onShare != null || onAskHermit != null) {
+            Spacer(Modifier.height(24.dp))
+            onShare?.let { ZenPrimaryButton(text = strings.share, onClick = it, modifier = Modifier.fillMaxWidth()) }
+            if (onShare != null && onAskHermit != null) Spacer(Modifier.height(12.dp))
+            onAskHermit?.let { ZenSecondaryButton(text = strings.askHermit, onClick = it, modifier = Modifier.fillMaxWidth()) }
+        }
+        Spacer(Modifier.height(4.dp))
+        TextButton(onClick = { onOpenHexagram(hexagram.id) }) {
+            Text(strings.readScripture, color = ZenColors.CinnabarRed, style = MaterialTheme.typography.labelLarge)
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(
+            strings.footnote,
+            style = MaterialTheme.typography.labelSmall,
+            color = ZenColors.InkFaint,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(32.dp))
+    }
+    if (LocalLayoutMode.current == LayoutMode.BOOK) {
+        BookPanes(
+            left = {
+                Column(Modifier.fillMaxSize().navigationBarsPadding()) {
+                    topBar()
+                    CentredScroll(Modifier.weight(1f), hero)
+                }
+            },
+            right = {
+                Column(
+                    Modifier.fillMaxSize().verticalScroll(pageScroll).statusBarsPadding().navigationBarsPadding().padding(horizontal = ZenSpacing.screen).padding(top = 20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    content = rest,
+                )
+            },
+        )
+        return
+    }
     val sheetEdge = remember { SheetEdge() }
     Box(Modifier.fillMaxSize().intoStrip().sheetBackdrop(sheetEdge, scroll, sheet)) {
         Column(
             Modifier.fillMaxSize().verticalScroll(scroll),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            // On the warm field: the hexagram stamped with the year's seal, its name and the year's overview.
             Column(
                 Modifier.fillMaxWidth().outOfStrip().padding(horizontal = ZenSpacing.screen).padding(top = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Box {
-                    HexagramFigure(
-                        pattern = null,
-                        lines = ui.lines.map(LineType::fromValue),
-                        animateReveal = true,
-                        lineWidth = 104.dp,
-                        lineHeight = 11.dp,
-                        gap = 12.dp,
-                    )
-                    CinnabarSeal(
-                        text = "年",
-                        size = 36.dp,
-                        tilt = -8f,
-                        modifier = Modifier.align(Alignment.BottomEnd).offset(x = 26.dp, y = 10.dp).clearAndSetSemantics { },
-                    )
-                }
-                Spacer(Modifier.height(18.dp))
-                Text(hexagram.nameCn, style = MaterialTheme.typography.displayMedium, color = ZenColors.InkBlack)
-                Text(
-                    "${common.number(hexagram.id)} · ${hexagram.shortName(lang)}",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = ZenColors.InkBlack,
-                )
-                val meaning = hexagram.meaning(lang)
-                if (meaning.isNotEmpty()) {
-                    Text(meaning, style = MaterialTheme.typography.bodyMedium, color = ZenColors.InkSoft, textAlign = TextAlign.Center)
-                }
-                if (message != null) {
-                    Spacer(Modifier.height(18.dp))
-                    Text(
-                        message.overview,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = ZenColors.CinnabarRed,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-            }
+                content = hero,
+            )
             Spacer(Modifier.height(24.dp))
             // The sheet. It reaches the bottom on a short page.
             Column(
@@ -308,41 +369,8 @@ private fun ResultStage(
                     .padding(horizontal = ZenSpacing.screen)
                     .padding(top = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                if (message != null) {
-                    ZenCard(contentPadding = PaddingValues(0.dp)) {
-                        Box(Modifier.fillMaxWidth().height(3.dp).background(YearGold))
-                        Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                            Aspect("業", strings.work, message.work)
-                            ZenCardDivider(Modifier.padding(vertical = 14.dp))
-                            Aspect("緣", strings.love, message.love)
-                            ZenCardDivider(Modifier.padding(vertical = 14.dp))
-                            Aspect("財", strings.money, message.money)
-                        }
-                    }
-                    Spacer(Modifier.height(20.dp))
-                    Blessing(message.blessing)
-                }
-
-                if (onShare != null || onAskHermit != null) {
-                    Spacer(Modifier.height(24.dp))
-                    onShare?.let { ZenPrimaryButton(text = strings.share, onClick = it, modifier = Modifier.fillMaxWidth()) }
-                    if (onShare != null && onAskHermit != null) Spacer(Modifier.height(12.dp))
-                    onAskHermit?.let { ZenSecondaryButton(text = strings.askHermit, onClick = it, modifier = Modifier.fillMaxWidth()) }
-                }
-                Spacer(Modifier.height(4.dp))
-                TextButton(onClick = { onOpenHexagram(hexagram.id) }) {
-                    Text(strings.readScripture, color = ZenColors.CinnabarRed, style = MaterialTheme.typography.labelLarge)
-                }
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    strings.footnote,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = ZenColors.InkFaint,
-                    textAlign = TextAlign.Center,
-                )
-                Spacer(Modifier.height(32.dp))
-            }
+                content = rest,
+            )
         }
     }
 }

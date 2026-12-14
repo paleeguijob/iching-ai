@@ -294,9 +294,9 @@ internal fun Modifier.pullUp(by: Dp): Modifier = layout { measurable, constraint
     layout(placeable.width, (placeable.height - px).coerceAtLeast(0)) { placeable.place(0, -px) }
 }
 
-/** The head of the More tab on the warm field: its title, then who is signed in. */
+/** The head of the More tab on the warm field: its title, then who is signed in. [overlapped] keeps room for the card that rides up over it. */
 @Composable
-internal fun ProfileHero(account: Account?, title: String, strings: SettingsStrings, busy: Boolean, onSignOut: () -> Unit) {
+internal fun ProfileHero(account: Account?, title: String, strings: SettingsStrings, busy: Boolean, onSignOut: () -> Unit, overlapped: Boolean = true) {
     val provider = account?.provider ?: SignInProvider.ANONYMOUS
     val email = account?.email?.takeIf { it.isNotBlank() }
     Column(
@@ -309,7 +309,7 @@ internal fun ProfileHero(account: Account?, title: String, strings: SettingsStri
             .outOfStrip()
             .statusBarsPadding()
             .padding(horizontal = ZenSpacing.screen)
-            .padding(top = 14.dp, bottom = PremiumOverlap + 18.dp),
+            .padding(top = 14.dp, bottom = if (overlapped) PremiumOverlap + 18.dp else 0.dp),
     ) {
         Text(title, style = MaterialTheme.typography.titleLarge, color = ZenColors.InkBlack)
         Spacer(Modifier.height(16.dp))

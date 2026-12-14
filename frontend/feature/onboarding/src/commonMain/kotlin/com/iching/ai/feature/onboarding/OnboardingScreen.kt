@@ -15,12 +15,16 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,6 +37,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -76,7 +81,11 @@ import com.iching.ai.ui.components.HexagramFigure
 import com.iching.ai.ui.components.PaperBackground
 import com.iching.ai.ui.components.ZenCard
 import com.iching.ai.ui.components.ZenPrimaryButton
+import com.iching.ai.ui.layout.BookPanes
+import com.iching.ai.ui.layout.CentredScroll
+import com.iching.ai.ui.layout.LayoutMode
 import com.iching.ai.ui.layout.LeadingButton
+import com.iching.ai.ui.layout.LocalLayoutMode
 import com.iching.ai.ui.theme.ZenColors
 import com.iching.ai.ui.theme.ZenSpacing
 import com.iching.ai.ui.theme.ZenMotion
@@ -122,6 +131,86 @@ private fun IntroFlow(withDisclaimer: Boolean, onFinish: () -> Unit, onClose: ((
         onBackCompleted = { goTo(page - 1) },
     )
 
+    val leading: @Composable RowScope.() -> Unit = {
+        if (onClose != null) {
+            LeadingButton(AppIcons.ArrowBack, common.back, onClose) {
+                IconButton(onClick = onClose) {
+                    Icon(AppIcons.ArrowBack, contentDescription = common.back, tint = ZenColors.InkBlack)
+                }
+            }
+        } else {
+            Spacer(Modifier.width(ZenSpacing.lg))
+            CinnabarSeal(text = "易", size = 24.dp, tilt = 0f)
+            Spacer(Modifier.width(10.dp))
+            Text(appName, style = MaterialTheme.typography.titleMedium, color = ZenColors.InkBlack)
+        }
+    }
+    val skip: @Composable RowScope.() -> Unit = {
+        // Skip lands on the disclaimer when there is one, else it closes; hidden where it would do nothing.
+        val skipTarget = if (withDisclaimer) pageCount - 1 else null
+        if (!last && (skipTarget != null || onClose != null)) {
+            TextButton(
+                onClick = { if (skipTarget != null) goTo(skipTarget) else onClose?.invoke() },
+                modifier = Modifier.padding(end = 8.dp),
+            ) {
+                Text(strings.skip, style = MaterialTheme.typography.labelLarge, color = ZenColors.InkSoft)
+            }
+        }
+    }
+    val steps: @Composable ColumnScope.() -> Unit = {
+        StepMarks(count = pageCount, current = page)
+        Spacer(Modifier.height(ZenSpacing.lg))
+        ZenPrimaryButton(
+            text = when {
+                !last -> strings.next
+                withDisclaimer -> strings.acceptAndStart
+                else -> common.gotIt
+            },
+            onClick = { if (last) onFinish() else goTo(page + 1) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(ZenSpacing.md))
+    }
+    if (LocalLayoutMode.current == LayoutMode.BOOK) {
+        // The pictures turn on the left page and the words follow them on the right, both moved by a swipe on either.
+        val swipe = Modifier.scrollable(pager, Orientation.Horizontal, reverseDirection = true, flingBehavior = PagerDefaults.flingBehavior(pager))
+        BookPanes(
+            left = {
+                Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+                    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, content = leading)
+                    HorizontalPager(state = pager, modifier = Modifier.weight(1f).fillMaxWidth(), beyondViewportPageCount = 1) { index ->
+                        CentredScroll(Modifier.fillMaxSize()) {
+                            when (val introPage = intro.getOrNull(index)) {
+                                null -> DisclaimerHead()
+                                else -> IntroVisual(introPage, active = pager.currentPage == index, compact = false)
+                            }
+                        }
+                    }
+                }
+            },
+            right = {
+                Column(Modifier.fillMaxSize().then(swipe).statusBarsPadding().navigationBarsPadding()) {
+                    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 4.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically, content = skip)
+                    AnimatedContent(
+                        targetState = page,
+                        transitionSpec = { fadeIn(ZenMotion.fadeIn()) togetherWith fadeOut(ZenMotion.fadeOut()) },
+                        label = "words",
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                    ) { index ->
+                        CentredScroll(Modifier.fillMaxSize()) {
+                            when (val introPage = intro.getOrNull(index)) {
+                                null -> DisclaimerPoints()
+                                else -> IntroWords(introPage)
+                            }
+                        }
+                    }
+                    Column(Modifier.fillMaxWidth().padding(horizontal = ZenSpacing.screen), horizontalAlignment = Alignment.CenterHorizontally, content = steps)
+                }
+            },
+        )
+        return
+    }
+
     PaperBackground(showMountains = true) {
         Column(
             Modifier
@@ -133,29 +222,9 @@ private fun IntroFlow(withDisclaimer: Boolean, onFinish: () -> Unit, onClose: ((
                 Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (onClose != null) {
-                    LeadingButton(AppIcons.ArrowBack, common.back, onClose) {
-                        IconButton(onClick = onClose) {
-                            Icon(AppIcons.ArrowBack, contentDescription = common.back, tint = ZenColors.InkBlack)
-                        }
-                    }
-                } else {
-                    Spacer(Modifier.width(ZenSpacing.lg))
-                    CinnabarSeal(text = "易", size = 24.dp, tilt = 0f)
-                    Spacer(Modifier.width(10.dp))
-                    Text(appName, style = MaterialTheme.typography.titleMedium, color = ZenColors.InkBlack)
-                }
+                leading()
                 Spacer(Modifier.weight(1f))
-                // Skip lands on the disclaimer when there is one, else it closes; hidden where it would do nothing.
-                val skipTarget = if (withDisclaimer) pageCount - 1 else null
-                if (!last && (skipTarget != null || onClose != null)) {
-                    TextButton(
-                        onClick = { if (skipTarget != null) goTo(skipTarget) else onClose?.invoke() },
-                        modifier = Modifier.padding(end = 8.dp),
-                    ) {
-                        Text(strings.skip, style = MaterialTheme.typography.labelLarge, color = ZenColors.InkSoft)
-                    }
-                }
+                skip()
             }
 
             HorizontalPager(
@@ -174,20 +243,8 @@ private fun IntroFlow(withDisclaimer: Boolean, onFinish: () -> Unit, onClose: ((
             Column(
                 Modifier.fillMaxWidth().padding(horizontal = ZenSpacing.screen),
                 horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                StepMarks(count = pageCount, current = page)
-                Spacer(Modifier.height(ZenSpacing.lg))
-                ZenPrimaryButton(
-                    text = when {
-                        !last -> strings.next
-                        withDisclaimer -> strings.acceptAndStart
-                        else -> common.gotIt
-                    },
-                    onClick = { if (last) onFinish() else goTo(page + 1) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Spacer(Modifier.height(ZenSpacing.md))
-            }
+                content = steps,
+            )
         }
     }
 }
@@ -215,12 +272,6 @@ private fun StepMarks(count: Int, current: Int) {
 
 @Composable
 private fun IntroPageContent(page: IntroPage, active: Boolean) {
-    val strings = LocalStrings.current.onboarding
-    val (title, body) = when (page) {
-        IntroPage.ASK -> strings.askTitle to strings.askBody
-        IntroPage.CAST -> strings.castTitle to strings.castBody
-        IntroPage.READ -> strings.readTitle to strings.readBody
-    }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val compact = maxHeight < 520.dp
         // Centred in the space between the top bar and the button; scrolls instead when the font is large.
@@ -237,39 +288,57 @@ private fun IntroPageContent(page: IntroPage, active: Boolean) {
                 Modifier.fillMaxWidth().heightIn(min = if (compact) 220.dp else 300.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                when (page) {
-                    IntroPage.ASK -> AskVisual(active)
-                    IntroPage.CAST -> CastVisual(compact)
-                    IntroPage.READ -> ReadVisual()
-                }
+                IntroVisual(page, active, compact)
             }
             Spacer(Modifier.height(ZenSpacing.lg))
-            Text(
-                title,
-                style = MaterialTheme.typography.headlineMedium,
-                color = ZenColors.InkBlack,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(ZenSpacing.md))
-            Text(
-                body,
-                style = MaterialTheme.typography.bodyLarge,
-                color = ZenColors.InkSoft,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.widthIn(max = 420.dp),
-            )
-            if (page == IntroPage.READ) {
-                Spacer(Modifier.height(ZenSpacing.md))
-                Text(
-                    strings.readNote,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = ZenColors.InkSoft,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.widthIn(max = 420.dp),
-                )
-            }
+            IntroWords(page)
             Spacer(Modifier.height(ZenSpacing.lg))
         }
+    }
+}
+
+/** What a step shows: the question box, the coins to try, or a sample reading. */
+@Composable
+private fun IntroVisual(page: IntroPage, active: Boolean, compact: Boolean) {
+    when (page) {
+        IntroPage.ASK -> AskVisual(active)
+        IntroPage.CAST -> CastVisual(compact)
+        IntroPage.READ -> ReadVisual()
+    }
+}
+
+/** What a step says. */
+@Composable
+private fun ColumnScope.IntroWords(page: IntroPage) {
+    val strings = LocalStrings.current.onboarding
+    val (title, body) = when (page) {
+        IntroPage.ASK -> strings.askTitle to strings.askBody
+        IntroPage.CAST -> strings.castTitle to strings.castBody
+        IntroPage.READ -> strings.readTitle to strings.readBody
+    }
+    Text(
+        title,
+        style = MaterialTheme.typography.headlineMedium,
+        color = ZenColors.InkBlack,
+        textAlign = TextAlign.Center,
+    )
+    Spacer(Modifier.height(ZenSpacing.md))
+    Text(
+        body,
+        style = MaterialTheme.typography.bodyLarge,
+        color = ZenColors.InkSoft,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.widthIn(max = 420.dp),
+    )
+    if (page == IntroPage.READ) {
+        Spacer(Modifier.height(ZenSpacing.md))
+        Text(
+            strings.readNote,
+            style = MaterialTheme.typography.bodySmall,
+            color = ZenColors.InkSoft,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.widthIn(max = 420.dp),
+        )
     }
 }
 
@@ -437,9 +506,6 @@ private fun ReadVisual() {
 /** The disclaimer, unchanged in substance: it is what the seeker accepts before the first reading. */
 @Composable
 private fun DisclaimerPage() {
-    val uri = LocalUriHandler.current
-    val strings = LocalStrings.current.onboarding
-    val common = LocalStrings.current.common
     BoxWithConstraints(Modifier.fillMaxSize()) {
     Column(
         Modifier
@@ -451,32 +517,45 @@ private fun DisclaimerPage() {
         verticalArrangement = Arrangement.Center,
     ) {
         Spacer(Modifier.height(ZenSpacing.md))
-        CinnabarSeal(text = "易經", size = 56.dp)
-        Spacer(Modifier.height(18.dp))
-        Text(strings.disclaimerTitle, style = MaterialTheme.typography.headlineMedium, color = ZenColors.InkBlack)
+        DisclaimerHead()
         Spacer(Modifier.height(24.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-            strings.points.forEachIndexed { i, (title, body) ->
-                Row {
-                    Text(common.number(i + 1), style = MaterialTheme.typography.titleMedium, color = ZenColors.CinnabarRed)
-                    Spacer(Modifier.width(14.dp))
-                    Column {
-                        Text(title, style = MaterialTheme.typography.titleSmall, color = ZenColors.InkBlack)
-                        Text(body, style = MaterialTheme.typography.bodySmall, color = ZenColors.InkSoft)
-                    }
+        DisclaimerPoints()
+        Spacer(Modifier.height(ZenSpacing.md))
+    }
+    }
+}
+
+@Composable
+private fun ColumnScope.DisclaimerHead() {
+    CinnabarSeal(text = "易經", size = 56.dp)
+    Spacer(Modifier.height(18.dp))
+    Text(LocalStrings.current.onboarding.disclaimerTitle, style = MaterialTheme.typography.headlineMedium, color = ZenColors.InkBlack)
+}
+
+@Composable
+private fun ColumnScope.DisclaimerPoints() {
+    val uri = LocalUriHandler.current
+    val strings = LocalStrings.current.onboarding
+    val common = LocalStrings.current.common
+    Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        strings.points.forEachIndexed { i, (title, body) ->
+            Row {
+                Text(common.number(i + 1), style = MaterialTheme.typography.titleMedium, color = ZenColors.CinnabarRed)
+                Spacer(Modifier.width(14.dp))
+                Column {
+                    Text(title, style = MaterialTheme.typography.titleSmall, color = ZenColors.InkBlack)
+                    Text(body, style = MaterialTheme.typography.bodySmall, color = ZenColors.InkSoft)
                 }
             }
         }
-        Spacer(Modifier.height(ZenSpacing.sm))
-        Row {
-            TextButton(onClick = { runCatching { uri.openUri("${BuildConfig.WEB_BASE_URL}${strings.termsPath}") } }) {
-                Text(strings.terms, style = MaterialTheme.typography.labelSmall, color = ZenColors.InkFaint)
-            }
-            TextButton(onClick = { runCatching { uri.openUri("${BuildConfig.WEB_BASE_URL}${strings.privacyPath}") } }) {
-                Text(strings.privacy, style = MaterialTheme.typography.labelSmall, color = ZenColors.InkFaint, textAlign = TextAlign.Center)
-            }
-        }
-        Spacer(Modifier.height(ZenSpacing.md))
     }
+    Spacer(Modifier.height(ZenSpacing.sm))
+    Row {
+        TextButton(onClick = { runCatching { uri.openUri("${BuildConfig.WEB_BASE_URL}${strings.termsPath}") } }) {
+            Text(strings.terms, style = MaterialTheme.typography.labelSmall, color = ZenColors.InkFaint)
+        }
+        TextButton(onClick = { runCatching { uri.openUri("${BuildConfig.WEB_BASE_URL}${strings.privacyPath}") } }) {
+            Text(strings.privacy, style = MaterialTheme.typography.labelSmall, color = ZenColors.InkFaint, textAlign = TextAlign.Center)
+        }
     }
 }

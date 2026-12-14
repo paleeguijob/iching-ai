@@ -3,6 +3,7 @@ package com.iching.ai.feature.daily
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,6 +31,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.iching.ai.domain.model.Hexagram
 import com.iching.ai.domain.model.PosterLink
 import com.iching.ai.feature.campaign.campaignLine
 import com.iching.ai.feature.poster.PosterCardRow
@@ -49,6 +51,10 @@ import com.iching.ai.ui.components.ZenSecondaryButton
 import com.iching.ai.ui.components.sheetBackdrop
 import com.iching.ai.ui.components.sheetEdge
 import com.iching.ai.ui.components.warmColors
+import com.iching.ai.ui.layout.BookPanes
+import com.iching.ai.ui.layout.CentredScroll
+import com.iching.ai.ui.layout.LayoutMode
+import com.iching.ai.ui.layout.LocalLayoutMode
 import com.iching.ai.ui.layout.intoStrip
 import com.iching.ai.ui.layout.outOfStrip
 import com.iching.ai.ui.strings.LocalAppLanguage
@@ -80,11 +86,101 @@ fun DailyScreen(
     }
 
     val (field, sheet) = warmColors()
-    Box(Modifier.fillMaxSize().intoStrip().background(field).outOfStrip()) {
-        Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            WarmTopBar(strings.title, onBack = onBack, modifier = Modifier.padding(horizontal = ZenSpacing.screen).padding(bottom = 8.dp))
-            val hexagram = state.hexagram ?: return@Column
-            val scroll = rememberScrollState()
+    val hexagram = state.hexagram
+    // Above the choice of layout, so folding the phone finds each where it was left.
+    val scroll = rememberScrollState()
+    val pageScroll = rememberScrollState()
+    val topBar: @Composable () -> Unit = {
+        WarmTopBar(strings.title, onBack = onBack, modifier = Modifier.statusBarsPadding().padding(horizontal = ZenSpacing.screen).padding(bottom = 8.dp))
+    }
+    // Today's hexagram and the sage's message for the day, on the warm field.
+    val hero: @Composable ColumnScope.(Hexagram) -> Unit = { hexagram ->
+        HexagramFigure(hexagram.pattern, lineWidth = 104.dp, lineHeight = 11.dp, gap = 12.dp)
+        Spacer(Modifier.height(18.dp))
+        Text(hexagram.nameCn, style = MaterialTheme.typography.displayMedium, color = ZenColors.InkBlack)
+        Text(
+            "${common.number(hexagram.id)} · ${hexagram.shortName(lang)}",
+            style = MaterialTheme.typography.titleSmall,
+            color = ZenColors.InkBlack,
+        )
+        val meaning = hexagram.meaning(lang)
+        if (meaning.isNotEmpty()) {
+            Text(meaning, style = MaterialTheme.typography.bodyMedium, color = ZenColors.InkSoft, textAlign = TextAlign.Center)
+        }
+        Spacer(Modifier.height(18.dp))
+        Text(
+            hexagram.dailyMessage,
+            style = MaterialTheme.typography.bodyLarge,
+            color = ZenColors.CinnabarRed,
+            textAlign = TextAlign.Center,
+        )
+    }
+    // The streak, the book's verdict and what to do next, on the sheet.
+    val rest: @Composable ColumnScope.(Hexagram) -> Unit = { hexagram ->
+        val week = state.week
+        if (week != null) {
+            StreakWeekRow(week)
+        } else {
+            Text(
+                strings.streakLine(state.streak.current),
+                style = MaterialTheme.typography.labelMedium,
+                color = ZenColors.BambooDeep,
+            )
+        }
+        Spacer(Modifier.height(ZenSpacing.lg))
+        ZenCard {
+            SectionLabel(strings.judgment, Modifier.fillMaxWidth())
+            Spacer(Modifier.height(8.dp))
+            Text(hexagram.judgment, style = MaterialTheme.typography.bodyMedium, color = ZenColors.InkBlack, modifier = Modifier.fillMaxWidth())
+        }
+        Spacer(Modifier.height(24.dp))
+        ZenPrimaryButton(strings.shareToday, onClick = { sharing = true }, modifier = Modifier.fillMaxWidth())
+        Spacer(Modifier.height(12.dp))
+        ZenSecondaryButton(strings.readMore, onClick = { onOpenHexagram(hexagram.id) }, modifier = Modifier.fillMaxWidth())
+        val year = campaign
+        campaignLine(year, LocalStrings.current.home, lang)?.let { line ->
+            SideEffect(year::class) { viewModel.onCampaignCardShown(year) }
+            Spacer(Modifier.height(16.dp))
+            CampaignLineRow(line, onClick = {
+                viewModel.onCampaignCardTapped(year)
+                onOpenYear()
+            })
+        }
+        card?.let { c ->
+            SideEffect(c.id) { viewModel.onPosterCardShown(c.id) }
+            Spacer(Modifier.height(16.dp))
+            PosterCardRow(
+                c,
+                onClick = {
+                    viewModel.onPosterCardTapped(c.id)
+                    onOpenLink(c.link)
+                },
+                onDismiss = { viewModel.onPosterCardClosed(c.id) },
+            )
+        }
+        Spacer(Modifier.height(24.dp))
+    }
+    if (LocalLayoutMode.current == LayoutMode.BOOK) {
+        BookPanes(
+            left = {
+                Column(Modifier.fillMaxSize().navigationBarsPadding()) {
+                    topBar()
+                    if (hexagram != null) CentredScroll(Modifier.weight(1f)) { hero(hexagram) }
+                }
+            },
+            right = {
+                if (hexagram != null) {
+                    Column(
+                        Modifier.fillMaxSize().verticalScroll(pageScroll).statusBarsPadding().navigationBarsPadding().padding(horizontal = ZenSpacing.screen).padding(top = 20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) { rest(hexagram) }
+                }
+            },
+        )
+    } else {
+        Column(Modifier.fillMaxSize().intoStrip().background(field).outOfStrip()) {
+            topBar()
+            if (hexagram == null) return@Column
             val sheetEdge = remember { SheetEdge() }
             Box(Modifier.fillMaxSize().intoStrip().sheetBackdrop(sheetEdge, scroll, sheet)) {
                 Column(
@@ -93,33 +189,12 @@ fun DailyScreen(
                         .verticalScroll(scroll),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    // On the warm field: today's hexagram and the sage's message for the day.
                     Column(
                         Modifier.fillMaxWidth().outOfStrip().padding(horizontal = ZenSpacing.screen).padding(top = 8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        HexagramFigure(hexagram.pattern, lineWidth = 104.dp, lineHeight = 11.dp, gap = 12.dp)
-                        Spacer(Modifier.height(18.dp))
-                        Text(hexagram.nameCn, style = MaterialTheme.typography.displayMedium, color = ZenColors.InkBlack)
-                        Text(
-                            "${common.number(hexagram.id)} · ${hexagram.shortName(lang)}",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = ZenColors.InkBlack,
-                        )
-                        val meaning = hexagram.meaning(lang)
-                        if (meaning.isNotEmpty()) {
-                            Text(meaning, style = MaterialTheme.typography.bodyMedium, color = ZenColors.InkSoft, textAlign = TextAlign.Center)
-                        }
-                        Spacer(Modifier.height(18.dp))
-                        Text(
-                            hexagram.dailyMessage,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = ZenColors.CinnabarRed,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
+                    ) { hero(hexagram) }
                     Spacer(Modifier.height(24.dp))
-                    // The sheet: the streak, the book's verdict and what to do next. It reaches the bottom on a short page.
+                    // The sheet. It reaches the bottom on a short page.
                     Column(
                         Modifier
                             .fillMaxWidth()
@@ -131,56 +206,13 @@ fun DailyScreen(
                             .padding(horizontal = ZenSpacing.screen)
                             .padding(top = 20.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        val week = state.week
-                        if (week != null) {
-                            StreakWeekRow(week)
-                        } else {
-                            Text(
-                                strings.streakLine(state.streak.current),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = ZenColors.BambooDeep,
-                            )
-                        }
-                        Spacer(Modifier.height(ZenSpacing.lg))
-                        ZenCard {
-                            SectionLabel(strings.judgment, Modifier.fillMaxWidth())
-                            Spacer(Modifier.height(8.dp))
-                            Text(hexagram.judgment, style = MaterialTheme.typography.bodyMedium, color = ZenColors.InkBlack, modifier = Modifier.fillMaxWidth())
-                        }
-                        Spacer(Modifier.height(24.dp))
-                        ZenPrimaryButton(strings.shareToday, onClick = { sharing = true }, modifier = Modifier.fillMaxWidth())
-                        Spacer(Modifier.height(12.dp))
-                        ZenSecondaryButton(strings.readMore, onClick = { onOpenHexagram(hexagram.id) }, modifier = Modifier.fillMaxWidth())
-                        val year = campaign
-                        campaignLine(year, LocalStrings.current.home, lang)?.let { line ->
-                            SideEffect(year::class) { viewModel.onCampaignCardShown(year) }
-                            Spacer(Modifier.height(16.dp))
-                            CampaignLineRow(line, onClick = {
-                                viewModel.onCampaignCardTapped(year)
-                                onOpenYear()
-                            })
-                        }
-                        card?.let { c ->
-                            SideEffect(c.id) { viewModel.onPosterCardShown(c.id) }
-                            Spacer(Modifier.height(16.dp))
-                            PosterCardRow(
-                                c,
-                                onClick = {
-                                    viewModel.onPosterCardTapped(c.id)
-                                    onOpenLink(c.link)
-                                },
-                                onDismiss = { viewModel.onPosterCardClosed(c.id) },
-                            )
-                        }
-                        Spacer(Modifier.height(24.dp))
-                    }
+                    ) { rest(hexagram) }
                 }
             }
-            if (sharing) {
-                ShareCardSheet(dailyShareContent(hexagram), viewModel::logEvent, onDismiss = { sharing = false })
-            }
         }
+    }
+    if (sharing && hexagram != null) {
+        ShareCardSheet(dailyShareContent(hexagram), viewModel::logEvent, onDismiss = { sharing = false })
     }
 
     val unlocked = state.newlyUnlocked.firstOrNull()

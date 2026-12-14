@@ -7,7 +7,6 @@ import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -79,6 +78,7 @@ import com.iching.ai.ui.components.ZenPrimaryButton
 import com.iching.ai.ui.components.ZenSecondaryButton
 import com.iching.ai.ui.components.warmColors
 import com.iching.ai.ui.layout.BookPanes
+import com.iching.ai.ui.layout.CentredScroll
 import com.iching.ai.ui.layout.LayoutMode
 import com.iching.ai.ui.layout.LocalLayoutMode
 import com.iching.ai.ui.layout.TabletopPanes
@@ -443,18 +443,6 @@ private fun DrawStep(
         }
     }
     if (mode == LayoutMode.BOOK) BookPanes(left = first, right = second) else TabletopPanes(top = first, bottom = second)
-}
-
-/** A column as tall as its place, so weights inside it work, that scrolls once its content is taller. */
-@Composable
-private fun CentredScroll(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
-    BoxWithConstraints(modifier.fillMaxWidth()) {
-        Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).heightIn(min = maxHeight).padding(horizontal = ZenSpacing.screen),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            content = content,
-        )
-    }
 }
 
 @Composable
