@@ -62,6 +62,14 @@ class NavigationState(
 ) {
     var topLevelRoute: NavKey by topLevelRoute
 
+    /** What the seeker opened from the current tab's list: the entry right above it, and nothing over that. */
+    val openDetail: NavKey?
+        get() {
+            val stack = backStacks[topLevelRoute].orEmpty()
+            if (stack.size != 2) return null
+            return stack[1].takeIf { (stack[0] == LibraryRoute && it is HexagramRoute) || (stack[0] == JournalRoute && it is JournalEntryRoute) }
+        }
+
     val stacksInUse: List<NavKey>
         get() = if (topLevelRoute == startRoute) {
             listOf(startRoute)

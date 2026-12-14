@@ -52,6 +52,7 @@ import com.iching.ai.navigation.JournalEntryRoute
 import com.iching.ai.navigation.JournalRoute
 import com.iching.ai.navigation.LanguageSettingsRoute
 import com.iching.ai.navigation.LibraryRoute
+import com.iching.ai.navigation.LocalInDetailPane
 import com.iching.ai.navigation.Navigator
 import com.iching.ai.navigation.PaywallRoute
 import com.iching.ai.navigation.SettingsRoute
@@ -95,9 +96,15 @@ private inline fun <reified T : NavKey> EntryProviderScope<NavKey>.screen(
     isTab: Boolean = false,
     /** The page arranges a tall window itself instead of standing in one column. */
     drawsTall: Boolean = false,
+    /** The page pairs with another on two pages: see [listPane] and [detailPane]. */
+    pane: Map<String, Any> = emptyMap(),
     noinline content: @Composable (T) -> Unit,
 ) {
-    entry<T>(metadata = if (isTab) TAB_ENTRY_METADATA else emptyMap()) { route ->
+    entry<T>(metadata = pane + if (isTab) TAB_ENTRY_METADATA else emptyMap()) { route ->
+        if (LocalInDetailPane.current) {
+            content(route)
+            return@entry
+        }
         val animatedScope = LocalNavAnimatedContentScope.current
         CompositionLocalProvider(
             LocalPageMoving provides { animatedScope.transition.isRunning },

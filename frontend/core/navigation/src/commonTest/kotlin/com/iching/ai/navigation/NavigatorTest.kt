@@ -7,6 +7,9 @@ import kotlinx.serialization.PolymorphicSerializer
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class NavigatorTest {
 
@@ -119,6 +122,86 @@ class NavigatorTest {
         // Going back at start tab root keeps start tab intact.
         nav.goBack()
         assertEquals(listOf<NavKey>(HomeRoute), nav.state.backStacks[HomeRoute]?.toList())
+    }
+
+    @Test
+    fun choosingAnotherRowReplacesTheDetail() {
+        val nav = newNavigator()
+        nav.openTab(LibraryRoute)
+
+        nav.openDetail(HexagramRoute(1))
+        assertEquals(HexagramRoute(1), nav.state.openDetail)
+        nav.openDetail(HexagramRoute(2))
+
+        assertEquals(listOf<NavKey>(LibraryRoute, HexagramRoute(2)), nav.state.backStacks[LibraryRoute]?.toList())
+    }
+
+    @Test
+    fun onAPhoneBackFromDetailShowsTheList() {
+        val nav = newNavigator()
+        nav.openTab(LibraryRoute)
+        nav.openDetail(HexagramRoute(1))
+
+        nav.goBack()
+        assertEquals(LibraryRoute, nav.currentRoute)
+    }
+
+    @Test
+    fun onTwoPanesBackLeavesTheTab() {
+        val nav = newNavigator()
+        nav.openTab(LibraryRoute)
+        nav.openDetail(HexagramRoute(1))
+
+        nav.goBack(twoPanes = true)
+        assertEquals(HomeRoute, nav.state.topLevelRoute)
+        // The choice is still there when the seeker comes back to the tab.
+        nav.openTab(LibraryRoute)
+        assertEquals(HexagramRoute(1), nav.state.openDetail)
+    }
+
+    @Test
+    fun hexagramOpenedFromAJournalEntryIsAFullPage() {
+        val nav = newNavigator()
+        nav.openTab(JournalRoute)
+        nav.openDetail(JournalEntryRoute(5))
+        nav.navigate(HexagramRoute(3))
+        assertNull(nav.state.openDetail)
+
+        nav.goBack(twoPanes = true)
+        assertEquals(JournalEntryRoute(5), nav.currentRoute)
+        assertEquals(JournalRoute, nav.state.topLevelRoute)
+    }
+
+    @Test
+    fun pagesPushedFromHomeStillPopOnTwoPanes() {
+        val nav = newNavigator()
+        nav.navigate(DailyRoute)
+        nav.navigate(HexagramRoute(3))
+        assertNull(nav.state.openDetail)
+
+        nav.goBack(twoPanes = true)
+        assertEquals(DailyRoute, nav.currentRoute)
+    }
+
+    @Test
+    fun clearingTheDetailLeavesTheListAndNothingElse() {
+        val nav = newNavigator()
+        nav.openTab(JournalRoute)
+        nav.openDetail(JournalEntryRoute(5))
+        nav.clearDetail()
+        assertEquals(listOf<NavKey>(JournalRoute), nav.state.backStacks[JournalRoute]?.toList())
+
+        nav.navigate(SiamSiPickRoute())
+        nav.clearDetail()
+        assertEquals(SiamSiPickRoute(), nav.currentRoute)
+    }
+
+    @Test
+    fun selectionWaitsForTheList() {
+        assertFalse(selectionIsGone(5, null))
+        assertTrue(selectionIsGone(5, listOf(1, 2)))
+        assertFalse(selectionIsGone(5, listOf(5)))
+        assertFalse(selectionIsGone(null, listOf(1)))
     }
 
     @Test

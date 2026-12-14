@@ -59,12 +59,14 @@ import com.iching.ai.navigation.DailyRoute
 import com.iching.ai.navigation.HomeRoute
 import com.iching.ai.navigation.JournalRoute
 import com.iching.ai.navigation.LibraryRoute
+import com.iching.ai.navigation.ListDetailSceneStrategy
 import com.iching.ai.navigation.NavScope
 import com.iching.ai.navigation.Navigator
 import com.iching.ai.navigation.PaywallRoute
 import com.iching.ai.navigation.PendingNavigation
 import com.iching.ai.navigation.SettingsRoute
 import com.iching.ai.navigation.YearRoute
+import com.iching.ai.navigation.betweenFolds
 import com.iching.ai.navigation.platformNavTransitions
 import com.iching.ai.navigation.rememberNavigationState
 import com.iching.ai.navigation.toEntries
@@ -193,10 +195,10 @@ private fun ProvideWindowLayout(content: @Composable () -> Unit) {
 }
 
 private fun Scene<NavKey>.isTabScene(): Boolean =
-    entries.lastOrNull()?.metadata?.containsKey(TAB_ENTRY_METADATA_KEY) == true
+    metadata.containsKey(TAB_ENTRY_METADATA_KEY)
 
-/** The move is from one tab to another, not a page pushed over a tab or popped back to it. */
-private fun NavScope.betweenTabs(): Boolean = initialState.isTabScene() && targetState.isTabScene()
+/** The move is from one tab to another or the same page folded, not a page pushed over a tab or popped back to it. */
+private fun NavScope.standsInPlace(): Boolean = (initialState.isTabScene() && targetState.isTabScene()) || betweenFolds()
 
 @Composable
 private fun MainNavigation() {
@@ -205,7 +207,11 @@ private fun MainNavigation() {
         topLevelRoutes = TOP_LEVEL_ROUTES,
     )
     val navigator = remember(navigationState) { Navigator(navigationState) }
-    val currentTab = TABS.firstOrNull { it.route == navigator.currentRoute }
+    val twoPanes = LocalLayoutMode.current == LayoutMode.BOOK
+    val sceneStrategies = remember(twoPanes) { listOf(ListDetailSceneStrategy(enabled = twoPanes)) }
+    // A list with its detail beside it is still the tab's own page.
+    val tabInView = if (twoPanes && navigationState.openDetail != null) navigationState.topLevelRoute else navigator.currentRoute
+    val currentTab = TABS.firstOrNull { it.route == tabInView }
 
     // Shared across Home, I Ching, and Siam Si Pick so poster popup, pre-cast sheet, and Siam Si sets survive Paywall.
     val homeViewModel: HomeViewModel = koinViewModel()
@@ -259,25 +265,26 @@ private fun MainNavigation() {
         CompositionLocalProvider(LocalTabBarHeight provides footHeight) {
             NavDisplay(
                 entries = navigationState.toEntries(entryProvider),
-                onBack = navigator::goBack,
+                sceneStrategies = sceneStrategies,
+                onBack = { navigator.goBack(twoPanes) },
                 modifier = Modifier.fillMaxSize(),
                 // Tabs sit side by side, so moving between them cross-fades; every other page is a push.
                 transitionSpec = {
-                    if (betweenTabs()) {
+                    if (standsInPlace()) {
                         fadeIn(ZenMotion.fadeIn()) togetherWith fadeOut(ZenMotion.fadeOut())
                     } else {
                         platformNavTransitions.transitionSpec(this)
                     }
                 },
                 popTransitionSpec = {
-                    if (betweenTabs()) {
+                    if (standsInPlace()) {
                         fadeIn(ZenMotion.fadeIn()) togetherWith fadeOut(ZenMotion.fadeOut())
                     } else {
                         platformNavTransitions.popTransitionSpec(this)
                     }
                 },
                 predictivePopTransitionSpec = { swipeEdge ->
-                    if (betweenTabs()) {
+                    if (standsInPlace()) {
                         fadeIn(ZenMotion.fadeIn()) togetherWith fadeOut(ZenMotion.fadeOut())
                     } else {
                         platformNavTransitions.predictivePopTransitionSpec(this, swipeEdge)
