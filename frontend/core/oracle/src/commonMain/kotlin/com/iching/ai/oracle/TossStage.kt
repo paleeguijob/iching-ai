@@ -49,6 +49,8 @@ import com.iching.ai.ui.layout.BookPanes
 import com.iching.ai.ui.layout.LayoutMode
 import com.iching.ai.ui.layout.LocalLayoutMode
 import com.iching.ai.ui.layout.TabletopPanes
+import com.iching.ai.ui.layout.intoStrip
+import com.iching.ai.ui.layout.outOfStrip
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.theme.ZenColors
 import com.iching.ai.ui.theme.ZenSpacing
@@ -96,8 +98,10 @@ fun TossStage(
                 Modifier
                     .fillMaxWidth()
                     .weight(1f)
+                    .intoStrip()
                     .clip(WarmSheetShape)
                     .background(warmColors().sheet)
+                    .outOfStrip()
                     .navigationBarsPadding()
                     .padding(horizontal = ZenSpacing.screen)
                     .padding(top = 20.dp),

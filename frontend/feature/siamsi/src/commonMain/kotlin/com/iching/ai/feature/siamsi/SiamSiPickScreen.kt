@@ -47,6 +47,8 @@ import com.iching.ai.ui.components.WarmTopBar
 import com.iching.ai.ui.components.ZenDialog
 import com.iching.ai.ui.components.ZenPrimaryButton
 import com.iching.ai.ui.components.warmColors
+import com.iching.ai.ui.layout.intoStrip
+import com.iching.ai.ui.layout.outOfStrip
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.theme.ZenColors
 import com.iching.ai.ui.theme.ZenSpacing
@@ -108,8 +110,8 @@ fun SiamSiPickScreen(
     }
 
     val (field, sheet) = warmColors()
-    Column(Modifier.fillMaxSize().background(field)) {
-        Column(Modifier.statusBarsPadding().padding(horizontal = ZenSpacing.screen)) {
+    Column(Modifier.fillMaxSize().intoStrip().background(field)) {
+        Column(Modifier.outOfStrip().statusBarsPadding().padding(horizontal = ZenSpacing.screen)) {
             WarmTopBar(title = strings.titleSiamsi, onBack = onBack)
             // The page name is in the bar; one line asks for the choice, so the sets sit high on the page.
             Text(
@@ -125,6 +127,7 @@ fun SiamSiPickScreen(
                 .fillMaxWidth()
                 .clip(WarmSheetShape)
                 .background(sheet)
+                .outOfStrip()
                 .navigationBarsPadding(),
         ) {
             Column(

@@ -82,6 +82,8 @@ import com.iching.ai.ui.layout.LayoutMode
 import com.iching.ai.ui.layout.LocalLayoutMode
 import com.iching.ai.ui.layout.LocalWindowLayout
 import com.iching.ai.ui.layout.WindowLayout
+import com.iching.ai.ui.layout.intoStrip
+import com.iching.ai.ui.layout.outOfStrip
 import com.iching.ai.ui.strings.LocalAppLanguage
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.strings.formatNumber
@@ -190,7 +192,7 @@ fun HomeScreen(
         )
         return
     }
-    BoxWithConstraints(Modifier.fillMaxSize().background(sheet)) {
+    BoxWithConstraints(Modifier.fillMaxSize().intoStrip().background(sheet)) {
         Column(
             Modifier
                 .fillMaxSize()
@@ -204,6 +206,7 @@ fun HomeScreen(
                     .fillMaxWidth()
                     .extendColorAbove(heroField)
                     .background(heroField)
+                    .outOfStrip()
                     .statusBarsPadding()
                     .padding(horizontal = ZenSpacing.screen)
                     .padding(bottom = 20.dp + SheetOverlap),
@@ -235,6 +238,7 @@ fun HomeScreen(
                     .offset(y = -SheetOverlap)
                     .clip(WarmSheetShape)
                     .background(sheet)
+                    .outOfStrip()
                     .padding(top = ZenSpacing.lg)
                     .padding(bottom = tabContentBottomPadding(LocalTabBarHeight.current)),
             ) { grid(false) }

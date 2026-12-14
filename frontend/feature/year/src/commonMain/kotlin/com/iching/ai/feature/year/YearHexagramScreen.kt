@@ -70,6 +70,8 @@ import com.iching.ai.ui.layout.LayoutMode
 import com.iching.ai.ui.layout.LocalLayoutMode
 import com.iching.ai.ui.layout.MessageArea
 import com.iching.ai.ui.layout.TallColumn
+import com.iching.ai.ui.layout.intoStrip
+import com.iching.ai.ui.layout.outOfStrip
 import com.iching.ai.ui.strings.LocalAppLanguage
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.strings.meaning
@@ -129,7 +131,7 @@ fun YearHexagramScreen(
                 modifier = Modifier.then(if (split) Modifier.statusBarsPadding() else Modifier).padding(horizontal = ZenSpacing.screen).padding(bottom = 8.dp),
             )
         }
-        Box(Modifier.fillMaxSize().background(warm.field)) {
+        Box(Modifier.fillMaxSize().intoStrip().background(warm.field).outOfStrip()) {
             Column(Modifier.fillMaxSize().then(if (split) Modifier else Modifier.statusBarsPadding())) {
                 // On two pages, and over the tabletop, each state places the title on its own first page.
                 if (!split) topBar()
@@ -246,14 +248,14 @@ private fun ResultStage(
     val sheet = warmColors().sheet
     val scroll = rememberScrollState()
     val sheetEdge = remember { SheetEdge() }
-    Box(Modifier.fillMaxSize().sheetBackdrop(sheetEdge, scroll, sheet)) {
+    Box(Modifier.fillMaxSize().intoStrip().sheetBackdrop(sheetEdge, scroll, sheet)) {
         Column(
             Modifier.fillMaxSize().verticalScroll(scroll),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             // On the warm field: the hexagram stamped with the year's seal, its name and the year's overview.
             Column(
-                Modifier.fillMaxWidth().padding(horizontal = ZenSpacing.screen).padding(top = 8.dp),
+                Modifier.fillMaxWidth().outOfStrip().padding(horizontal = ZenSpacing.screen).padding(top = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box {
@@ -301,6 +303,7 @@ private fun ResultStage(
                     .sheetEdge(sheetEdge)
                     .clip(WarmSheetShape)
                     .background(sheet)
+                    .outOfStrip()
                     .navigationBarsPadding()
                     .padding(horizontal = ZenSpacing.screen)
                     .padding(top = 20.dp),

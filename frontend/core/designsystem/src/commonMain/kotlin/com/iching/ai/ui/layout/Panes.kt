@@ -210,7 +210,12 @@ fun PageFrame(drawsTall: Boolean = false, inPane: Boolean = false, content: @Com
         contentAlignment = Alignment.TopCenter,
     ) {
         Box(Modifier.then(if (column) Modifier.widthIn(max = TallColumnWidth) else Modifier).fillMaxSize()) {
-            CompositionLocalProvider(LocalLayoutMode provides if (column) LayoutMode.COMPACT else mode, content = content)
+            CompositionLocalProvider(
+                LocalLayoutMode provides if (column) LayoutMode.COMPACT else mode,
+                // The sides of a column are field already; a page that fills what the strip leaves runs its own ground under it.
+                LocalStripReach provides if (besideStrip && !column) leftInset to rightInset else 0.dp to 0.dp,
+                content = content,
+            )
         }
     }
 }

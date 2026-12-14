@@ -22,6 +22,8 @@ import com.iching.ai.ui.layout.BookPage
 import com.iching.ai.ui.layout.LocalSideBack
 import com.iching.ai.ui.layout.SideBackState
 import com.iching.ai.ui.layout.SideEdge
+import com.iching.ai.ui.layout.intoStrip
+import com.iching.ai.ui.layout.outOfStrip
 import com.iching.ai.ui.theme.ZenMotion
 
 /**
@@ -57,7 +59,7 @@ fun CardPageHost(
     val moving = transition.isRunning && !sideBySide
     val covered = remember { SideBackState() }
 
-    Box(modifier.fillMaxSize().clipToBounds().then(if (sideBySide) Modifier.background(warmColors().field) else Modifier)) {
+    Box(modifier.fillMaxSize().intoStrip().clipToBounds().then(if (sideBySide) Modifier.background(warmColors().field) else Modifier)) {
         // The page: still under the card while the card first fades in; above it, sliding, from then on.
         BookPage(
             if (sideBySide) SideEdge.RIGHT else null,
@@ -74,7 +76,7 @@ fun CardPageHost(
                 },
         ) {
             // And the other way round: behind the open card, the page leaves the side strip to the card's cross.
-            CompositionLocalProvider(LocalSideBack provides if (cardOpen && !sideBySide) covered else LocalSideBack.current) { page() }
+            CompositionLocalProvider(LocalSideBack provides if (cardOpen && !sideBySide) covered else LocalSideBack.current) { Box(Modifier.fillMaxSize().outOfStrip()) { page() } }
         }
         if (shown) {
             BookPage(
@@ -95,7 +97,7 @@ fun CardPageHost(
                     },
             ) {
                 // Under the page, the card stays composed but its cross must not take the side strip from the page.
-                CompositionLocalProvider(LocalSideBack provides if (cardOpen || sideBySide) LocalSideBack.current else covered) { card() }
+                CompositionLocalProvider(LocalSideBack provides if (cardOpen || sideBySide) LocalSideBack.current else covered) { Box(Modifier.fillMaxSize().outOfStrip()) { card() } }
             }
         }
     }

@@ -65,6 +65,8 @@ import com.iching.ai.ui.components.bleedHorizontally
 import com.iching.ai.ui.components.extendColorAbove
 import com.iching.ai.ui.components.warmColors
 import com.iching.ai.ui.icons.AppIcons
+import com.iching.ai.ui.layout.intoStrip
+import com.iching.ai.ui.layout.outOfStrip
 import com.iching.ai.ui.strings.LocalAppLanguage
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.strings.SettingsStrings
@@ -301,8 +303,10 @@ internal fun ProfileHero(account: Account?, title: String, strings: SettingsStri
         Modifier
             .fillMaxWidth()
             .bleedHorizontally(ZenSpacing.screen)
+            .intoStrip()
             .extendColorAbove(warmColors().field)
             .background(warmColors().field)
+            .outOfStrip()
             .statusBarsPadding()
             .padding(horizontal = ZenSpacing.screen)
             .padding(top = 14.dp, bottom = PremiumOverlap + 18.dp),

@@ -94,6 +94,8 @@ import com.iching.ai.ui.components.warmColors
 import com.iching.ai.ui.layout.BookPanes
 import com.iching.ai.ui.layout.LayoutMode
 import com.iching.ai.ui.layout.LocalLayoutMode
+import com.iching.ai.ui.layout.intoStrip
+import com.iching.ai.ui.layout.outOfStrip
 import com.iching.ai.ui.strings.HomeStrings
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.theme.ZenColors
@@ -233,14 +235,14 @@ fun IChingScreen(
     val (field, sheetColor) = warmColors()
     // The warm band holds the ritual; the sheet below holds the question and the button, and rides up with the
     // keyboard while the ritual steps aside.
-    Column(Modifier.fillMaxSize().background(field)) {
+    Column(Modifier.fillMaxSize().intoStrip().background(field)) {
         WarmTopBar(
             title = strings.modeIching,
             onBack = onBack,
-            modifier = Modifier.statusBarsPadding().padding(horizontal = ZenSpacing.screen),
+            modifier = Modifier.outOfStrip().statusBarsPadding().padding(horizontal = ZenSpacing.screen),
         )
         Box(
-            Modifier.weight(1f).fillMaxWidth().padding(horizontal = ZenSpacing.screen).padding(bottom = ZenSpacing.lg),
+            Modifier.weight(1f).fillMaxWidth().outOfStrip().padding(horizontal = ZenSpacing.screen).padding(bottom = ZenSpacing.lg),
             contentAlignment = Alignment.Center,
         ) {
             // While typing the ritual shrinks to its question and the coins, so the band above the keyboard never goes blank.
@@ -251,6 +253,7 @@ fun IChingScreen(
                 .fillMaxWidth()
                 .clip(WarmSheetShape)
                 .background(sheetColor)
+                .outOfStrip()
                 .padding(horizontal = ZenSpacing.screen)
                 .padding(top = ZenSpacing.lg)
                 .bottomPaddingInLayout { max(ime.getBottom(this).toDp(), navBars.getBottom(this).toDp()) + ZenSpacing.md },

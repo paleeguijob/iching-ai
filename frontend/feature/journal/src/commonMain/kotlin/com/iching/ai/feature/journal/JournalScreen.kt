@@ -92,6 +92,8 @@ import com.iching.ai.ui.layout.BookPanes
 import com.iching.ai.ui.layout.LayoutMode
 import com.iching.ai.ui.layout.LocalLayoutMode
 import com.iching.ai.ui.layout.SideEdge
+import com.iching.ai.ui.layout.intoStrip
+import com.iching.ai.ui.layout.outOfStrip
 import com.iching.ai.ui.strings.CommonStrings
 import com.iching.ai.ui.strings.JournalStrings
 import com.iching.ai.ui.strings.LocalAppLanguage
@@ -194,7 +196,9 @@ private fun JournalPages(
                 Column(
                     Modifier
                         .fillMaxWidth()
+                        .intoStrip()
                         .background(warmColors().field)
+                        .outOfStrip()
                         .statusBarsPadding()
                         .padding(horizontal = ZenSpacing.screen),
                 ) {
@@ -225,7 +229,7 @@ private fun JournalPages(
                 if (state.categories.isNotEmpty()) {
                     TopicChips(state.categories, category, onCategory)
                 }
-                HorizontalPager(pager, Modifier.fillMaxWidth().weight(1f).background(ZenColors.Card), beyondViewportPageCount = 1) { index ->
+                HorizontalPager(pager, Modifier.fillMaxWidth().weight(1f).intoStrip().background(ZenColors.Card).outOfStrip(), beyondViewportPageCount = 1) { index ->
                     val filter = pages[index]
                     val months = remember(state.entries, filter, lang) { journalMonths(state.entries, filter, lang) }
                     if (months.isEmpty()) {
@@ -335,8 +339,10 @@ private fun TopicChips(categories: List<QuestionCategory>, selected: QuestionCat
     Row(
         Modifier
             .fillMaxWidth()
+            .intoStrip()
             .background(ZenColors.Card)
             .drawBehind { drawLine(edge, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) }
+            .outOfStrip()
             .horizontalScroll(rememberScrollState())
             .padding(horizontal = ZenSpacing.screen, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),

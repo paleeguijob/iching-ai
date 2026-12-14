@@ -61,6 +61,8 @@ import com.iching.ai.ui.components.ZenPrimaryButton
 import com.iching.ai.ui.components.warmColors
 import com.iching.ai.ui.components.ZenDialog
 import com.iching.ai.ui.icons.AppIcons
+import com.iching.ai.ui.layout.intoStrip
+import com.iching.ai.ui.layout.outOfStrip
 import com.iching.ai.ui.strings.LocalAppLanguage
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.strings.meaning
@@ -140,7 +142,9 @@ private fun CardPageFrame(onClose: () -> Unit, modifier: Modifier, content: @Com
     Column(
         modifier
             .fillMaxSize()
+            .intoStrip()
             .background(warmColors().field)
+            .outOfStrip()
             .statusBarsPadding()
             .navigationBarsPadding()
             .padding(horizontal = ZenSpacing.screen),

@@ -84,6 +84,9 @@ import com.iching.ai.ui.layout.BookPanes
 import com.iching.ai.ui.layout.LayoutMode
 import com.iching.ai.ui.layout.LocalLayoutMode
 import com.iching.ai.ui.layout.SideEdge
+import com.iching.ai.ui.layout.intoStrip
+import com.iching.ai.ui.layout.outOfStrip
+import com.iching.ai.ui.layout.stripPadding
 import com.iching.ai.ui.strings.CommonStrings
 import com.iching.ai.ui.strings.LocalAppLanguage
 import com.iching.ai.ui.strings.LocalStrings
@@ -128,11 +131,11 @@ fun LibraryScreen(
     }
     val noResults = if (state.query.isBlank()) library.noResults else library.noResultsFor(state.query)
     val warm = warmColors()
-    Box(Modifier.fillMaxSize().background(if (book) warm.field else warm.sheet)) {
+    Box(Modifier.fillMaxSize().intoStrip().background(if (book) warm.field else warm.sheet).outOfStrip()) {
         BookPage(SideEdge.LEFT.takeIf { book }) {
             LazyColumn(
-                modifier = Modifier.fillMaxSize().imePadding(),
-                contentPadding = PaddingValues(start = ZenSpacing.screen, end = ZenSpacing.screen, bottom = bottom),
+                modifier = Modifier.fillMaxSize().intoStrip().imePadding(),
+                contentPadding = stripPadding(horizontal = ZenSpacing.screen, bottom = bottom),
             ) {
                 item(contentType = "header") {
                     Column {

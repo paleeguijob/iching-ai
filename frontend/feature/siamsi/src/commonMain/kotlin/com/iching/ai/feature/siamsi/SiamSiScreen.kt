@@ -70,6 +70,8 @@ import com.iching.ai.ui.components.ZenDialog
 import com.iching.ai.ui.components.ZenPrimaryButton
 import com.iching.ai.ui.components.ZenSecondaryButton
 import com.iching.ai.ui.components.warmColors
+import com.iching.ai.ui.layout.intoStrip
+import com.iching.ai.ui.layout.outOfStrip
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.theme.ZenColors
 import com.iching.ai.ui.theme.ZenSpacing
@@ -189,7 +191,7 @@ fun SiamSiScreen(
             }
         },
         page = {
-            Box(Modifier.fillMaxSize().background(if (slip != null) warm.sheet else warm.field)) {
+            Box(Modifier.fillMaxSize().intoStrip().background(if (slip != null) warm.sheet else warm.field).outOfStrip()) {
                 Column(Modifier.fillMaxSize().statusBarsPadding()) {
                     val puaNumber = when (val s = stage) {
                         is SiamSiStage.Tossing -> s.number

@@ -52,6 +52,8 @@ import com.iching.ai.ui.components.SectionLabel
 import com.iching.ai.ui.components.WarmTopBar
 import com.iching.ai.ui.components.ZenDialog
 import com.iching.ai.ui.components.warmColors
+import com.iching.ai.ui.layout.intoStrip
+import com.iching.ai.ui.layout.outOfStrip
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.strings.SettingsStrings
 import com.iching.ai.ui.theme.LocalTabBarHeight
@@ -138,9 +140,9 @@ fun SettingsScreen(
                 }
             },
             label = "settingsPage",
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().intoStrip(),
         ) { shown ->
-            PaperBackground(showMountains = false) {
+            PaperBackground(Modifier.outOfStrip(), showMountains = false) {
                 // The main page is a tab: its warm head runs up under the status bar and holds the title. Sub-pages step back to it.
                 Column(Modifier.fillMaxSize().then(if (shown == SettingsPage.MAIN) Modifier else Modifier.statusBarsPadding())) {
                     if (shown != SettingsPage.MAIN) {
@@ -168,7 +170,9 @@ fun SettingsScreen(
                         Column(
                             Modifier
                                 .fillMaxSize()
+                                .intoStrip()
                                 .verticalScroll(if (shown == SettingsPage.MAIN) mainScroll else rememberScrollState())
+                                .outOfStrip()
                                 .padding(horizontal = ZenSpacing.screen)
                                 .padding(top = if (shown == SettingsPage.MAIN) 0.dp else ZenSpacing.xs, bottom = tabContentBottomPadding(LocalTabBarHeight.current)),
                             verticalArrangement = Arrangement.spacedBy(ZenSpacing.md),
@@ -328,7 +332,7 @@ fun SettingsScreen(
                 }
                 // The main page scrolls up under the status bar; keep a strip of the warm head there so the clock stays clear.
                 if (shown == SettingsPage.MAIN) {
-                    Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(warmColors().field))
+                    Spacer(Modifier.fillMaxWidth().intoStrip().windowInsetsTopHeight(WindowInsets.statusBars).background(warmColors().field))
                 }
             }
         }

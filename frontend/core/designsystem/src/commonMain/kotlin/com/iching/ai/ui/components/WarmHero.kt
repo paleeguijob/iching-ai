@@ -45,6 +45,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.iching.ai.ui.icons.AppIcons
 import com.iching.ai.ui.layout.LeadingButton
+import com.iching.ai.ui.layout.intoStrip
+import com.iching.ai.ui.layout.outOfStrip
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.theme.ZenColors
 import com.iching.ai.ui.theme.ZenSpacing
@@ -167,12 +169,13 @@ fun WarmTabHeader(
     onField: Boolean = false,
 ) {
     val (field, sheet) = warmColors()
-    Column(modifier.fillMaxWidth().bleedHorizontally(bleed)) {
+    Column(modifier.fillMaxWidth().bleedHorizontally(bleed).intoStrip()) {
         Column(
             Modifier
                 .fillMaxWidth()
                 .extendColorAbove(field)
                 .background(field)
+                .outOfStrip()
                 .statusBarsPadding()
                 .padding(horizontal = ZenSpacing.screen)
                 .padding(top = ZenSpacing.lg, bottom = ZenSpacing.lg),

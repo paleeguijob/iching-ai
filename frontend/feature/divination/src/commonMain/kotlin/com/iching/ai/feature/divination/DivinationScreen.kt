@@ -85,6 +85,8 @@ import com.iching.ai.ui.layout.LayoutMode
 import com.iching.ai.ui.layout.LocalLayoutMode
 import com.iching.ai.ui.layout.MessageArea
 import com.iching.ai.ui.layout.TallColumn
+import com.iching.ai.ui.layout.intoStrip
+import com.iching.ai.ui.layout.outOfStrip
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.theme.ZenColors
 import com.iching.ai.ui.theme.ZenMotion
@@ -219,7 +221,7 @@ fun DivinationScreen(
                         modifier = Modifier.then(if (split) Modifier.statusBarsPadding() else Modifier).padding(horizontal = ZenSpacing.screen).padding(bottom = 8.dp),
                     )
                 }
-                Box(Modifier.fillMaxSize().then(if (sideBySide) Modifier else Modifier.background(warmColors().field))) {
+                Box(Modifier.fillMaxSize().then(if (sideBySide) Modifier else Modifier.intoStrip().background(warmColors().field).outOfStrip())) {
                     Column(Modifier.fillMaxSize().then(if (split) Modifier else Modifier.statusBarsPadding())) {
                         if (!split && !sideBySide) topBar()
                         AnimatedContent(
@@ -228,16 +230,18 @@ fun DivinationScreen(
                             // Into two pages there is nothing to cross-fade: the toss filled both, the reading has the right one.
                             transitionSpec = { fadeIn(ZenMotion.fadeIn()) togetherWith if (sideBySide) fadeOut(snap()) else fadeOut(ZenMotion.fadeOut()) },
                             label = "phase",
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).intoStrip(),
                         ) { phase ->
-                            when (phase) {
-                                DivinationPhase.CASTING -> if (state.year) {
-                                    TitledPages(topBar) { YearWaitingStage() }
-                                } else {
-                                    CastingStage(state, viewModel::onToss, viewModel::onTossRemaining, guide = guides.cast, topBar = topBar)
+                            Box(Modifier.outOfStrip()) {
+                                when (phase) {
+                                    DivinationPhase.CASTING -> if (state.year) {
+                                        TitledPages(topBar) { YearWaitingStage() }
+                                    } else {
+                                        CastingStage(state, viewModel::onToss, viewModel::onTossRemaining, guide = guides.cast, topBar = topBar)
+                                    }
+                                    DivinationPhase.SAFETY -> TitledPages(topBar) { SafetyStage(state.safetyMessage.orEmpty(), onDone) }
+                                    else -> ReadingStage(state, viewModel, onOpenHexagram, onOpenPaywall, onDone, guides, onOpenCard = if (sideBySide) null else ({ cardOpen = true }))
                                 }
-                                DivinationPhase.SAFETY -> TitledPages(topBar) { SafetyStage(state.safetyMessage.orEmpty(), onDone) }
-                                else -> ReadingStage(state, viewModel, onOpenHexagram, onOpenPaywall, onDone, guides, onOpenCard = if (sideBySide) null else ({ cardOpen = true }))
                             }
                         }
                     }
@@ -325,7 +329,7 @@ private fun ReadingStage(
     val scroll = rememberScrollState()
     val sheetColor = warmColors().sheet
     val sheetEdge = remember { SheetEdge() }
-    Box(Modifier.fillMaxSize().sheetBackdrop(sheetEdge, scroll, sheetColor)) {
+    Box(Modifier.fillMaxSize().intoStrip().sheetBackdrop(sheetEdge, scroll, sheetColor)) {
     Column(
         Modifier
             .fillMaxSize()
@@ -343,10 +347,10 @@ private fun ReadingStage(
             relating = cast.relating,
             createdAtMillis = null,
             onHexagramClick = onOpenHexagram,
-            modifier = Modifier.padding(horizontal = ZenSpacing.screen),
+            modifier = Modifier.outOfStrip().padding(horizontal = ZenSpacing.screen),
         )
         Spacer(Modifier.height(12.dp))
-        JudgmentLine(cast.primary.judgment, Modifier.padding(horizontal = ZenSpacing.screen))
+        JudgmentLine(cast.primary.judgment, Modifier.outOfStrip().padding(horizontal = ZenSpacing.screen))
         Spacer(Modifier.height(24.dp))
         // The sheet holds the hermit's words and everything after them; it reaches the bottom on a short page.
         Column(
@@ -355,6 +359,7 @@ private fun ReadingStage(
                 .sheetEdge(sheetEdge)
                 .clip(WarmSheetShape)
                 .background(sheetColor)
+                .outOfStrip()
                 .navigationBarsPadding()
                 .padding(horizontal = 20.dp)
                 .padding(top = 20.dp),

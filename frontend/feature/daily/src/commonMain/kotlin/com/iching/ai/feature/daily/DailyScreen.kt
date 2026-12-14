@@ -49,6 +49,8 @@ import com.iching.ai.ui.components.ZenSecondaryButton
 import com.iching.ai.ui.components.sheetBackdrop
 import com.iching.ai.ui.components.sheetEdge
 import com.iching.ai.ui.components.warmColors
+import com.iching.ai.ui.layout.intoStrip
+import com.iching.ai.ui.layout.outOfStrip
 import com.iching.ai.ui.strings.LocalAppLanguage
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.strings.meaning
@@ -78,13 +80,13 @@ fun DailyScreen(
     }
 
     val (field, sheet) = warmColors()
-    Box(Modifier.fillMaxSize().background(field)) {
+    Box(Modifier.fillMaxSize().intoStrip().background(field).outOfStrip()) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             WarmTopBar(strings.title, onBack = onBack, modifier = Modifier.padding(horizontal = ZenSpacing.screen).padding(bottom = 8.dp))
             val hexagram = state.hexagram ?: return@Column
             val scroll = rememberScrollState()
             val sheetEdge = remember { SheetEdge() }
-            Box(Modifier.fillMaxSize().sheetBackdrop(sheetEdge, scroll, sheet)) {
+            Box(Modifier.fillMaxSize().intoStrip().sheetBackdrop(sheetEdge, scroll, sheet)) {
                 Column(
                     Modifier
                         .fillMaxSize()
@@ -93,7 +95,7 @@ fun DailyScreen(
                 ) {
                     // On the warm field: today's hexagram and the sage's message for the day.
                     Column(
-                        Modifier.fillMaxWidth().padding(horizontal = ZenSpacing.screen).padding(top = 8.dp),
+                        Modifier.fillMaxWidth().outOfStrip().padding(horizontal = ZenSpacing.screen).padding(top = 8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         HexagramFigure(hexagram.pattern, lineWidth = 104.dp, lineHeight = 11.dp, gap = 12.dp)
@@ -124,6 +126,7 @@ fun DailyScreen(
                             .sheetEdge(sheetEdge)
                             .clip(WarmSheetShape)
                             .background(sheet)
+                            .outOfStrip()
                             .navigationBarsPadding()
                             .padding(horizontal = ZenSpacing.screen)
                             .padding(top = 20.dp),
