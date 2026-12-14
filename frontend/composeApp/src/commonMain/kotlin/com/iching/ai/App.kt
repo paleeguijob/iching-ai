@@ -10,7 +10,10 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -26,6 +29,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.scene.Scene
@@ -55,6 +59,9 @@ import com.iching.ai.session.AppSession
 import com.iching.ai.ui.components.InkTab
 import com.iching.ai.ui.components.InkTabBar
 import com.iching.ai.ui.components.TabGlyph
+import com.iching.ai.ui.layout.LocalLayoutMode
+import com.iching.ai.ui.layout.LocalWindowLayout
+import com.iching.ai.ui.layout.windowLayout
 import com.iching.ai.ui.strings.AppLanguageHolder
 import com.iching.ai.ui.strings.HomeStrings
 import com.iching.ai.ui.strings.LocalAppLanguage
@@ -91,31 +98,56 @@ fun App() {
     val englishEnabled by languageHolder.englishEnabled.collectAsStateWithLifecycle()
     ZenTheme(theme = current?.selectedTheme) {
         CompositionLocalProvider(LocalStrings provides stringsFor(language), LocalAppLanguage provides language) {
-            val updateSettings = koinInject<UpdateSettingsUseCase>()
-            val session = koinInject<AppSession>()
-            val scope = rememberCoroutineScope()
-            val ready = languageReady(current, englishEnabled, language)
-            // Held back until the language reflects the settings: the first value is a Thai placeholder.
-            LaunchedEffect(language, ready) { if (ready) session.setUserProperty("app_lang", language.wire) }
-            // Home tells the launch logo when it is whole; the first-launch pages need nothing more than the settings.
-            val firstLaunchPage = current != null && ready && (current.needsLanguagePick(englishEnabled) || !current.onboardingAccepted)
-            LaunchedEffect(firstLaunchPage) { if (firstLaunchPage) StartupGate.markReady() }
-            when {
-                current == null || !ready -> Box(Modifier.fillMaxSize().background(ZenColors.PaperCream))
-                current.needsLanguagePick(englishEnabled) -> LanguagePickScreen(onPick = { lang ->
-                    scope.launch { updateSettings { it.copy(language = lang) } }
-                    session.log("language_selected", mapOf("lang" to lang.wire, "source" to "first_launch"))
-                })
-                !current.onboardingAccepted -> OnboardingScreen(onAccept = {
-                    scope.launch { updateSettings { it.copy(onboardingAccepted = true) } }
-                })
-                else -> {
-                    LaunchedEffect(Unit) { session.start() }
-                    // A new language rebuilds everything below, which is what returns the app to Home after a switch.
-                    key(language) { MainNavigation() }
+            ProvideWindowLayout {
+                val updateSettings = koinInject<UpdateSettingsUseCase>()
+                val session = koinInject<AppSession>()
+                val scope = rememberCoroutineScope()
+                val ready = languageReady(current, englishEnabled, language)
+                // Held back until the language reflects the settings: the first value is a Thai placeholder.
+                LaunchedEffect(language, ready) { if (ready) session.setUserProperty("app_lang", language.wire) }
+                // Home tells the launch logo when it is whole; the first-launch pages need nothing more than the settings.
+                val firstLaunchPage = current != null && ready && (current.needsLanguagePick(englishEnabled) || !current.onboardingAccepted)
+                LaunchedEffect(firstLaunchPage) { if (firstLaunchPage) StartupGate.markReady() }
+                when {
+                    current == null || !ready -> Box(Modifier.fillMaxSize().background(ZenColors.PaperCream))
+                    current.needsLanguagePick(englishEnabled) -> LanguagePickScreen(onPick = { lang ->
+                        scope.launch { updateSettings { it.copy(language = lang) } }
+                        session.log("language_selected", mapOf("lang" to lang.wire, "source" to "first_launch"))
+                    })
+                    !current.onboardingAccepted -> OnboardingScreen(onAccept = {
+                        scope.launch { updateSettings { it.copy(onboardingAccepted = true) } }
+                    })
+                    else -> {
+                        LaunchedEffect(Unit) { session.start() }
+                        // A new language rebuilds everything below, which is what returns the app to Home after a switch.
+                        key(language) { MainNavigation() }
+                    }
                 }
             }
         }
+    }
+}
+
+/**
+ * Works out the layout once for the whole app, first-launch pages included. [content] keeps its place in the
+ * composition whatever the layout is, so folding the phone rearranges the pages without starting them over.
+ */
+@Composable
+private fun ProvideWindowLayout(content: @Composable () -> Unit) {
+    val posture = rememberDevicePosture()
+    val density = LocalDensity.current
+    val direction = LocalLayoutDirection.current
+    val safe = WindowInsets.safeDrawing
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val layout = windowLayout(
+            width = maxWidth,
+            height = maxHeight,
+            posture = posture,
+            safeLeft = with(density) { safe.getLeft(this, direction).toDp() },
+            safeRight = with(density) { safe.getRight(this, direction).toDp() },
+            stripInBook = stripInBook,
+        )
+        CompositionLocalProvider(LocalWindowLayout provides layout, LocalLayoutMode provides layout.mode, content = content)
     }
 }
 

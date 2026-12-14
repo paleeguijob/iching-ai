@@ -1,6 +1,6 @@
 package com.iching.ai.ui.layout
 
-import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -90,9 +90,9 @@ fun windowLayout(
 }
 
 /** The whole window's layout; the same everywhere in the app, so dialogs and the tab bar can place themselves. */
-val LocalWindowLayout = staticCompositionLocalOf {
+val LocalWindowLayout = compositionLocalOf {
     WindowLayout(LayoutMode.COMPACT, 0.dp, 0.dp, 0.dp, 0.dp, halfOpen = false, strip = null)
 }
 
 /** What the page being drawn should look like: COMPACT inside either page of a book and inside a tall page's column. */
-val LocalLayoutMode = staticCompositionLocalOf { LayoutMode.COMPACT }
+val LocalLayoutMode = compositionLocalOf { LayoutMode.COMPACT }
