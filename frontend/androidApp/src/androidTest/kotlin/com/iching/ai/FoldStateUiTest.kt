@@ -202,17 +202,20 @@ class FoldStateUiTest {
         assertTrue("coins $coins, middle $middle, box $box", coins.right <= middle && middle <= box.left)
     }
 
-    @Test
-    fun coinsAndHexagramStandSideBySideAndTheCastLineSurvivesFolding() {
-        fold("OPENED")
+    private fun openToss() {
         openIChing()
         click(hasText("เริ่มเสี่ยงทาย"))
         val pray = hasText("อธิษฐานแล้ว เริ่มโยนเหรียญ")
         waitFor(pray)
         click(pray)
-        val toss = hasText("โยนเหรียญ")
-        waitFor(toss)
-        click(toss)
+        waitFor(hasText("โยนเหรียญ"))
+    }
+
+    @Test
+    fun coinsAndHexagramStandSideBySideAndTheCastLineSurvivesFolding() {
+        fold("OPENED")
+        openToss()
+        click(hasText("โยนเหรียญ"))
         val next = hasText("โยนครั้งต่อไป")
         val one = hasText("๑ / ๖")
         waitFor(next)
@@ -227,4 +230,47 @@ class FoldStateUiTest {
         waitFor(one, 10_000)
         assertTrue("folding must not throw again", !has(hasText("๒ / ๖")))
     }
+
+    /** Needs a server that answers; skipped where no reading arrives. */
+    @Test
+    fun theCardStandsBesideTheReadingAndThePhoneRemembersWhichWasOpen() {
+        fold("OPENED")
+        openToss()
+        click(hasText("โยนต่อเนื่องจนครบ"))
+        val save = hasText("บันทึกรูป")
+        val done = hasText("กลับหน้าแรก")
+        assumeTrue("No reading arrived", runCatching { waitFor(done, 90_000) }.isSuccess)
+        waitFor(save)
+        val full = hasText("ดูคำทำนายฉบับเต็ม")
+        val judgment = hasText("คำตัดสิน")
+        val middle = (widthDp() / 2).dp
+        val card = rule.onAllNodes(save, useUnmergedTree = true).onFirst().getBoundsInRoot()
+        // It may be scrolled out of view, which empties its bounds but not its position.
+        val text = (rule.onNode(done, useUnmergedTree = true).fetchSemanticsNode().positionInRoot.x / rule.density.density).dp
+        assertTrue("card $card, middle $middle, text $text", card.right <= middle && middle <= text)
+        assertTrue("both are in view, so no button between them", !has(full))
+        // Unfolded from the start, the phone folds onto the card; the full text, once opened, is what it folds back to.
+        fold("CLOSED")
+        waitOnScreen(full)
+        click(full)
+        val shareCard = hasText("แชร์การ์ดคำทำนาย")
+        waitOnScreen(judgment)
+        fold("OPENED")
+        rule.waitUntil(10_000) { onScreen(save) && onScreen(judgment) && !has(full) && !has(shareCard) }
+        fold("CLOSED")
+        waitOnScreen(judgment)
+        assertTrue("the full text is in front", !onScreen(full))
+        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+        waitOnScreen(full)
+        assertTrue("back uncovers the card, it does not ask", !has(hasText("ปิดหน้าคำทำนาย?")))
+    }
+
+    /** The phone keeps the card and the full text both composed, the hidden one beyond the window's side. */
+    private fun onScreen(matcher: SemanticsMatcher): Boolean {
+        val widthPx = widthDp() * rule.density.density
+        return rule.onAllNodes(matcher, useUnmergedTree = true).fetchSemanticsNodes()
+            .any { it.positionInRoot.x >= 0 && it.positionInRoot.x < widthPx }
+    }
+
+    private fun waitOnScreen(matcher: SemanticsMatcher) = rule.waitUntil(15_000) { onScreen(matcher) }
 }

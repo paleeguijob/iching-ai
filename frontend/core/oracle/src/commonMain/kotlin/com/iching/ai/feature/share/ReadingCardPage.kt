@@ -77,7 +77,7 @@ import kotlin.time.Clock
  * when he has finished, the card springs up with the short reading, to share, keep in the photos, or read
  * in full. [content] is the card; its `waiting` flag says which of the two to show. [onShown] runs each time the
  * finished card comes on screen, so the caller counts it once. [onClose] is the cross
- * (the caller asks before leaving), [onReadInFull] the main button.
+ * (the caller asks before leaving), [onReadInFull] the main button, left out (null) where the full text stands beside the card.
  */
 @Composable
 fun ReadingCardPage(
@@ -86,7 +86,7 @@ fun ReadingCardPage(
     log: (String, Map<String, String>) -> Unit,
     onShown: (source: String) -> Unit,
     onClose: () -> Unit,
-    onReadInFull: () -> Unit,
+    onReadInFull: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     CardPageFrame(onClose, modifier) {
@@ -115,7 +115,7 @@ fun SiamSiCardPage(
     log: (String, Map<String, String>) -> Unit,
     onShown: () -> Unit,
     onClose: () -> Unit,
-    onReadInFull: () -> Unit,
+    onReadInFull: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     CardPageFrame(onClose, modifier) {
@@ -231,7 +231,7 @@ private fun WaitingForReading(content: ShareCardContent, savedInJournal: Boolean
 
 /** The finished reading card, on a ground dealt at random. */
 @Composable
-private fun CardReady(content: ShareCardContent, log: (String, Map<String, String>) -> Unit, onShown: (source: String) -> Unit, onReadInFull: () -> Unit) {
+private fun CardReady(content: ShareCardContent, log: (String, Map<String, String>) -> Unit, onShown: (source: String) -> Unit, onReadInFull: (() -> Unit)?) {
     val background = rememberCardBackground(content)
     val art = remember(content.hexagram.id, background) { cardArt(content, background) }
     val ground = { background.name.lowercase() }
@@ -261,7 +261,7 @@ private fun CardWithActions(
     onShared: () -> Unit,
     onSaved: () -> Unit,
     readInFull: String,
-    onReadInFull: () -> Unit,
+    onReadInFull: (() -> Unit)?,
     modifier: Modifier = Modifier,
     card: @Composable () -> Unit,
 ) {
@@ -345,11 +345,15 @@ private fun CardWithActions(
                 }
             }
         }
-        ZenPrimaryButton(
-            readInFull,
-            onClick = onReadInFull,
-            modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 12.dp),
-        )
+        if (onReadInFull != null) {
+            ZenPrimaryButton(
+                readInFull,
+                onClick = onReadInFull,
+                modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 12.dp),
+            )
+        } else {
+            Spacer(Modifier.height(16.dp))
+        }
     }
 }
 

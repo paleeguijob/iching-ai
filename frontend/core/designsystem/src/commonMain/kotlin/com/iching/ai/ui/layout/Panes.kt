@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.iching.ai.ui.components.warmColors
 
 /** The widest a single column gets on a tall window. */
@@ -79,23 +80,51 @@ fun BookPanes(
     left: @Composable BoxScope.() -> Unit,
     right: @Composable BoxScope.() -> Unit,
 ) {
+    Box(modifier.fillMaxSize().background(warmColors().field)) {
+        BookPage(SideEdge.LEFT, content = left)
+        BookPage(SideEdge.RIGHT, content = right)
+    }
+}
+
+/**
+ * One of the two facing pages of [BookPanes], for a screen whose two parts lie over each other on a phone and
+ * stand side by side here: with no [side] it is the whole window and paints nothing. The [content] keeps its one
+ * place in the composition either way, so folding the phone keeps what it had remembered.
+ * [modifier] is applied inside the page's bounds, on a ground the caller may fade or move its content over.
+ */
+@Composable
+fun BookPage(side: SideEdge?, modifier: Modifier = Modifier, zIndex: Float = 0f, content: @Composable BoxScope.() -> Unit) {
     val layout = LocalWindowLayout.current
-    val (field, sheet) = warmColors()
+    val sheet = warmColors().sheet
     val (leftInset, rightInset) = currentSideInsets()
-    Box(modifier.fillMaxSize().background(field)) {
-        Pane(0f, Modifier.width(layout.seamStart).fillMaxHeight().absolutePadding(left = leftInset), left)
-        Pane(
-            1f,
+    val bounds = when (side) {
+        null -> Modifier.fillMaxSize()
+        SideEdge.LEFT -> Modifier.width(layout.seamStart).fillMaxHeight().absolutePadding(left = leftInset)
+        SideEdge.RIGHT ->
             Modifier
                 .absoluteOffset(x = layout.seamEnd)
                 .width(layout.width - layout.seamEnd)
                 .fillMaxHeight()
                 .clip(RoundedCornerShape(topStart = PageCorner, bottomStart = PageCorner))
                 .background(sheet)
-                .absolutePadding(right = rightInset),
-            right,
-        )
+                .absolutePadding(right = rightInset)
     }
+    val order = if (side == null) Modifier else Modifier.semantics {
+        isTraversalGroup = true
+        traversalIndex = if (side == SideEdge.LEFT) 0f else 1f
+    }
+    Box(Modifier.zIndex(zIndex).then(bounds).then(order).then(modifier)) {
+        CompositionLocalProvider(LocalLayoutMode provides if (side == null) LocalLayoutMode.current else LayoutMode.COMPACT) { content() }
+    }
+}
+
+/** Where a passing message floats: over the right-hand page on two pages, else over the whole window. It paints nothing. */
+@Composable
+fun MessageArea(content: @Composable BoxScope.() -> Unit) {
+    val layout = LocalWindowLayout.current
+    val rightInset = currentSideInsets().second
+    val book = LocalLayoutMode.current == LayoutMode.BOOK
+    Box(Modifier.fillMaxSize().then(if (book) Modifier.absolutePadding(left = layout.seamEnd, right = rightInset) else Modifier), content = content)
 }
 
 /** The same two pages one above the other, for a phone lying half folded on a table: [top] to watch, [bottom] to touch. */

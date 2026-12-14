@@ -1,6 +1,7 @@
 package com.iching.ai.feature.divination
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -82,6 +83,7 @@ import com.iching.ai.ui.components.warmColors
 import com.iching.ai.ui.layout.BookPanes
 import com.iching.ai.ui.layout.LayoutMode
 import com.iching.ai.ui.layout.LocalLayoutMode
+import com.iching.ai.ui.layout.MessageArea
 import com.iching.ai.ui.layout.TallColumn
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.theme.ZenColors
@@ -115,16 +117,20 @@ fun DivinationScreen(
         }
     }
     val onCardPage = cardOpen && state.cast != null
+    // On two pages the card and the full reading stand side by side, from the moment the hexagram is known.
+    val sideBySide = LocalLayoutMode.current == LayoutMode.BOOK && state.cast != null &&
+        state.phase != DivinationPhase.CASTING && state.phase != DivinationPhase.SAFETY
+    val back = readingBack(hasCard = cardShown && state.cast != null, cardOpen = cardOpen, sideBySide = sideBySide, leavingInterrupts = state.leavingInterrupts)
     val requestBack = {
-        when {
-            cardShown && !cardOpen && state.cast != null -> cardOpen = true
-            onCardPage || state.leavingInterrupts -> confirmLeave = true
-            else -> onBack()
+        when (back) {
+            ReadingBack.SHOW_CARD -> cardOpen = true
+            ReadingBack.CONFIRM -> confirmLeave = true
+            ReadingBack.LEAVE -> onBack()
         }
     }
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = state.leavingInterrupts || (cardShown && state.cast != null),
+        isBackEnabled = back != ReadingBack.LEAVE,
         onBackCompleted = { requestBack() },
     )
     if (confirmLeave) {
@@ -181,6 +187,7 @@ fun DivinationScreen(
         // The reading opens on its card; "Read in full" pushes the reading over it, and back pops it off.
         CardPageHost(
             cardOpen = onCardPage,
+            sideBySide = sideBySide,
             card = {
                 state.cast?.let { cast ->
                     ReadingCardPage(
@@ -193,7 +200,7 @@ fun DivinationScreen(
                         log = viewModel::logEvent,
                         onShown = viewModel::onCardShown,
                         onClose = { confirmLeave = true },
-                        onReadInFull = { cardOpen = false },
+                        onReadInFull = if (sideBySide) null else ({ cardOpen = false }),
                     )
                 }
             },
@@ -212,13 +219,14 @@ fun DivinationScreen(
                         modifier = Modifier.then(if (split) Modifier.statusBarsPadding() else Modifier).padding(horizontal = ZenSpacing.screen).padding(bottom = 8.dp),
                     )
                 }
-                Box(Modifier.fillMaxSize().background(warmColors().field)) {
+                Box(Modifier.fillMaxSize().then(if (sideBySide) Modifier else Modifier.background(warmColors().field))) {
                     Column(Modifier.fillMaxSize().then(if (split) Modifier else Modifier.statusBarsPadding())) {
-                        if (!split) topBar()
+                        if (!split && !sideBySide) topBar()
                         AnimatedContent(
                             targetState = state.phase,
                             contentKey = { phase -> if (phase == DivinationPhase.CASTING) 0 else if (phase == DivinationPhase.SAFETY) 1 else 2 },
-                            transitionSpec = { fadeIn(ZenMotion.fadeIn()) togetherWith fadeOut(ZenMotion.fadeOut()) },
+                            // Into two pages there is nothing to cross-fade: the toss filled both, the reading has the right one.
+                            transitionSpec = { fadeIn(ZenMotion.fadeIn()) togetherWith if (sideBySide) fadeOut(snap()) else fadeOut(ZenMotion.fadeOut()) },
                             label = "phase",
                             modifier = Modifier.weight(1f),
                         ) { phase ->
@@ -229,27 +237,29 @@ fun DivinationScreen(
                                     CastingStage(state, viewModel::onToss, viewModel::onTossRemaining, guide = guides.cast, topBar = topBar)
                                 }
                                 DivinationPhase.SAFETY -> TitledPages(topBar) { SafetyStage(state.safetyMessage.orEmpty(), onDone) }
-                                else -> ReadingStage(state, viewModel, onOpenHexagram, onOpenPaywall, onDone, guides, onOpenCard = { cardOpen = true })
+                                else -> ReadingStage(state, viewModel, onOpenHexagram, onOpenPaywall, onDone, guides, onOpenCard = if (sideBySide) null else ({ cardOpen = true }))
                             }
                         }
                     }
                 }
             },
         )
-        state.message?.let { msg ->
-            Text(
-                msg,
-                style = MaterialTheme.typography.bodySmall,
-                color = ZenColors.PaperCream,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(20.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(ZenColors.InkBlack.copy(alpha = 0.9f))
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-            )
+        MessageArea {
+            state.message?.let { msg ->
+                Text(
+                    msg,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ZenColors.PaperCream,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .padding(20.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(ZenColors.InkBlack.copy(alpha = 0.9f))
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                )
+            }
         }
     } }
 }
@@ -302,8 +312,8 @@ private fun ReadingStage(
     onOpenPaywall: () -> Unit,
     onDone: () -> Unit,
     guides: FirstReadingGuides,
-    /** Opens the reading's card page again, where it can be shared or saved. */
-    onOpenCard: () -> Unit,
+    /** Opens the reading's card page again, where it can be shared or saved; null where the card is in view already. */
+    onOpenCard: (() -> Unit)?,
 ) {
     val cast = state.cast ?: run {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -323,6 +333,8 @@ private fun ReadingStage(
             .verticalScroll(scroll),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        // Beside the card there is no title bar over the page to keep it off the window's edge.
+        if (onOpenCard == null) Spacer(Modifier.height(ZenSpacing.screen))
         // On the warm field: the question, the hexagram and the book's own verdict on it.
         CastSummary(
             question = state.question,
@@ -385,9 +397,9 @@ private fun ReadingStage(
                     reported = state.reported,
                 )
                 Spacer(Modifier.height(12.dp))
-                ZenPrimaryButton(LocalStrings.current.divination.shareCard, onClick = onOpenCard, modifier = Modifier.fillMaxWidth())
+                onOpenCard?.let { ZenPrimaryButton(LocalStrings.current.divination.shareCard, onClick = it, modifier = Modifier.fillMaxWidth()) }
                 if (state.isAiReading) {
-                    Spacer(Modifier.height(8.dp))
+                    if (onOpenCard != null) Spacer(Modifier.height(8.dp))
                     ListenButton(
                         text = readingForSpeech(state.interpretation, LocalStrings.current.reading::sectionTitle),
                         premium = state.status.premium,

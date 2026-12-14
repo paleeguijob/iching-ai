@@ -68,6 +68,7 @@ import com.iching.ai.ui.components.warmColors
 import com.iching.ai.ui.layout.BookPanes
 import com.iching.ai.ui.layout.LayoutMode
 import com.iching.ai.ui.layout.LocalLayoutMode
+import com.iching.ai.ui.layout.MessageArea
 import com.iching.ai.ui.layout.TallColumn
 import com.iching.ai.ui.strings.LocalAppLanguage
 import com.iching.ai.ui.strings.LocalStrings
@@ -141,20 +142,22 @@ fun YearHexagramScreen(
                     YearUi.Inactive -> MessagePages(topBar, strings.inactive)
                 }
             }
-            if (notice) {
-                Text(
-                    strings.themeNotice,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = ZenColors.PaperCream,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .navigationBarsPadding()
-                        .padding(20.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(ZenColors.InkBlack.copy(alpha = 0.9f))
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                )
+            MessageArea {
+                if (notice) {
+                    Text(
+                        strings.themeNotice,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ZenColors.PaperCream,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .navigationBarsPadding()
+                            .padding(20.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(ZenColors.InkBlack.copy(alpha = 0.9f))
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                    )
+                }
             }
         }
     }
