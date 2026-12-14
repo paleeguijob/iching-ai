@@ -52,6 +52,7 @@ import com.iching.ai.ui.components.ArtPaths
 import com.iching.ai.ui.components.CinnabarSeal
 import com.iching.ai.ui.components.HexagramFigure
 import com.iching.ai.ui.components.Illustration
+import com.iching.ai.ui.components.OncePerKey
 import com.iching.ai.ui.components.PaperBackground
 import com.iching.ai.ui.components.SectionLabel
 import com.iching.ai.ui.components.SheetEdge
@@ -91,7 +92,7 @@ fun YearHexagramScreen(
     val ui = state
     val strings = LocalStrings.current.year
 
-    LaunchedEffect(ui is YearUi.Ritual) {
+    OncePerKey(ui is YearUi.Ritual) {
         // A chime to settle the mind before the first toss.
         if (ui is YearUi.Ritual && soundEnabled) {
             delay(500)
@@ -99,9 +100,9 @@ fun YearHexagramScreen(
         }
     }
     val notice = (ui as? YearUi.Result)?.firstTime == true
+    OncePerKey("result-$notice") { if (notice && soundEnabled) sound.play(ZenSound.WIND_CHIME) }
     LaunchedEffect(notice) {
         if (notice) {
-            if (soundEnabled) sound.play(ZenSound.WIND_CHIME)
             delay(4000)
             viewModel.onThemeNoticeShown()
         }
@@ -175,7 +176,7 @@ private fun Message(text: String, retry: (() -> Unit)? = null) {
 @Composable
 private fun RitualStage(ui: YearUi.Ritual, soundEnabled: Boolean, play: (ZenSound) -> Unit, onToss: () -> Unit) {
     val haptics = LocalHapticFeedback.current
-    LaunchedEffect(ui.tossKey) {
+    OncePerKey(ui.tossKey) {
         if (ui.tossKey > 0) {
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
             if (soundEnabled) {

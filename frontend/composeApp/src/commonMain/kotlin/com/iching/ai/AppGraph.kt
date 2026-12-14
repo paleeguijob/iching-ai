@@ -7,7 +7,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -174,7 +173,7 @@ private fun EntryProviderScope<NavKey>.yearScreens(navigator: Navigator) {
         val session = koinInject<AppSession>()
         val yearViewModel: YearViewModel = koinViewModel()
         val yearState by yearViewModel.state.collectAsStateWithLifecycle()
-        var sharing by remember { mutableStateOf(false) }
+        var sharing by rememberSaveable { mutableStateOf(false) }
         YearHexagramScreen(
             viewModel = yearViewModel,
             onBack = { navigator.pop(route) },

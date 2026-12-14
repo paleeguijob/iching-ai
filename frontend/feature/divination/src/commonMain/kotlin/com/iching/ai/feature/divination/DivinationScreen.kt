@@ -31,7 +31,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -69,6 +68,7 @@ import com.iching.ai.platform.ZenSound
 import com.iching.ai.platform.rememberSoundPlayer
 import com.iching.ai.ui.components.AncientCoin
 import com.iching.ai.ui.components.HexagramFigure
+import com.iching.ai.ui.components.OncePerKey
 import com.iching.ai.ui.components.PaperBackground
 import com.iching.ai.ui.components.SheetEdge
 import com.iching.ai.ui.components.WarmSheetShape
@@ -98,7 +98,7 @@ fun DivinationScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val guides = rememberFirstReadingGuides(castDone = state.tossesDone == 6)
     val sound = rememberSoundPlayer()
-    var confirmLeave by remember { mutableStateOf(false) }
+    var confirmLeave by rememberSaveable { mutableStateOf(false) }
     // The reading opens on its card page as soon as the hexagram is known, the hermit writing there until
     // he has finished. "Read in full" goes on to this page; back from it returns to the card, and the card's
     // cross asks before it leaves.
@@ -143,9 +143,6 @@ fun DivinationScreen(
     }
     val haptics = LocalHapticFeedback.current
 
-    SideEffect(state.tossKey) {
-        if (state.tossKey > 0) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-    }
     LaunchedEffect(state.message) {
         if (state.message != null) {
             delay(3500)
@@ -153,17 +150,20 @@ fun DivinationScreen(
         }
     }
 
-    LaunchedEffect(state.tossKey) {
-        if (state.tossKey > 0 && state.soundEnabled) {
-            delay(380)
-            sound.play(ZenSound.COIN_TOSS)
+    OncePerKey(state.tossKey) {
+        if (state.tossKey > 0) {
+            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            if (state.soundEnabled) {
+                delay(380)
+                sound.play(ZenSound.COIN_TOSS)
+            }
         }
     }
-    SideEffect(state.phase) {
+    OncePerKey(state.phase) {
         if (state.phase == DivinationPhase.REVEAL && state.soundEnabled) sound.play(ZenSound.WIND_CHIME)
     }
     val newYear = state.status.campaign?.active == true
-    LaunchedEffect(Unit) {
+    OncePerKey("settle") {
         // A chime to settle the mind before the first toss.
         if (state.soundEnabled) {
             delay(500)
@@ -185,6 +185,7 @@ fun DivinationScreen(
                         },
                         savedInJournal = state.savedReadingId != null && state.serverReadingId != null,
                         log = viewModel::logEvent,
+                        onShown = viewModel::onCardShown,
                         onClose = { confirmLeave = true },
                         onReadInFull = { cardOpen = false },
                     )
@@ -288,7 +289,7 @@ private fun ReadingStage(
         }
         return
     }
-    var showReport by remember { mutableStateOf(false) }
+    var showReport by rememberSaveable { mutableStateOf(false) }
     val scroll = rememberScrollState()
     val sheetColor = warmColors().sheet
     val sheetEdge = remember { SheetEdge() }
@@ -412,7 +413,7 @@ private fun ReadingStage(
     }
     // Keep the newest words in view while the scroll unrolls, until the seeker scrolls on their own: never
     // pull the page out from under a finger, or back down once they have scrolled up to reread.
-    var following by remember { mutableStateOf(true) }
+    var following by rememberSaveable { mutableStateOf(true) }
     val nearBottomPx = with(LocalDensity.current) { 64.dp.toPx() }
     LaunchedEffect(scroll) {
         launch { scroll.interactionSource.interactions.collect { if (it is DragInteraction.Start) following = false } }

@@ -34,7 +34,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -93,7 +92,7 @@ fun JournalEntryScreen(
     val entry by viewModel.entry.collectAsStateWithLifecycle()
     val strings = LocalStrings.current
     val journal = strings.journal
-    var confirmDelete by remember { mutableStateOf(false) }
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
     PaperBackground(showMountains = false) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             WarmTopBar(journal.title, onBack = onBack, modifier = Modifier.padding(horizontal = ZenSpacing.screen).padding(bottom = 8.dp)) {
@@ -180,7 +179,7 @@ private fun SiamSiJournalDetail(
     log: (String, Map<String, String>) -> Unit,
     onInterpret: (SiamSiRoute) -> Unit,
 ) {
-    var sharing by remember { mutableStateOf(false) }
+    var sharing by rememberSaveable { mutableStateOf(false) }
     val strings = LocalStrings.current
     val journal = strings.journal
     val lang = LocalAppLanguage.current

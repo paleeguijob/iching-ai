@@ -156,7 +156,7 @@ class SiamSiHomeViewModelTest {
     @Test
     fun thePageStartsOnTheSetDrawnLastTime() {
         val vm = viewModel(stored = AppSettings(siamsiSetId = "jiazi60"))
-        vm.onPageOpened()
+        vm.onPageOpened("visit1")
         scheduler.advanceUntilIdle()
         assertEquals("jiazi60", vm.selectedSet.value?.id)
         assertEquals("jiazi60", vm.lastSetId.value)
@@ -169,7 +169,7 @@ class SiamSiHomeViewModelTest {
     @Test
     fun noSetIsPickedBeforeAFirstDraw() {
         val vm = viewModel()
-        vm.onPageOpened()
+        vm.onPageOpened("visit2")
         scheduler.advanceUntilIdle()
         assertNull(vm.selectedSet.value)
     }
@@ -177,7 +177,7 @@ class SiamSiHomeViewModelTest {
     @Test
     fun aSetHandedInWinsOverTheRememberedOne() {
         val vm = viewModel(stored = AppSettings(siamsiSetId = "jiazi60"))
-        vm.onPageOpened()
+        vm.onPageOpened("visit3")
         vm.onSetSelected("guanyin100")
         scheduler.advanceUntilIdle()
         assertEquals("guanyin100", vm.selectedSet.value?.id)
@@ -341,5 +341,31 @@ class SiamSiHomeViewModelTest {
         val vm = viewModel(repository = slow)
         assertEquals(true, vm.enabled.value)
         assertEquals(listOf("guanyin100", "jiazi60"), vm.siamsiSets.value.map { it.id })
+    }
+
+    @Test
+    fun prayerAndChosenSetSurviveTheScreenBeingRebuilt() {
+        val vm = viewModel()
+        vm.onPageOpened("visit")
+        vm.onSetSelected("guanyin100")
+        scheduler.advanceUntilIdle()
+        vm.onStart()
+        scheduler.advanceUntilIdle()
+        // Folding an Android phone rebuilds the screen: the same visit announces itself again.
+        vm.onPageOpened("visit")
+        vm.onResumed()
+        scheduler.advanceUntilIdle()
+        assertEquals("guanyin100", vm.prayer.value?.setId)
+        assertEquals("guanyin100", vm.selectedSet.value?.id)
+    }
+
+    @Test
+    fun aNewVisitStartsOnTheSetTheCallerChose() {
+        val vm = viewModel(stored = AppSettings(siamsiSetId = "guanyin100"))
+        vm.onPageOpened("first", setId = null)
+        scheduler.advanceUntilIdle()
+        vm.onPageOpened("second", setId = "jiazi60")
+        scheduler.advanceUntilIdle()
+        assertEquals("jiazi60", vm.selectedSet.value?.id)
     }
 }

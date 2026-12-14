@@ -136,8 +136,8 @@ fun SiamSiScreen(
 
     // Ask before leaving only when something would be lost, as the I Ching cast does.
     val leaveWarning = siamsiLeaveWarning(stage, interpret)
-    var confirmLeave by remember { mutableStateOf<SiamSiLeaveWarning?>(null) }
-    var confirmClose by remember { mutableStateOf(false) }
+    var confirmLeave by rememberSaveable { mutableStateOf<SiamSiLeaveWarning?>(null) }
+    var confirmClose by rememberSaveable { mutableStateOf(false) }
     val requestBack = {
         when {
             cardShown && !cardOpen && slip != null -> cardOpen = true
@@ -182,6 +182,7 @@ fun SiamSiScreen(
                 SiamSiCardPage(
                     content = siamsiShareContent(set, slip.stick, LocalStrings.current.share, LocalStrings.current.common),
                     log = viewModel::logEvent,
+                    onShown = viewModel::onCardShown,
                     onClose = { requestBack() },
                     onReadInFull = { cardOpen = false },
                 )

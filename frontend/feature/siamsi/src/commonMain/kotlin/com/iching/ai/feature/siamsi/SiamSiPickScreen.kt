@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,6 +50,7 @@ import com.iching.ai.ui.components.warmColors
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.theme.ZenColors
 import com.iching.ai.ui.theme.ZenSpacing
+import kotlin.random.Random
 
 /**
  * The Siam Si page, opened from Home: the seeker picks a set (none is chosen on arrival, on every visit), starts,
@@ -70,11 +72,10 @@ fun SiamSiPickScreen(
     val lastSetId by viewModel.lastSetId.collectAsStateWithLifecycle()
     val newSetIds by viewModel.newSetIds.collectAsStateWithLifecycle()
 
-    LaunchedEffect(Unit) {
-        viewModel.onPageOpened()
-        // The journal's "draw again" comes with the set already chosen.
-        initialSetId?.let(viewModel::onSetSelected)
-    }
+    // The same for as long as this page is on the stack, rebuilt or not: folding the phone is not a new visit.
+    val visit = rememberSaveable { Random.nextLong().toString() }
+    // The journal's "draw again" comes with the set already chosen.
+    LaunchedEffect(visit) { viewModel.onPageOpened(visit, initialSetId) }
     LaunchedEffect(viewModel) {
         viewModel.navigation.collect { if (it is SiamSiNav.Draw) onDraw(it.route) }
     }

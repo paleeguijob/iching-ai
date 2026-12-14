@@ -28,7 +28,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,7 +66,7 @@ fun PrayerDialog(prayer: PrayerText, confirm: String, onPrayed: () -> Unit, onDi
     val strings = LocalStrings.current.prayer
     val player = rememberSpeechPlayer()
     val speech by player.state.collectAsStateWithLifecycle()
-    var noVoice by remember { mutableStateOf(false) }
+    var noVoice by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(player) { player.prepare() }
     DisposableEffect(player) { onDispose { player.stop() } }
 

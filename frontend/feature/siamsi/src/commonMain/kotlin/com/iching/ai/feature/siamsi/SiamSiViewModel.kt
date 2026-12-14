@@ -477,6 +477,15 @@ class SiamSiViewModel(
         }
     }
 
+    private var cardCounted = false
+
+    /** The slip's card is on screen. Counted once per slip, however often the screen is rebuilt around it. */
+    fun onCardShown() {
+        if (cardCounted) return
+        cardCounted = true
+        session.log("siamsi_card_shown", mapOf("set" to route.setId))
+    }
+
     fun logEvent(name: String, params: Map<String, String> = emptyMap()) = session.log(name, params)
 
     // ---------- journal ----------

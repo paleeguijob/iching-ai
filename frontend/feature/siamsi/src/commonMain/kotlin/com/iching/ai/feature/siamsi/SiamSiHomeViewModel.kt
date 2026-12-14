@@ -143,12 +143,20 @@ class SiamSiHomeViewModel(
         log("siamsi_mode_selected", mapOf("mode" to DivinationMode.SIAMSI.wire))
     }
 
-    /** The page opened afresh: it starts on the set drawn from last time, unless one is picked first. */
-    fun onPageOpened() {
+    private var visit: String? = null
+
+    /**
+     * The page opened: it starts on [setId], else on the set drawn from last time, unless one is picked first.
+     * [visit] tells a new visit from the same page rebuilt around a prayer already open, which changes nothing.
+     */
+    fun onPageOpened(visit: String, setId: String? = null) {
+        if (this.visit == visit) return
+        this.visit = visit
         selectedId.value = null
         _prayer.value = null
         _limitReached.value = false
         starting = false
+        setId?.let(::onSetSelected)
         viewModelScope.launch {
             val last = settings.first().siamsiSetId
             // A set handed in by the caller (the journal's "draw again") wins over the remembered one.

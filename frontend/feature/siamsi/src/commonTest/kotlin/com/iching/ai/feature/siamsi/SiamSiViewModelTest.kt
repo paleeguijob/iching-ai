@@ -118,6 +118,8 @@ class SiamSiViewModelTest {
         Dispatchers.resetMain()
     }
 
+    private val analytics = LoggedAnalytics()
+
     private fun viewModel(
         vararg random: Int,
         status: AccountStatus? = AccountStatus.UNKNOWN_FREE.copy(readingsLeft = 1, includedLeft = 1),
@@ -128,7 +130,7 @@ class SiamSiViewModelTest {
         api.statusNow = status
         if (!keepSettings) settings = SlipSettings(AppSettings(siamsiUsage = usage))
         val auth = FakeAuth()
-        val session = AppSession(NativeBridges(auth, FakePurchases(), ads, LoggedAnalytics(), NoNotifications), FirebaseApiSession(auth), api, journal, settings, scope)
+        val session = AppSession(NativeBridges(auth, FakePurchases(), ads, analytics, NoNotifications), FirebaseApiSession(auth), api, journal, settings, scope)
         session.start()
         val vm = SiamSiViewModel(
             route = route,
@@ -415,5 +417,12 @@ class SiamSiViewModelTest {
         vm.onStartPua()
         val tossing = assertIs<SiamSiStage.Tossing>(vm.stage.value)
         assertEquals(listOf(com.iching.ai.domain.siamsi.PuaResult.NO), tossing.results)
+    }
+
+    @Test
+    fun cardShownIsLoggedOnceHoweverOftenThePageIsRebuilt() {
+        val vm = viewModel()
+        repeat(3) { vm.onCardShown() }
+        assertEquals(listOf(mapOf("set" to "guanyin100")), analytics.events.filter { it.first == "siamsi_card_shown" }.map { it.second })
     }
 }

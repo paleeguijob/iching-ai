@@ -75,7 +75,8 @@ import kotlin.time.Clock
 /**
  * The page a new reading opens on. While the hermit writes, it shows the hexagram and the hermit at work;
  * when he has finished, the card springs up with the short reading, to share, keep in the photos, or read
- * in full. [content] is the card; its `waiting` flag says which of the two to show. [onClose] is the cross
+ * in full. [content] is the card; its `waiting` flag says which of the two to show. [onShown] runs each time the
+ * finished card comes on screen, so the caller counts it once. [onClose] is the cross
  * (the caller asks before leaving), [onReadInFull] the main button.
  */
 @Composable
@@ -83,6 +84,7 @@ fun ReadingCardPage(
     content: ShareCardContent,
     savedInJournal: Boolean,
     log: (String, Map<String, String>) -> Unit,
+    onShown: (source: String) -> Unit,
     onClose: () -> Unit,
     onReadInFull: () -> Unit,
     modifier: Modifier = Modifier,
@@ -97,7 +99,7 @@ fun ReadingCardPage(
             if (waiting) {
                 WaitingForReading(content, savedInJournal)
             } else {
-                CardReady(content, log, onReadInFull)
+                CardReady(content, log, onShown, onReadInFull)
             }
         }
     }
@@ -111,13 +113,14 @@ fun ReadingCardPage(
 fun SiamSiCardPage(
     content: SiamSiShareContent,
     log: (String, Map<String, String>) -> Unit,
+    onShown: () -> Unit,
     onClose: () -> Unit,
     onReadInFull: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     CardPageFrame(onClose, modifier) {
         DisposableEffect(Unit) { onDispose { forgetIllustration(ShareBackground.SIAMSI) } }
-        SideEffect(Unit) { log("siamsi_card_shown", mapOf("set" to content.setId)) }
+        SideEffect(Unit) { onShown() }
         CardWithActions(
             art = listOf(ShareBackground.SIAMSI),
             fileName = { "siamsi-${content.setId}-${content.number}-${Clock.System.now().toEpochMilliseconds()}" },
@@ -228,11 +231,11 @@ private fun WaitingForReading(content: ShareCardContent, savedInJournal: Boolean
 
 /** The finished reading card, on a ground dealt at random. */
 @Composable
-private fun CardReady(content: ShareCardContent, log: (String, Map<String, String>) -> Unit, onReadInFull: () -> Unit) {
+private fun CardReady(content: ShareCardContent, log: (String, Map<String, String>) -> Unit, onShown: (source: String) -> Unit, onReadInFull: () -> Unit) {
     val background = rememberCardBackground(content)
     val art = remember(content.hexagram.id, background) { cardArt(content, background) }
     val ground = { background.name.lowercase() }
-    SideEffect(Unit) { log("reading_card_shown", mapOf("source" to content.source)) }
+    SideEffect(Unit) { onShown(content.source) }
     CardWithActions(
         art = art,
         fileName = { "iching-${content.hexagram.id}-${Clock.System.now().toEpochMilliseconds()}" },

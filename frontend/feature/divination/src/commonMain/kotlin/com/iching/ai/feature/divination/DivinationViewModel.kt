@@ -541,6 +541,15 @@ class DivinationViewModel(
         }
     }
 
+    private var cardCounted = false
+
+    /** The finished card is on screen. Counted once per reading, however often the screen is rebuilt around it. */
+    fun onCardShown(source: String) {
+        if (cardCounted) return
+        cardCounted = true
+        session.log("reading_card_shown", mapOf("source" to source))
+    }
+
     fun logEvent(name: String, params: Map<String, String>) = session.log(name, params)
 
     fun onMessageShown() = _state.update { it.copy(message = null) }
