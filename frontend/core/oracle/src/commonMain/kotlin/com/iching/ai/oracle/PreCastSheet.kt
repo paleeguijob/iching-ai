@@ -24,6 +24,9 @@ import androidx.compose.ui.unit.dp
 import com.iching.ai.domain.model.StoreProduct
 import com.iching.ai.ui.components.ZenPrimaryButton
 import com.iching.ai.ui.components.ZenSecondaryButton
+import com.iching.ai.ui.layout.LocalWindowLayout
+import com.iching.ai.ui.layout.PageSheet
+import com.iching.ai.ui.layout.dialogBounds
 import com.iching.ai.ui.strings.HomeStrings
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.theme.ZenColors
@@ -58,7 +61,7 @@ fun PreCastSheet(
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
         confirmValueChange = { !busy || it != SheetValue.Hidden },
     )
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = ZenColors.PaperCream) {
+    val content: @Composable () -> Unit = {
         Column(
             Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = ZenSpacing.screen).padding(bottom = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -82,6 +85,11 @@ fun PreCastSheet(
                 Text(it, style = MaterialTheme.typography.bodySmall, color = ZenColors.CinnabarRed, textAlign = TextAlign.Center)
             }
         }
+    }
+    if (dialogBounds(LocalWindowLayout.current) != null) {
+        PageSheet(onDismiss, dismissible = !ui.busy, content = content)
+    } else {
+        ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = ZenColors.PaperCream) { content() }
     }
 }
 
