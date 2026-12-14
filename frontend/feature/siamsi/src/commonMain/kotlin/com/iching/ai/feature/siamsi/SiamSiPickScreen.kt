@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -42,11 +44,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.iching.ai.domain.siamsi.SiamSiSet
 import com.iching.ai.feature.prayer.PrayerDialog
 import com.iching.ai.navigation.SiamSiRoute
+import com.iching.ai.ui.components.ArtPaths
+import com.iching.ai.ui.components.Illustration
 import com.iching.ai.ui.components.WarmSheetShape
 import com.iching.ai.ui.components.WarmTopBar
 import com.iching.ai.ui.components.ZenDialog
 import com.iching.ai.ui.components.ZenPrimaryButton
 import com.iching.ai.ui.components.warmColors
+import com.iching.ai.ui.layout.BookPanes
+import com.iching.ai.ui.layout.LayoutMode
+import com.iching.ai.ui.layout.LocalLayoutMode
 import com.iching.ai.ui.layout.intoStrip
 import com.iching.ai.ui.layout.outOfStrip
 import com.iching.ai.ui.strings.LocalStrings
@@ -110,17 +117,70 @@ fun SiamSiPickScreen(
     }
 
     val (field, sheet) = warmColors()
-    Column(Modifier.fillMaxSize().intoStrip().background(field)) {
-        Column(Modifier.outOfStrip().statusBarsPadding().padding(horizontal = ZenSpacing.screen)) {
-            WarmTopBar(title = strings.titleSiamsi, onBack = onBack)
-            // The page name is in the bar; one line asks for the choice, so the sets sit high on the page.
+    val scroll = rememberScrollState()
+    val choices: @Composable ColumnScope.() -> Unit = {
+        Column(
+            Modifier
+                .weight(1f)
+                .verticalScroll(scroll)
+                .padding(horizontal = ZenSpacing.screen)
+                .padding(top = ZenSpacing.lg),
+        ) {
+            Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(ZenSpacing.sm + 4.dp)) {
+                sets.forEach { set ->
+                    SetCard(
+                        set,
+                        selected = set.id == selected?.id,
+                        last = set.id == lastSetId,
+                        new = set.id in newSetIds,
+                        onClick = { viewModel.onSetSelected(set.id) },
+                    )
+                }
+            }
+            Spacer(Modifier.height(ZenSpacing.md))
             Text(
-                strings.pickCaption,
-                style = MaterialTheme.typography.bodyMedium,
-                color = ZenColors.InkBlack.copy(alpha = 0.72f),
-                modifier = Modifier.padding(top = ZenSpacing.sm, bottom = ZenSpacing.lg),
+                strings.setSheetSubtitle,
+                style = MaterialTheme.typography.labelSmall,
+                color = ZenColors.InkSoft,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
             )
+            Spacer(Modifier.height(ZenSpacing.md))
         }
+        ZenPrimaryButton(
+            text = if (selected == null) strings.pickFirst else strings.startDraw,
+            onClick = viewModel::onStart,
+            enabled = selected != null,
+            showSeal = false,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = ZenSpacing.screen, vertical = ZenSpacing.md),
+        )
+    }
+    val heading: @Composable () -> Unit = {
+        WarmTopBar(title = strings.titleSiamsi, onBack = onBack)
+        // The page name is in the bar; one line asks for the choice, so the sets sit high on the page.
+        Text(
+            strings.pickCaption,
+            style = MaterialTheme.typography.bodyMedium,
+            color = ZenColors.InkBlack.copy(alpha = 0.72f),
+            modifier = Modifier.padding(top = ZenSpacing.sm, bottom = ZenSpacing.lg),
+        )
+    }
+    if (LocalLayoutMode.current == LayoutMode.BOOK) {
+        BookPanes(
+            left = {
+                Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = ZenSpacing.screen)) {
+                    heading()
+                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        Illustration(ArtPaths.SIAMSI, contentDescription = null, modifier = Modifier.fillMaxSize().sizeIn(maxWidth = 280.dp, maxHeight = 320.dp)) {}
+                    }
+                }
+            },
+            right = { Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), content = choices) },
+        )
+        return
+    }
+    Column(Modifier.fillMaxSize().intoStrip().background(field)) {
+        Column(Modifier.outOfStrip().statusBarsPadding().padding(horizontal = ZenSpacing.screen)) { heading() }
         Column(
             Modifier
                 .weight(1f)
@@ -129,43 +189,8 @@ fun SiamSiPickScreen(
                 .background(sheet)
                 .outOfStrip()
                 .navigationBarsPadding(),
-        ) {
-            Column(
-                Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = ZenSpacing.screen)
-                    .padding(top = ZenSpacing.lg),
-            ) {
-                Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(ZenSpacing.sm + 4.dp)) {
-                    sets.forEach { set ->
-                        SetCard(
-                            set,
-                            selected = set.id == selected?.id,
-                            last = set.id == lastSetId,
-                            new = set.id in newSetIds,
-                            onClick = { viewModel.onSetSelected(set.id) },
-                        )
-                    }
-                }
-                Spacer(Modifier.height(ZenSpacing.md))
-                Text(
-                    strings.setSheetSubtitle,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = ZenColors.InkSoft,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Spacer(Modifier.height(ZenSpacing.md))
-            }
-            ZenPrimaryButton(
-                text = if (selected == null) strings.pickFirst else strings.startDraw,
-                onClick = viewModel::onStart,
-                enabled = selected != null,
-                showSeal = false,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = ZenSpacing.screen, vertical = ZenSpacing.md),
-            )
-        }
+            content = choices,
+        )
     }
 }
 

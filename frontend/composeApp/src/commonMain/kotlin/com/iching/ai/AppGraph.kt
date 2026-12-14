@@ -174,7 +174,7 @@ private fun EntryProviderScope<NavKey>.askingScreens(
             onOpenPaywall = { navigator.navigate(PaywallRoute) },
         )
     }
-    screen<SiamSiRoute> { route ->
+    screen<SiamSiRoute>(drawsTall = true) { route ->
         SiamSiScreen(
             viewModel = koinViewModel { parametersOf(route) },
             onBack = { navigator.pop(route) },

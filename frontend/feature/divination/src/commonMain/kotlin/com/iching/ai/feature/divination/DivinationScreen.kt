@@ -54,7 +54,9 @@ import com.iching.ai.domain.model.LineType
 import com.iching.ai.domain.oracle.readingForSpeech
 import com.iching.ai.feature.share.CardPageHost
 import com.iching.ai.feature.share.CloseCardPageDialog
+import com.iching.ai.feature.share.ReadingBack
 import com.iching.ai.feature.share.ReadingCardPage
+import com.iching.ai.feature.share.readingBack
 import com.iching.ai.feature.share.readingShareContent
 import com.iching.ai.feature.share.waitingReadingContent
 import com.iching.ai.oracle.AiContentLabel
@@ -85,6 +87,7 @@ import com.iching.ai.ui.layout.LayoutMode
 import com.iching.ai.ui.layout.LocalLayoutMode
 import com.iching.ai.ui.layout.MessageArea
 import com.iching.ai.ui.layout.TallColumn
+import com.iching.ai.ui.layout.TitledPages
 import com.iching.ai.ui.layout.intoStrip
 import com.iching.ai.ui.layout.outOfStrip
 import com.iching.ai.ui.strings.LocalStrings
@@ -266,16 +269,6 @@ fun DivinationScreen(
             }
         }
     } }
-}
-
-/** On two pages, the title on the left and [content] on the right; on a phone just [content], under the screen's own title. */
-@Composable
-private fun TitledPages(topBar: @Composable () -> Unit, content: @Composable () -> Unit) {
-    if (LocalLayoutMode.current == LayoutMode.BOOK) {
-        BookPanes(left = { topBar() }, right = { Box(Modifier.fillMaxSize().statusBarsPadding()) { content() } })
-    } else {
-        content()
-    }
 }
 
 /** Year readings have no toss: the year hexagram arrives from the server. */

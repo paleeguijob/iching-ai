@@ -1,4 +1,4 @@
-package com.iching.ai.feature.divination
+package com.iching.ai.feature.share
 
 /** What going back from a reading does: uncover its card, ask before leaving, or just leave. */
 enum class ReadingBack { SHOW_CARD, CONFIRM, LEAVE }

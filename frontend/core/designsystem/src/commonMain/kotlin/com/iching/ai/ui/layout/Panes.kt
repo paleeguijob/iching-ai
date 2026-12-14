@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -115,6 +116,16 @@ fun BookPage(side: SideEdge?, modifier: Modifier = Modifier, zIndex: Float = 0f,
     }
     Box(Modifier.zIndex(zIndex).then(bounds).then(order).then(modifier)) {
         CompositionLocalProvider(LocalLayoutMode provides if (side == null) LocalLayoutMode.current else LayoutMode.COMPACT) { content() }
+    }
+}
+
+/** On two pages, the title on the left and [content] on the right; on a phone just [content], under the screen's own title. */
+@Composable
+fun TitledPages(topBar: @Composable () -> Unit, content: @Composable () -> Unit) {
+    if (LocalLayoutMode.current == LayoutMode.BOOK) {
+        BookPanes(left = { topBar() }, right = { Box(Modifier.fillMaxSize().statusBarsPadding()) { content() } })
+    } else {
+        content()
     }
 }
 

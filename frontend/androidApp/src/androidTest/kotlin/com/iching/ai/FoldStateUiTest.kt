@@ -3,6 +3,7 @@ package com.iching.ai
 import android.app.Activity
 import android.os.ParcelFileDescriptor
 import android.view.KeyEvent
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
@@ -263,6 +264,33 @@ class FoldStateUiTest {
         InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
         waitOnScreen(full)
         assertTrue("back uncovers the card, it does not ask", !has(hasText("ปิดหน้าคำทำนาย?")))
+    }
+
+    @Test
+    fun siamSiDrawStepSurvivesFolding() {
+        fold("OPENED")
+        openSiamSi(guanyin)
+        click(hasText("เริ่มเสี่ยงเซียมซี"))
+        val pray = hasText("อธิษฐานแล้ว เริ่มเขย่า")
+        waitFor(pray)
+        click(pray)
+        val shake = hasText("แตะเพื่อเขย่า")
+        waitFor(shake)
+        click(shake)
+        val confirm = hasText("เสี่ยงไม้ปัวยืนยัน")
+        waitFor(confirm)
+        val number = hasContentDescription("ได้ไม้หมายเลข", substring = true)
+        val drawn = rule.onNode(number, useUnmergedTree = true).fetchSemanticsNode()
+        val label = drawn.config[SemanticsProperties.ContentDescription].single()
+        val middle = (widthDp() / 2).dp
+        val stick = rule.onNode(number, useUnmergedTree = true).getBoundsInRoot()
+        val button = rule.onNode(confirm, useUnmergedTree = true).getBoundsInRoot()
+        assertTrue("stick $stick, middle $middle, button $button", stick.right <= middle && middle <= button.left)
+        for (state in listOf("CLOSED", "OPENED")) {
+            fold(state)
+            waitFor(confirm)
+            assertTrue("the same stick after $state", has(hasContentDescription(label)))
+        }
     }
 
     private val firstHexagram = hasText("กวาที่ ๑")

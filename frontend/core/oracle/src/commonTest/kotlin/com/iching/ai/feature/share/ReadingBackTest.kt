@@ -1,4 +1,4 @@
-package com.iching.ai.feature.divination
+package com.iching.ai.feature.share
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
