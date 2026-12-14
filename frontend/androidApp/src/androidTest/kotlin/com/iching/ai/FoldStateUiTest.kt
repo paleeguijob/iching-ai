@@ -1,8 +1,12 @@
 package com.iching.ai
 
+import android.app.Activity
+import android.os.ParcelFileDescriptor
 import android.view.KeyEvent
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -10,8 +14,14 @@ import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
+import org.junit.After
+import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
@@ -41,6 +51,7 @@ class FoldStateUiTest {
 
     @Before
     fun reachHome() {
+        awaitInFront { true }
         val language = hasText("ภาษาไทย")
         val skip = anyText("ข้าม", "Skip")
         val accept = anyText("รับทราบและเริ่มต้น", "I understand, begin")
@@ -73,6 +84,51 @@ class FoldStateUiTest {
 
     private fun waitForSelected(set: SemanticsMatcher) =
         rule.waitUntil(10_000) { rule.onAllNodes(set and isSelected()).fetchSemanticsNodes().isNotEmpty() }
+
+    private fun shell(command: String): String {
+        val out = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
+        return ParcelFileDescriptor.AutoCloseInputStream(out).bufferedReader().use { it.readText() }
+    }
+
+    private var folded = false
+
+    /** Puts the device in [state] ("CLOSED", "HALF_OPENED" or "OPENED"); the test is skipped on a phone that does not fold. */
+    private fun fold(state: String) {
+        val id = Regex("identifier=(\\d+), name='$state'").find(shell("cmd device_state print-states"))?.groupValues?.get(1)
+        assumeTrue("This device does not fold", id != null)
+        folded = true
+        shell("cmd device_state state $id")
+        awaitInFront { (it.resources.configuration.screenWidthDp < 600) == (state == "CLOSED") }
+    }
+
+    /** Waits for the app to be in front and [ready]. Folding may put the device to sleep a moment later, so keep waking it. */
+    private fun awaitInFront(ready: (Activity) -> Boolean) {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        repeat(30) {
+            shell("input keyevent KEYCODE_WAKEUP")
+            shell("wm dismiss-keyguard")
+            var inFront = false
+            instrumentation.runOnMainSync {
+                inFront = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).any { it is MainActivity && ready(it) }
+            }
+            if (inFront) return
+            Thread.sleep(500)
+        }
+        error("The app did not come back to the front")
+    }
+
+    private fun widthDp(): Int {
+        var width = 0
+        rule.activityRule.scenario.onActivity { width = it.resources.configuration.screenWidthDp }
+        return width
+    }
+
+    @After
+    fun unfoldAgain() {
+        if (!folded) return
+        shell("cmd device_state state reset")
+        awaitInFront { true }
+    }
 
     private fun recreate() = rule.activityRule.scenario.recreate()
 
@@ -110,5 +166,39 @@ class FoldStateUiTest {
         waitFor(leave)
         recreate()
         waitFor(leave)
+    }
+
+    private val questionBox = hasSetTextAction()
+
+    private fun openIChing() {
+        val card = hasContentDescription("อี้จิง.", substring = true)
+        waitFor(card)
+        rule.onNode(card).performClick()
+        waitFor(questionBox)
+    }
+
+    @Test
+    fun typedQuestionSurvivesFoldingBothWays() {
+        fold("OPENED")
+        openIChing()
+        rule.onNode(questionBox).performTextInput("career")
+        val topic = hasText("การงาน") and isSelectable()
+        rule.onNode(topic).performClick()
+        val kept = { has(questionBox and hasText("career")) && rule.onAllNodes(topic and isSelected()).fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(5_000) { kept() }
+        fold("CLOSED")
+        rule.waitUntil(10_000) { kept() }
+        fold("OPENED")
+        rule.waitUntil(10_000) { kept() }
+    }
+
+    @Test
+    fun openIChingShowsCoinsAndQuestionBoxSideBySide() {
+        fold("OPENED")
+        openIChing()
+        val coins = rule.onNode(hasContentDescription("เริ่มเสี่ยงทาย")).getBoundsInRoot()
+        val box = rule.onNode(questionBox).getBoundsInRoot()
+        val middle = (widthDp() / 2).dp
+        assertTrue("coins $coins, middle $middle, box $box", coins.right <= middle && middle <= box.left)
     }
 }
