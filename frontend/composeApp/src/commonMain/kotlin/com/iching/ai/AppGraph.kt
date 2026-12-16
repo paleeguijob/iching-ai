@@ -39,6 +39,7 @@ import com.iching.ai.feature.share.ShareCardSheet
 import com.iching.ai.feature.share.yearShareContent
 import com.iching.ai.feature.siamsi.SiamSiHomeViewModel
 import com.iching.ai.feature.siamsi.SiamSiPickScreen
+import com.iching.ai.feature.siamsi.PuaScreen
 import com.iching.ai.feature.siamsi.SiamSiScreen
 import com.iching.ai.feature.year.YearHexagramScreen
 import com.iching.ai.feature.year.YearUi
@@ -57,6 +58,7 @@ import com.iching.ai.navigation.LocalDetailPane
 import com.iching.ai.navigation.LocalInDetailPane
 import com.iching.ai.navigation.Navigator
 import com.iching.ai.navigation.PaywallRoute
+import com.iching.ai.navigation.PuaRoute
 import com.iching.ai.navigation.SettingsRoute
 import com.iching.ai.navigation.SiamSiPickRoute
 import com.iching.ai.navigation.SiamSiRoute
@@ -143,8 +145,12 @@ private fun EntryProviderScope<NavKey>.askingScreens(
             onOpenSiamSi = { navigator.navigate(SiamSiPickRoute(), singleTop = true) },
             onOpenDaily = { navigator.navigate(DailyRoute, singleTop = true) },
             onOpenYear = { navigator.navigate(YearRoute, singleTop = true) },
+            onOpenPua = { navigator.navigate(PuaRoute, singleTop = true) },
             onOpenLink = openLink,
         )
+    }
+    screen<PuaRoute> { route ->
+        PuaScreen(viewModel = koinViewModel(), onBack = { navigator.pop(route) })
     }
     // Both pages share Home's view models, which live as long as MainNavigation does: one poster popup,
     // one pre-cast sheet that survives the paywall, and Siam Si's server state loaded once.

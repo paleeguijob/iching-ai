@@ -2,9 +2,11 @@ package com.iching.ai.feature.share
 
 import com.iching.ai.domain.model.Hexagram
 import com.iching.ai.domain.oracle.stripMarkup
+import com.iching.ai.domain.siamsi.PuaResult
 import com.iching.ai.domain.siamsi.SiamSiSet
 import com.iching.ai.domain.siamsi.SiamSiStick
 import com.iching.ai.ui.strings.CommonStrings
+import com.iching.ai.ui.strings.PuaStrings
 import com.iching.ai.ui.strings.ShareStrings
 
 /** The look of a card: the sepia oracle card, or the cinnabar-and-gold one of the new-year campaign. */
@@ -99,4 +101,21 @@ fun siamsiShareContent(set: SiamSiSet, stick: SiamSiStick, strings: ShareStrings
     poemTh = stick.poemTh,
     labelOrig = stick.labelOrig,
     source = strings.sourceLine(set.sourceTitle),
+)
+
+/** What goes on a moon-block card: how the blocks fell and what that says. Like every card, never the question. */
+data class PuaShareContent(
+    val result: PuaResult,
+    val headline: String,
+    val meaning: String,
+    val faces: String,
+    val brand: String,
+)
+
+fun puaShareContent(result: PuaResult, strings: PuaStrings) = PuaShareContent(
+    result = result,
+    headline = strings.headline(result),
+    meaning = strings.meaning(result),
+    faces = strings.faces(result),
+    brand = strings.shareBrand,
 )

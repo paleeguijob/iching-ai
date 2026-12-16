@@ -20,6 +20,8 @@ import kotlinx.serialization.modules.subclass
 @Serializable data class YearAskRoute(val year: Int) : NavKey
 /** A paid-for Siam Si draw from [setId]; [question] may be empty. [journalId] reopens a saved slip instead of drawing. */
 @Serializable data class SiamSiRoute(val setId: String, val question: String, val category: String? = null, val journalId: Long? = null) : NavKey
+/** The moon blocks: a yes-or-no question answered by one toss. */
+@Serializable data object PuaRoute : NavKey
 @Serializable data object DailyRoute : NavKey
 @Serializable data object YearRoute : NavKey
 @Serializable data object LibraryRoute : NavKey
@@ -46,6 +48,7 @@ val NavSavedStateConfig: SavedStateConfiguration = SavedStateConfiguration {
             subclass(DivinationRoute::class)
             subclass(YearAskRoute::class)
             subclass(SiamSiRoute::class)
+            subclass(PuaRoute::class)
             subclass(DailyRoute::class)
             subclass(YearRoute::class)
             subclass(LibraryRoute::class)

@@ -57,6 +57,15 @@ class NoThaiInEnglishTest {
     }
 
     @Test
+    fun pua() {
+        val s = EnPuaStrings
+        check("pua", listOf(
+            s.title, s.cardTagline, s.cardBody, s.intro, s.questionHint, s.tossPrompt, s.toss, s.askAgainNote, s.tossAgain,
+            s.newQuestion, s.share, s.saved, s.disclaimer, s.journalAction, s.shareBrand,
+        ) + PuaResult.entries.flatMap { listOf(s.headline(it), s.meaning(it), s.faces(it), s.journalTitle(it)) })
+    }
+
+    @Test
     fun divination() {
         val s = EnDivinationStrings
         val lines = LineType.entries

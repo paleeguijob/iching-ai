@@ -39,6 +39,7 @@ import com.iching.ai.feature.settings.SettingsViewModel
 import com.iching.ai.feature.siamsi.SiamSiDrawGate
 import com.iching.ai.feature.siamsi.SiamSiHomeViewModel
 import com.iching.ai.feature.siamsi.SiamSiViewModel
+import com.iching.ai.feature.siamsi.PuaViewModel
 import com.iching.ai.feature.year.YearViewModel
 import com.iching.ai.platform.NativeBridges
 import com.iching.ai.platform.secureRandom
@@ -210,6 +211,10 @@ val presentationModule = module {
             today = { bangkokEpochDay(Clock.System.now().toEpochMilliseconds()) },
             languageHolder = get(),
         )
+    }
+    viewModel {
+        val saveReading = get<SaveReadingUseCase>()
+        PuaViewModel(save = { saveReading(it) }, log = get<AppSession>()::log, random = secureRandom())
     }
     viewModelOf(::JournalViewModel)
     viewModel { params -> JournalEntryViewModel(params.get(), get(), get(), get(), get(), get(), get(), get<AppSession>()::log) }
