@@ -50,8 +50,12 @@ import com.iching.ai.platform.encodePng
 import com.iching.ai.platform.rememberImageSharer
 import com.iching.ai.ui.components.ZenPrimaryButton
 import com.iching.ai.ui.components.ZenSecondaryButton
+import com.iching.ai.ui.layout.LocalWindowLayout
+import com.iching.ai.ui.layout.PageDialog
+import com.iching.ai.ui.layout.dialogBounds
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.theme.ZenColors
+import com.iching.ai.ui.theme.ZenSpacing
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -159,14 +163,16 @@ private fun CardDialog(
 ) {
     val ready = rememberArtReady(art)
     val layer = rememberGraphicsLayer()
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    val onPage = dialogBounds(LocalWindowLayout.current) != null
+    val content: @Composable () -> Unit = {
         Column(
-            Modifier
-                .fillMaxSize()
-                .background(ZenColors.PaperShade)
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .padding(16.dp),
+            (
+                if (onPage) {
+                    Modifier.padding(ZenSpacing.screen).fillMaxSize().clip(RoundedCornerShape(24.dp)).background(ZenColors.PaperShade)
+                } else {
+                    Modifier.fillMaxSize().background(ZenColors.PaperShade).statusBarsPadding().navigationBarsPadding()
+                }
+                ).padding(16.dp),
         ) {
             CardCanvas(layer, ready, pop = false, modifier = Modifier.weight(1f).fillMaxWidth(), card = card)
             CardNote(note, Modifier.align(Alignment.CenterHorizontally))
@@ -174,6 +180,11 @@ private fun CardDialog(
                 actions(layer, ready)
             }
         }
+    }
+    if (onPage) {
+        PageDialog(onDismiss, content = content)
+    } else {
+        Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false), content = content)
     }
 }
 

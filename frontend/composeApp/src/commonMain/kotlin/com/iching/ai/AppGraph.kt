@@ -6,8 +6,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -53,6 +53,8 @@ import com.iching.ai.navigation.JournalEntryRoute
 import com.iching.ai.navigation.JournalRoute
 import com.iching.ai.navigation.LanguageSettingsRoute
 import com.iching.ai.navigation.LibraryRoute
+import com.iching.ai.navigation.LocalDetailPane
+import com.iching.ai.navigation.LocalInDetailPane
 import com.iching.ai.navigation.Navigator
 import com.iching.ai.navigation.PaywallRoute
 import com.iching.ai.navigation.SettingsRoute
@@ -61,8 +63,12 @@ import com.iching.ai.navigation.SiamSiRoute
 import com.iching.ai.navigation.YearAskRoute
 import com.iching.ai.navigation.YearRoute
 import com.iching.ai.navigation.cachedWhileTransitioning
+import com.iching.ai.navigation.detailPane
+import com.iching.ai.navigation.listPane
 import com.iching.ai.session.AppSession
 import com.iching.ai.ui.components.LocalPageMoving
+import com.iching.ai.ui.layout.LocalOnTabPage
+import com.iching.ai.ui.layout.PageFrame
 import com.iching.ai.ui.strings.LocalAppLanguage
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.strings.zodiacYearLabel
@@ -92,15 +98,35 @@ internal fun appEntryProvider(
 
 private inline fun <reified T : NavKey> EntryProviderScope<NavKey>.screen(
     isTab: Boolean = false,
+    /** The page arranges a tall window itself instead of standing in one column. */
+    drawsTall: Boolean = false,
+    /** The page pairs with another on two pages: see [listPane] and [detailPane]. */
+    pane: Map<String, Any> = emptyMap(),
     noinline content: @Composable (T) -> Unit,
 ) {
-    entry<T>(metadata = if (isTab) TAB_ENTRY_METADATA else emptyMap()) { route ->
+    entry<T>(metadata = pane + if (isTab) TAB_ENTRY_METADATA else emptyMap()) { route ->
         val animatedScope = LocalNavAnimatedContentScope.current
-        CompositionLocalProvider(LocalPageMoving provides { animatedScope.transition.isRunning }) {
-            Box(Modifier.fillMaxSize().cachedWhileTransitioning(animatedScope)) { content(route) }
+        CompositionLocalProvider(
+            LocalPageMoving provides { animatedScope.transition.isRunning },
+            LocalOnTabPage provides isTab,
+        ) {
+            Box(Modifier.fillMaxSize().cachedWhileTransitioning(animatedScope)) {
+                PageFrame(drawsTall, inPane = LocalInDetailPane.current) { content(route) }
+            }
         }
     }
 }
+
+/** What a list shows beside it: the detail opened from it, or [first] while nothing was. */
+@Composable
+private fun DetailOr(first: Any, content: @Composable () -> Unit) {
+    val opened = LocalDetailPane.current
+    if (opened != null) opened() else key(first) { content() }
+}
+
+/** A page beside its list has nowhere to go back to; the list is in view. */
+@Composable
+private fun backUnlessInPane(back: () -> Unit): (() -> Unit)? = back.takeUnless { LocalInDetailPane.current }
 
 /** Home and the ways of asking it opens: I Ching, Siam Si and the daily hexagram. */
 private fun EntryProviderScope<NavKey>.askingScreens(
@@ -148,7 +174,7 @@ private fun EntryProviderScope<NavKey>.askingScreens(
             onOpenPaywall = { navigator.navigate(PaywallRoute) },
         )
     }
-    screen<SiamSiRoute> { route ->
+    screen<SiamSiRoute>(drawsTall = true) { route ->
         SiamSiScreen(
             viewModel = koinViewModel { parametersOf(route) },
             onBack = { navigator.pop(route) },
@@ -170,11 +196,11 @@ private fun EntryProviderScope<NavKey>.askingScreens(
 
 /** The year's hexagram and asking the hermit about the year. */
 private fun EntryProviderScope<NavKey>.yearScreens(navigator: Navigator) {
-    screen<YearRoute> { route ->
+    screen<YearRoute>(drawsTall = true) { route ->
         val session = koinInject<AppSession>()
         val yearViewModel: YearViewModel = koinViewModel()
         val yearState by yearViewModel.state.collectAsStateWithLifecycle()
-        var sharing by remember { mutableStateOf(false) }
+        var sharing by rememberSaveable { mutableStateOf(false) }
         YearHexagramScreen(
             viewModel = yearViewModel,
             onBack = { navigator.pop(route) },
@@ -221,7 +247,7 @@ private fun EntryProviderScope<NavKey>.yearScreens(navigator: Navigator) {
 
 /** A reading, and the library of hexagrams it links to. */
 private fun EntryProviderScope<NavKey>.readingScreens(navigator: Navigator) {
-    screen<DivinationRoute> { route ->
+    screen<DivinationRoute>(drawsTall = true) { route ->
         DivinationScreen(
             viewModel = koinViewModel {
                 parametersOf(*listOfNotNull<Any>(route.question, QuestionCategory.fromWire(route.category), route.resumeId, route.yearOf).toTypedArray())
@@ -234,23 +260,33 @@ private fun EntryProviderScope<NavKey>.readingScreens(navigator: Navigator) {
             onCloseCard = { if (route.resumeId != null) navigator.pop(route) else navigator.homeFrom(route) },
         )
     }
-    screen<LibraryRoute>(isTab = true) {
-        LibraryScreen(viewModel = koinViewModel(), onOpenHexagram = { navigator.navigate(HexagramRoute(it)) })
+    screen<LibraryRoute>(isTab = true, pane = listPane(LibraryRoute)) {
+        LibraryScreen(
+            viewModel = koinViewModel(),
+            onOpenHexagram = { navigator.openDetail(HexagramRoute(it)) },
+            selectedId = (navigator.state.detailOf(LibraryRoute) as? HexagramRoute)?.id,
+            onSelectionGone = navigator::clearDetail,
+            detail = { first ->
+                DetailOr(first) {
+                    HexagramDetailScreen(viewModel = koinViewModel(key = "hexagram-$first") { parametersOf(first) }, onBack = null)
+                }
+            },
+        )
     }
-    screen<HexagramRoute> { route ->
+    screen<HexagramRoute>(pane = detailPane(LibraryRoute)) { route ->
         HexagramDetailScreen(
             viewModel = koinViewModel(key = "hexagram-${route.id}") { parametersOf(route.id) },
-            onBack = { navigator.pop(route) },
+            onBack = backUnlessInPane { navigator.pop(route) },
         )
     }
 }
 
 /** The journal and one entry in it. */
 private fun EntryProviderScope<NavKey>.journalScreens(navigator: Navigator) {
-    screen<JournalRoute>(isTab = true) {
+    screen<JournalRoute>(isTab = true, pane = listPane(JournalRoute)) {
         JournalScreen(
             viewModel = koinViewModel(),
-            onOpenEntry = { navigator.navigate(JournalEntryRoute(it)) },
+            onOpenEntry = { navigator.openDetail(JournalEntryRoute(it)) },
             onAction = { action ->
                 when (action) {
                     is JournalAction.AskAgain -> navigator.navigate(action.route)
@@ -263,12 +299,32 @@ private fun EntryProviderScope<NavKey>.journalScreens(navigator: Navigator) {
             onStartSiamsi = { navigator.navigate(SiamSiPickRoute()) },
             onStartCasting = { navigator.openHomeTab() },
             onOpenPaywall = { navigator.navigate(PaywallRoute) },
+            selectedId = (navigator.state.detailOf(JournalRoute) as? JournalEntryRoute)?.id,
+            onSelectionGone = navigator::clearDetail,
+            detail = { first ->
+                DetailOr(first) {
+                    // Nothing was opened, so there is no page to close or replace: the list shows its next reading.
+                    JournalEntryScreen(
+                        viewModel = koinViewModel(key = "entry-$first") { parametersOf(first) },
+                        onBack = null,
+                        onDeleted = {},
+                        // The reading becomes the chosen one, so back and folding find it again.
+                        onOpenHexagram = {
+                            navigator.openDetail(JournalEntryRoute(first))
+                            navigator.navigate(HexagramRoute(it))
+                        },
+                        onInterpretSiamSi = { navigator.navigate(it) },
+                        onAskHermit = { navigator.navigate(DivinationRoute(it.question, it.category?.wire, resumeId = it.id)) },
+                    )
+                }
+            },
         )
     }
-    screen<JournalEntryRoute> { route ->
+    screen<JournalEntryRoute>(pane = detailPane(JournalRoute)) { route ->
         JournalEntryScreen(
             viewModel = koinViewModel { parametersOf(route.id) },
-            onBack = { navigator.pop(route) },
+            onBack = backUnlessInPane { navigator.pop(route) },
+            onDeleted = { navigator.pop(route) },
             onOpenHexagram = { navigator.navigate(HexagramRoute(it)) },
             onInterpretSiamSi = { siamSiRoute -> navigator.replaceTop(siamSiRoute) },
             onAskHermit = { reading ->

@@ -1,0 +1,46 @@
+<template>
+  <style>
+    @font-face { font-family: Charm; src: url('assets/fonts/charm_700.ttf'); font-weight: 700; }
+    @font-face { font-family: PlexThai; src: url('assets/fonts/plex_thai_looped_400.ttf'); font-weight: 400; }
+    @font-face { font-family: PlexThai; src: url('assets/fonts/plex_thai_looped_600.ttf'); font-weight: 600; }
+    #tour { position: absolute; inset: 0; }
+    .tour-lb { position: absolute; left: 120px; width: 840px; top: 320px; text-align: center; font: 700 80px Charm; color: #FFF4DA;
+      line-height: 1.45; text-shadow: 0 8px 30px rgba(40, 0, 0, 0.6); opacity: 0; }
+    #tour-phone { position: absolute; left: 340px; top: 480px; width: 400px; height: 870px; border-radius: 54px; overflow: hidden;
+      border: 10px solid #1D1F27; background: #1D1F27; box-shadow: 0 30px 70px rgba(30, 0, 0, 0.55); }
+    .tour-s { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; opacity: 0; }
+  </style>
+  <div id="tour" data-composition-id="tour" data-width="1080" data-height="1920">
+    <div class="tour-lb" id="tour-l1">๑ พิมพ์คำถาม</div>
+    <div class="tour-lb" id="tour-l2">๒ โยนเหรียญ 6 ครั้ง</div>
+    <div class="tour-lb" id="tour-l3">๓ อ่านคำชี้แนะ</div>
+    <div class="tour-lb" id="tour-l4">แชร์การ์ดคำทำนาย</div>
+    <div id="tour-phone">
+      <img class="tour-s" id="tour-s1" src="assets/shots/ios/02-ask.png" alt="" />
+      <img class="tour-s" id="tour-s2" src="assets/shots/ios/03-cast.png" alt="" />
+      <img class="tour-s" id="tour-s3" src="assets/shots/ios/05-reading.png" alt="" />
+      <img class="tour-s" id="tour-s4" src="assets/shots/ios/04-card.png" alt="" />
+    </div>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      const p = "#tour";
+      const at = [0.12, 2.626, 6.592, 10.952];
+      tl.fromTo(p + "-phone", { opacity: 0, y: 200, rotation: 5 }, { opacity: 1, y: 0, rotation: -2, duration: 0.6, ease: "power3.out" }, 0);
+      tl.fromTo(p + "-phone", { rotation: -2 }, { rotation: 2, duration: 14.365 - 0.6, ease: "sine.inOut" }, 0.6);
+      at.forEach((t, i) => {
+        const n = i + 1;
+        if (i > 0) {
+          tl.to(p + "-l" + i, { opacity: 0, y: -30, duration: 0.2, ease: "power2.in" }, t - 0.2);
+          tl.fromTo(p + "-s" + n, { opacity: 0, scale: 1.08 }, { opacity: 1, scale: 1, duration: 0.35, ease: "power2.out" }, t);
+          tl.to(p + "-s" + i, { opacity: 0, duration: 0.2 }, t + 0.35);
+        } else {
+          tl.set(p + "-s1", { opacity: 1 }, 0);
+        }
+        tl.fromTo(p + "-l" + n, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.35, ease: "back.out(1.8)" }, i ? t : 0.2);
+      });
+      window.__timelines["tour"] = tl;
+    })();
+  </script>
+</template>

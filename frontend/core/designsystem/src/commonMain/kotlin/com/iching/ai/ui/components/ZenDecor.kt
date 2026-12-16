@@ -45,6 +45,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.iching.ai.ui.layout.intoStrip
 import com.iching.ai.ui.theme.ZenColors
 
 /** Cream paper with a faint ensō in the corner; [showMountains] adds ink-wash hills along the bottom. */
@@ -52,14 +53,17 @@ import com.iching.ai.ui.theme.ZenColors
 fun PaperBackground(
     modifier: Modifier = Modifier,
     showMountains: Boolean = false,
+    /** Off for a page that stands on another page's ground. */
+    painted: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
     Box(modifier.fillMaxSize()) {
         // Never changes while a screen is up, so it stays in a texture instead of being repainted
         // behind every frame of whatever moves in front of it.
-        Spacer(
+        if (painted) Spacer(
             Modifier
                 .fillMaxSize()
+                .intoStrip()
                 .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                 .drawWithCache {
                     val paper = Brush.verticalGradient(listOf(ZenColors.PaperCream, ZenColors.PaperMid, ZenColors.PaperShade))

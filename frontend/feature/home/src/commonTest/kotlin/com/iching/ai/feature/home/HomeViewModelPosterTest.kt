@@ -2,7 +2,9 @@ package com.iching.ai.feature.home
 
 import com.iching.ai.domain.model.AccountStatus
 import com.iching.ai.domain.model.AppSettings
+import com.iching.ai.domain.model.CampaignStatus
 import com.iching.ai.domain.model.Hexagram
+import com.iching.ai.domain.model.HomeBanner
 import com.iching.ai.domain.model.PosterLink
 import com.iching.ai.domain.model.PosterStatus
 import com.iching.ai.domain.model.StreakState
@@ -46,6 +48,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 
 private object PosterHexagram : HexagramRepository {
+    val first get() = hexagram
     private val hexagram = Hexagram(
         id = 1, nameCn = "", pinyin = "", nameTh = "", pattern = "111111",
         keywords = emptyList(), judgment = "", image = "", description = "", lines = List(6) { "" },
@@ -102,8 +105,12 @@ class HomeViewModelPosterTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel(repo: SettingsRepository = settings): HomeViewModel {
-        api.statusNow = WITH_POSTER
+    private fun viewModel(
+        repo: SettingsRepository = settings,
+        status: AccountStatus = WITH_POSTER,
+        yearHexagram: Hexagram? = null,
+    ): HomeViewModel {
+        api.statusNow = status
         val auth = FakeAuth()
         val session = AppSession(
             NativeBridges(auth, FakePurchases(), FakeAds(), analytics, NoNotifications),
@@ -117,6 +124,7 @@ class HomeViewModelPosterTest {
         val vm = HomeViewModel(
             GetDailyHexagramUseCase(PosterHexagram), ObserveSettingsUseCase(repo), session,
             UpdateSettingsUseCase(repo), images, thaiLanguageHolder(), nowMillis = { now },
+            loadYearHexagram = { yearHexagram },
         )
         scheduler.advanceUntilIdle()
         return vm
@@ -232,5 +240,62 @@ class HomeViewModelPosterTest {
         scheduler.advanceUntilIdle()
         assertNull(viewModel().popup.value)
         assertEquals(1, logged("poster_shown").size)
+    }
+
+    @Test
+    fun bannersDropOnceEndedAndLogOncePerId() {
+        val year = HomeBanner("year", "https://w/content/banners/y.webp", "ดวงปี", PosterLink.YEAR, ENDS_AT)
+        val past = HomeBanner("past", "https://w/content/banners/p.webp", "จบแล้ว", null, now)
+        val vm = viewModel(status = AccountStatus.UNKNOWN_FREE.copy(banners = listOf(past, year), bannerAfterRow = 3))
+        vm.banners.launchIn(scope)
+        vm.bannerAfterRow.launchIn(scope)
+        scheduler.advanceUntilIdle()
+        assertEquals(listOf(year), vm.banners.value)
+        assertEquals(3, vm.bannerAfterRow.value)
+        vm.onBannerShown("year")
+        vm.onBannerShown("year")
+        assertEquals(PosterLink.YEAR, vm.onBannerTapped(year))
+        assertEquals(listOf(mapOf("banner_id" to "year")), logged("banner_shown"))
+        assertEquals(listOf(mapOf("banner_id" to "year")), logged("banner_tapped"))
+    }
+
+    @Test
+    fun yearTileShowsWhileCampaignRunsOrOnceCast() {
+        val running = CampaignStatus("cny-2027", 2027, active = true, endsAtMillis = ENDS_AT)
+        val on = viewModel(status = AccountStatus.UNKNOWN_FREE.copy(campaign = running))
+        on.yearTile.launchIn(scope)
+        scheduler.advanceUntilIdle()
+        assertEquals(YearTile(2027), on.yearTile.value)
+
+        val off = viewModel(status = AccountStatus.UNKNOWN_FREE.copy(campaign = running.copy(active = false)))
+        off.yearTile.launchIn(scope)
+        scheduler.advanceUntilIdle()
+        assertNull(off.yearTile.value)
+
+        val none = viewModel(status = AccountStatus.UNKNOWN_FREE)
+        none.yearTile.launchIn(scope)
+        scheduler.advanceUntilIdle()
+        assertNull(none.yearTile.value)
+    }
+
+    @Test
+    fun yearTileStaysOnceCastAfterCampaign() {
+        val vm = viewModel(
+            status = AccountStatus.UNKNOWN_FREE.copy(campaign = CampaignStatus("cny-2027", 2027, active = false, endsAtMillis = ENDS_AT)),
+            yearHexagram = PosterHexagram.first,
+        )
+        vm.yearTile.launchIn(scope)
+        scheduler.advanceUntilIdle()
+        assertNull(vm.yearTile.value, "nothing cast is known until home first resumes")
+        // Home loads the year hexagram when it comes to the front.
+        vm.onResumed()
+        scheduler.advanceUntilIdle()
+        assertEquals(YearTile(2027), vm.yearTile.value)
+    }
+
+    @Test
+    fun featureTapIsLogged() {
+        viewModel().onFeatureTapped("year")
+        assertEquals(listOf(mapOf("feature_id" to "year")), logged("feature_tile_tapped"))
     }
 }

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.iching.ai.domain.model.AccountStatus
 import com.iching.ai.domain.model.Hexagram
+import com.iching.ai.domain.model.HomeBanner
 import com.iching.ai.domain.model.PosterLink
 import com.iching.ai.domain.model.ProductKind
 import com.iching.ai.domain.model.QuestionCategory
@@ -46,6 +47,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+
+/** Home's year tile; [year] is the campaign's Gregorian year, null when the server reports no campaign. */
+data class YearTile(val year: Int?)
 
 /** A cast the home screen should open, with the question and category as they were when Start was tapped. */
 data class CastRequest(val question: String, val category: QuestionCategory?)
@@ -93,6 +97,48 @@ class HomeViewModel(
 
     /** The poster popup, held from the moment it qualifies until the seeker closes or taps it. */
     val popup: StateFlow<PosterPopup?> = _popup.asStateFlow()
+
+    /** Home's banner carousel; one that ends while home stays open drops off on the next resume. */
+    val banners: StateFlow<List<HomeBanner>> = combine(session.status, now) { status, millis ->
+        status.banners.filter { millis < it.endsAtMillis }
+    }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /**
+     * Home's year tile: shown while the year campaign runs, or once this account has cast its year hexagram (so it
+     * stays a way back to it). Hidden otherwise, so nobody taps into the year page's "not running" state.
+     */
+    val yearTile: StateFlow<YearTile?> = combine(session.status, _yearHexagram) { status, cast ->
+        val campaign = status.campaign
+        if (campaign?.active == true || cast != null) YearTile(campaign?.year) else null
+    }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Every tap on a Home tile, so new features can be weighed against I Ching and Siam Si. */
+    fun onFeatureTapped(featureId: String) {
+        session.log("feature_tile_tapped", mapOf("feature_id" to featureId))
+    }
+
+    /** How many rows of feature tiles sit above the carousel, as the server says. */
+    val bannerAfterRow: StateFlow<Int> = session.status.map { it.bannerAfterRow }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), session.status.value.bannerAfterRow)
+
+    /** Banners already counted as seen in this run, so swiping back and forth logs each one once. */
+    private val bannersSeen = mutableSetOf<String>()
+
+    /** Called when a banner settles on screen. */
+    fun onBannerShown(id: String) {
+        if (bannersSeen.add(id)) session.log("banner_shown", mapOf("banner_id" to id))
+    }
+
+    /** Logs the tap and returns where the banner leads, if anywhere. */
+    fun onBannerTapped(banner: HomeBanner): PosterLink? {
+        session.log("banner_tapped", mapOf("banner_id" to banner.id))
+        return banner.link
+    }
 
     init {
         viewModelScope.launch { updateSettings { it.withFirstOpen(today.value) } }

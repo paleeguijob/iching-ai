@@ -274,9 +274,9 @@ class JournalViewModel(
 }
 
 class JournalEntryViewModel(
-    id: Long,
-    getReading: GetReadingUseCase,
-    getHexagrams: GetHexagramsUseCase,
+    private val id: Long,
+    private val getReading: GetReadingUseCase,
+    private val getHexagrams: GetHexagramsUseCase,
     private val deleteReading: DeleteReadingUseCase,
     private val saveOutcome: SaveOutcomeUseCase,
     private val siamsiSets: SiamSiRepository,
@@ -286,7 +286,8 @@ class JournalEntryViewModel(
     private val _entry = MutableStateFlow<JournalEntry?>(null)
     val entry: StateFlow<JournalEntry?> = _entry.asStateFlow()
 
-    init {
+    /** Reads the entry from the device; called each time its page comes into view. */
+    fun load() {
         viewModelScope.launch {
             val reading = getReading(id, languageHolder.language.value) ?: return@launch
             val byId = getHexagrams().associateBy { it.id }

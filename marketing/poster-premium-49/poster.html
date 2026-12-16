@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>Premium poster</title>
+<style>
+  @font-face { font-family: Plex; src: url(fonts/plex_thai_looped_500.ttf); font-weight: 500; }
+  @font-face { font-family: Plex; src: url(fonts/plex_thai_looped_600.ttf); font-weight: 600; }
+
+  :root {
+    --paper: #F6F0E1;      /* app: scroll */
+    --ink: #2D3748;        /* app: inkBlack */
+    --cinnabar: #9C4221;   /* app: cinnabarRed */
+    --lamp: #F3CB72;       /* lamplight gold */
+    --deep: #17301F;       /* the scene's own shadow colour; set per hero below */
+    --outline: #12261A;
+    --m: 96px;             /* outer margin, ≥ 8% of the width */
+  }
+  body.hero-b { --deep: #0E2233; --outline: #0B1B29; }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1080px; height: 1350px; overflow: hidden; }
+  body { position: relative; background: var(--deep); color: var(--paper); font-family: Plex, sans-serif; }
+  .abs { position: absolute; }
+
+  .hero { inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .fade { left: 0; right: 0; bottom: 0; height: 600px;
+          background: linear-gradient(color-mix(in srgb, var(--deep) 0%, transparent), color-mix(in srgb, var(--deep) 78%, transparent) 48%, var(--deep) 88%); }
+
+  /* the app's chop as a small maker's mark, top centre */
+  .mark { left: 64px; top: 58px; width: 66px; height: 66px; background: var(--cinnabar); border-radius: 8px;
+          box-shadow: 0 4px 14px #0006; display: flex; align-items: center; justify-content: center; }
+  .mark span { font-family: "Songti SC", "STSong", serif; font-weight: 700; font-size: 25px; line-height: 1.05; color: var(--paper);
+               writing-mode: vertical-rl; letter-spacing: 2px; }
+
+  /* title set like a film logotype: heavy, outlined, pushed forward with a hard shadow, slightly tilted */
+  .title { left: 0; right: 0; top: 720px; text-align: center; transform: rotate(-4deg); }
+  .title .main { display: inline-block; font-weight: 600; font-size: 158px; line-height: 1.25; letter-spacing: -2px; color: var(--paper);
+                 -webkit-text-stroke: 16px var(--outline); paint-order: stroke fill;
+                 text-shadow: 0 12px 0 var(--outline), 0 22px 34px #000a; }
+  .title .script { position: absolute; left: 100px; top: -40px; font-family: "Snell Roundhand", cursive; font-weight: 700; font-size: 80px;
+                   color: var(--lamp); text-shadow: 0 3px 0 var(--outline), 0 8px 22px #000c; transform: rotate(-3deg); }
+
+  .seal { display: none; right: 84px; top: 676px; width: 184px; height: 184px; transform: rotate(8deg); }
+  .seal .ink { position: absolute; inset: 0; filter: url(#stamp); }
+  .seal .ink::before { content: ""; position: absolute; inset: 0; background: var(--cinnabar); border-radius: 10px; box-shadow: 0 10px 24px #0008; }
+  .seal .ink::after { content: ""; position: absolute; inset: 9px; border: 3px solid var(--paper); border-radius: 6px; }
+  .seal .face { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--paper); }
+  .seal .num { font-weight: 600; font-size: 104px; line-height: .95; letter-spacing: -3px; }
+  .seal .unit { font-weight: 600; font-size: 25px; line-height: 1.2; }
+  .seal .glyph { font-family: "Songti SC", "STSong", serif; font-weight: 700; font-size: 64px; line-height: 1.05; writing-mode: vertical-rl; letter-spacing: 4px; }
+
+  .price { left: 0; right: 0; top: 906px; display: flex; justify-content: center; align-items: center; gap: 18px; transform: rotate(-4deg); }
+  .price .pre { font-weight: 600; font-size: 54px; color: var(--paper); align-self: flex-end; margin-bottom: 44px;
+                -webkit-text-stroke: 8px var(--outline); paint-order: stroke fill; text-shadow: 0 6px 0 var(--outline); }
+  .price .num { font-weight: 600; font-size: 236px; line-height: 1; letter-spacing: -8px; color: var(--lamp);
+                -webkit-text-stroke: 18px var(--outline); paint-order: stroke fill;
+                text-shadow: 0 14px 0 var(--outline), 0 26px 40px #000b; }
+  .price .unit { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.12; margin-left: 6px; }
+  .price .unit b { font-weight: 600; font-size: 70px; color: var(--paper); -webkit-text-stroke: 10px var(--outline); paint-order: stroke fill; text-shadow: 0 7px 0 var(--outline); }
+  .price .unit i { font-style: normal; font-weight: 600; font-size: 44px; color: var(--paper); -webkit-text-stroke: 8px var(--outline); paint-order: stroke fill; text-shadow: 0 5px 0 var(--outline); }
+  .perks { left: 0; right: 0; top: 1124px; display: flex; justify-content: center; gap: 30px; font-weight: 500; font-size: 30px; color: #E6E1D3; }
+  .perks span { display: flex; align-items: center; gap: 14px; }
+  .perks span::before { content: ""; width: 24px; height: 5px; border-radius: 2px; background: var(--lamp); }
+
+  .cta { left: 50%; top: 1176px; transform: translateX(-50%); white-space: nowrap; display: flex; align-items: stretch; height: 66px; border-radius: 999px; overflow: hidden;
+         box-shadow: 0 8px 22px #0007; border: 3px solid var(--paper); }
+  .cta .go { background: var(--paper); color: var(--ink); font-weight: 600; font-size: 34px; padding: 0 30px 4px; display: flex; align-items: center; }
+  .cta .price { background: color-mix(in srgb, var(--deep) 70%, transparent); color: #D8DCD4; font-weight: 500; font-size: 28px; padding: 0 28px 4px; display: flex; align-items: center; }
+  .note { right: var(--m); top: 1192px; font-weight: 500; font-size: 24px; color: #C9CEC6; display: none; }
+
+  .en .seal .num, .en .seal .unit { display: none; }
+  .th .seal .glyph { display: none; }
+  .en .title .main { font-size: 132px; letter-spacing: -1px; }
+  .en .title .script { right: 120px; top: 132px; }
+  .en .cta .price { display: none; }
+  .en .price { display: none; }
+  .en .title { top: 840px; }
+  .en .title .script { top: 140px; right: 120px; }
+</style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute">
+    <filter id="stamp" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="warp"/>
+      <feDisplacementMap in="SourceGraphic" in2="warp" scale="4" xChannelSelector="R" yChannelSelector="G" result="edge"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.14" numOctaves="3" seed="3" result="speck"/>
+      <feColorMatrix in="speck" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -22 16.3" result="holes"/>
+      <feComposite in="edge" in2="holes" operator="in"/>
+    </filter>
+  </svg>
+
+  <img class="abs hero" alt="">
+  <div class="abs fade"></div>
+  <div class="abs mark"><span>易經</span></div>
+
+  <div class="abs title">
+    <span class="main" data-th="ถามนักพรต" data-en="Ask the hermit"></span>
+    <span class="script">Premium</span>
+  </div>
+
+  <div class="abs seal"><div class="ink"></div><div class="face">
+    <span class="num">49</span><span class="unit">บาท / เดือน</span>
+    <span class="glyph">易經</span>
+  </div></div>
+
+  <div class="abs price"><span class="pre">เพียง</span><span class="num">49</span><span class="unit"><b>บาท</b><i>ต่อเดือน</i></span></div>
+
+  <div class="abs perks">
+    <span data-th="วันละ 5 คำทำนาย" data-en="5 readings a day"></span>
+    <span data-th="ถามต่อได้" data-en="Follow-ups"></span>
+    <span data-th="ไม่มีโฆษณา" data-en="No ads"></span>
+  </div>
+
+  <div class="abs cta">
+    <span class="go" data-th="สมัคร Premium" data-en="Go Premium"></span>
+    <span class="price" data-th="ยกเลิกได้ทุกเมื่อ" data-en=""></span>
+  </div>
+
+<script>
+  const q = new URLSearchParams(location.search);
+  const lang = q.get("lang") === "en" ? "en" : "th";
+  const hero = q.get("hero") === "b" ? "b" : "a";
+  document.documentElement.lang = lang;
+  document.body.classList.add(lang, "hero-" + hero);
+  document.querySelector(".hero").src = hero === "b" ? "assets/hero-b.png" : "assets/hero-a-1.png";
+  for (const el of document.querySelectorAll("[data-th]")) el.innerHTML = el.dataset[lang];
+</script>
+</body>
+</html>

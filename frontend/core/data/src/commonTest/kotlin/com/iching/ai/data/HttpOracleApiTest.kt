@@ -5,6 +5,7 @@ import com.iching.ai.data.api.HttpOracleApi
 import com.iching.ai.domain.model.AppTheme
 import com.iching.ai.domain.model.CampaignStatus
 import com.iching.ai.domain.model.CoinFace
+import com.iching.ai.domain.model.HomeBanner
 import com.iching.ai.domain.model.PosterCardText
 import com.iching.ai.domain.model.PosterLink
 import com.iching.ai.domain.model.PosterStatus
@@ -360,6 +361,37 @@ class HttpOracleApiTest {
         val status = apiAnswering(HttpStatusCode.OK, """{"premium":false,"coins":3,"poster":{"id":"x"}}""").status()
         assertNull(status.poster)
         assertEquals(3, status.coins)
+    }
+
+    @Test
+    fun statusParsesBannersAndDropsBadOnes() = runTest {
+        val status = apiAnswering(
+            HttpStatusCode.OK,
+            """{"premium":false,"coins":2,"banners":[""" +
+                """{"id":"a","image":"a.webp","alt":"เอ","link":"year","endsAt":5},""" +
+                """{"id":"b","image":"../b.webp","alt":"บี","endsAt":5},""" +
+                """{"id":"c","image":"c.png","alt":"ซี","link":"shop","endsAt":5},""" +
+                """{"id":"d"},""" +
+                """{"id":"e","image":"e.jpg","alt":"อี","link":null,"endsAt":6},""" +
+                """{"id":"a","image":"a2.webp","alt":"ซ้ำ","endsAt":5}]}""",
+        ).status()
+        assertEquals(
+            listOf(
+                HomeBanner("a", "https://w/content/banners/a.webp", "เอ", PosterLink.YEAR, 5L),
+                HomeBanner("e", "https://w/content/banners/e.jpg", "อี", null, 6L),
+            ),
+            status.banners,
+        )
+        assertEquals(2, status.coins)
+        assertEquals(emptyList(), apiAnswering(HttpStatusCode.OK, """{"premium":false}""").status().banners)
+    }
+
+    @Test
+    fun statusCarriesBannerRow() = runTest {
+        assertEquals(2, apiAnswering(HttpStatusCode.OK, """{"premium":false}""").status().bannerAfterRow)
+        assertEquals(0, apiAnswering(HttpStatusCode.OK, """{"premium":false,"bannerAfterRow":0}""").status().bannerAfterRow)
+        assertEquals(4, apiAnswering(HttpStatusCode.OK, """{"premium":false,"bannerAfterRow":4}""").status().bannerAfterRow)
+        assertEquals(0, apiAnswering(HttpStatusCode.OK, """{"premium":false,"bannerAfterRow":-3}""").status().bannerAfterRow)
     }
 
     @Test

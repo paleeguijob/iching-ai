@@ -59,10 +59,25 @@ class Navigator(val state: NavigationState) {
         }
     }
 
-    /** System back / Up action: pops the active tab's stack, or returns to the start tab from another tab's root. */
-    fun goBack() {
+    /** Opens [route] from the current tab's list, in place of whatever was open from it. */
+    fun openDetail(route: NavKey) {
+        if (state.openDetail == route) return
+        clearDetail()
+        currentStack.add(route)
+    }
+
+    /** Closes the detail opened from the current tab's list, if that is what is in view. */
+    fun clearDetail() {
+        if (state.openDetail != null) currentStack.removeLastOrNull()
+    }
+
+    /**
+     * System back / Up action: pops the active tab's stack, or returns to the start tab from another tab's root.
+     * With [twoPanes] the list is in view beside its detail, so back leaves the tab and keeps the detail for later.
+     */
+    fun goBack(twoPanes: Boolean = false) {
         val stack = currentStack
-        if (stack.size > 1) {
+        if (stack.size > 1 && !(twoPanes && state.openDetail != null)) {
             stack.removeLastOrNull()
         } else if (state.topLevelRoute != state.startRoute) {
             state.topLevelRoute = state.startRoute

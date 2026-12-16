@@ -24,6 +24,9 @@ import com.iching.ai.ui.components.PaperBackground
 import com.iching.ai.ui.components.ZenCard
 import com.iching.ai.ui.components.ZenCardDivider
 import com.iching.ai.ui.icons.AppIcons
+import com.iching.ai.ui.layout.LayoutMode
+import com.iching.ai.ui.layout.LocalLayoutMode
+import com.iching.ai.ui.layout.TitledPages
 import com.iching.ai.ui.strings.LocalAppLanguage
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.theme.ZenColors
@@ -34,16 +37,24 @@ import com.iching.ai.ui.theme.ZenSpacing
 fun LanguageSettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val strings = LocalStrings.current
     val selected = LocalAppLanguage.current
+    val topBar: @Composable () -> Unit = {
+        WarmTopBar(strings.settings.language, onBack = onBack, modifier = Modifier.statusBarsPadding().padding(horizontal = ZenSpacing.screen).padding(bottom = 8.dp))
+    }
+    val choices: @Composable (Modifier) -> Unit = { modifier ->
+        ZenCard(modifier.padding(horizontal = ZenSpacing.screen), contentPadding = PaddingValues(0.dp)) {
+            LanguageRow(strings.onboarding.languageThai, selected == AppLanguage.TH) { viewModel.setLanguage(AppLanguage.TH) }
+            ZenCardDivider()
+            LanguageRow(strings.onboarding.languageEnglish, selected == AppLanguage.EN) { viewModel.setLanguage(AppLanguage.EN) }
+        }
+    }
+    if (LocalLayoutMode.current == LayoutMode.BOOK) {
+        TitledPages(topBar) { choices(Modifier.padding(top = 20.dp)) }
+        return
+    }
     PaperBackground(showMountains = false) {
-        Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            WarmTopBar(strings.settings.language, onBack = onBack, modifier = Modifier.padding(horizontal = ZenSpacing.screen).padding(bottom = 8.dp))
-            Column(Modifier.padding(horizontal = ZenSpacing.screen, vertical = ZenSpacing.xs)) {
-                ZenCard(contentPadding = PaddingValues(0.dp)) {
-                    LanguageRow(strings.onboarding.languageThai, selected == AppLanguage.TH) { viewModel.setLanguage(AppLanguage.TH) }
-                    ZenCardDivider()
-                    LanguageRow(strings.onboarding.languageEnglish, selected == AppLanguage.EN) { viewModel.setLanguage(AppLanguage.EN) }
-                }
-            }
+        Column(Modifier.fillMaxSize()) {
+            topBar()
+            choices(Modifier.padding(vertical = ZenSpacing.xs))
         }
     }
 }

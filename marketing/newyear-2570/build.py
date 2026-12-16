@@ -19,6 +19,7 @@ from spec import CLIPS
 
 HERE = Path(__file__).resolve().parent
 SHARED = HERE / "_shared"
+HEXAGRAMS = HERE.parents[1] / "frontend/core/data/src/commonMain/composeResources/files/hexagrams.json"
 LEAD = 0.3      # silence before the first word
 GAP = 0.28      # pause between scratch lines
 TAIL = 1.4      # hold after the last word
@@ -226,8 +227,12 @@ def html(name):
             v["cue"] = round(timings[vars_["cue_line"]]["start"] - start, 3)
         if "cue2_line" in vars_:
             v["cue2"] = round(timings[vars_["cue2_line"]]["start"] - start, 3)
+        if "cue3_line" in vars_:
+            v["cue3"] = round(timings[vars_["cue3_line"]]["start"] - start, 3)
         line0 = timings[first]["start"] - start
         span0 = timings[first]["end"] - timings[first]["start"]
+        for j, lid in enumerate(vars_.get("cue_lines", [])):
+            v[f"c{j + 1}"] = round(timings[lid]["start"] - start, 3)
         if "cue_frac" in vars_:
             v["cue"] = round(line0 + span0 * vars_["cue_frac"], 3)
         if src == "pick":
@@ -265,9 +270,27 @@ def html(name):
             v["k1_at"] = round(timings[first]["start"] - start + span * 0.45, 3)
             v["k2_at"] = round(timings[first]["start"] - start + span * 0.72, 3)
         if src == "cast":
-            v["hexlines"] = hexlines("101100", 34, 30)
+            v["hexlines"] = hexlines(vars_.get("lines", "101100"), 34, 30)
+            v.setdefault("chip", "1 ใน 64 กวา")
+        if src == "chat":
+            v["bubbles"] = "".join(f'<div class="{sid}-b {side}" id="{sid}-b{j}"><div class="who">{who}</div><div class="tx">{tx}</div></div>'
+                                   for j, (side, who, tx, _) in enumerate(vars_["bubbles"]))
+            v["btimes"] = json.dumps([round(timings[lid]["start"] - start + 0.15, 3) for *_, lid in vars_["bubbles"]])
+        if src == "flash":
+            hexes = {h["id"]: h for h in json.loads(HEXAGRAMS.read_text())}
+            v["cards"] = "".join(
+                f'<div class="{sid}-card" id="{sid}-k{j}"><div class="gl">{hexes[n]["nameCn"]}</div>'
+                f'<div class="nm">{hexes[n]["nameTh"].split(" — ")[0]}</div><div class="hx">{hexlines(hexes[n]["pattern"], 16, 10)}</div>'
+                f'<div class="ms">{hexes[n]["dailyMessage"]}</div></div>' for j, n in enumerate(vars_["cards"]))
+            v["n"] = len(vars_["cards"])
+            cd = timings[vars_["count_line"]]
+            cs, cspan = cd["start"] - start, cd["end"] - cd["start"]
+            v["cd1"], v["cd2"], v["cd3"] = (round(cs + cspan * f, 3) for f in (0.3, 0.52, 0.74))
+            v["fs"] = round(cd["end"] - start, 3)
+            v["fe"] = round(timings[vars_["stop_line"]]["start"] - start, 3)
         if src == "cta":
             v.setdefault("shot", "assets/shots/04-card.png")
+            v.setdefault("store", "ดาวน์โหลดฟรีบน Google Play")
         (comp_dir / f"{sid}.html").write_text(fill((SHARED / f"{src}.html").read_text(), v))
         hosts.append(f'''      <div id="{sid}" data-composition-id="{sid}" data-composition-src="compositions/{sid}.html"
         data-start="{start}" data-duration="{dur}" data-track-index="1" data-track-kind="graphics"

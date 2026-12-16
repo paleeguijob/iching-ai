@@ -10,7 +10,18 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -20,12 +31,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.scene.Scene
@@ -42,19 +59,33 @@ import com.iching.ai.navigation.DailyRoute
 import com.iching.ai.navigation.HomeRoute
 import com.iching.ai.navigation.JournalRoute
 import com.iching.ai.navigation.LibraryRoute
+import com.iching.ai.navigation.ListDetailSceneStrategy
 import com.iching.ai.navigation.NavScope
 import com.iching.ai.navigation.Navigator
 import com.iching.ai.navigation.PaywallRoute
 import com.iching.ai.navigation.PendingNavigation
 import com.iching.ai.navigation.SettingsRoute
 import com.iching.ai.navigation.YearRoute
+import com.iching.ai.navigation.betweenFolds
 import com.iching.ai.navigation.platformNavTransitions
 import com.iching.ai.navigation.rememberNavigationState
 import com.iching.ai.navigation.toEntries
 import com.iching.ai.session.AppSession
 import com.iching.ai.ui.components.InkTab
 import com.iching.ai.ui.components.InkTabBar
+import com.iching.ai.ui.components.InkTabRail
 import com.iching.ai.ui.components.TabGlyph
+import com.iching.ai.ui.layout.LayoutMode
+import com.iching.ai.ui.layout.LocalLayoutMode
+import com.iching.ai.ui.layout.LocalSideBack
+import com.iching.ai.ui.layout.LocalWindowLayout
+import com.iching.ai.ui.layout.PageFrame
+import com.iching.ai.ui.layout.SideBackButton
+import com.iching.ai.ui.layout.SideBackState
+import com.iching.ai.ui.layout.SideEdge
+import com.iching.ai.ui.layout.SideStrip
+import com.iching.ai.ui.layout.TallColumnWidth
+import com.iching.ai.ui.layout.windowLayout
 import com.iching.ai.ui.strings.AppLanguageHolder
 import com.iching.ai.ui.strings.HomeStrings
 import com.iching.ai.ui.strings.LocalAppLanguage
@@ -91,39 +122,83 @@ fun App() {
     val englishEnabled by languageHolder.englishEnabled.collectAsStateWithLifecycle()
     ZenTheme(theme = current?.selectedTheme) {
         CompositionLocalProvider(LocalStrings provides stringsFor(language), LocalAppLanguage provides language) {
-            val updateSettings = koinInject<UpdateSettingsUseCase>()
-            val session = koinInject<AppSession>()
-            val scope = rememberCoroutineScope()
-            val ready = languageReady(current, englishEnabled, language)
-            // Held back until the language reflects the settings: the first value is a Thai placeholder.
-            LaunchedEffect(language, ready) { if (ready) session.setUserProperty("app_lang", language.wire) }
-            // Home tells the launch logo when it is whole; the first-launch pages need nothing more than the settings.
-            val firstLaunchPage = current != null && ready && (current.needsLanguagePick(englishEnabled) || !current.onboardingAccepted)
-            LaunchedEffect(firstLaunchPage) { if (firstLaunchPage) StartupGate.markReady() }
-            when {
-                current == null || !ready -> Box(Modifier.fillMaxSize().background(ZenColors.PaperCream))
-                current.needsLanguagePick(englishEnabled) -> LanguagePickScreen(onPick = { lang ->
-                    scope.launch { updateSettings { it.copy(language = lang) } }
-                    session.log("language_selected", mapOf("lang" to lang.wire, "source" to "first_launch"))
-                })
-                !current.onboardingAccepted -> OnboardingScreen(onAccept = {
-                    scope.launch { updateSettings { it.copy(onboardingAccepted = true) } }
-                })
-                else -> {
-                    LaunchedEffect(Unit) { session.start() }
-                    // A new language rebuilds everything below, which is what returns the app to Home after a switch.
-                    key(language) { MainNavigation() }
+            ProvideWindowLayout {
+                val updateSettings = koinInject<UpdateSettingsUseCase>()
+                val session = koinInject<AppSession>()
+                val scope = rememberCoroutineScope()
+                val ready = languageReady(current, englishEnabled, language)
+                // Held back until the language reflects the settings: the first value is a Thai placeholder.
+                LaunchedEffect(language, ready) { if (ready) session.setUserProperty("app_lang", language.wire) }
+                // Home tells the launch logo when it is whole; the first-launch pages need nothing more than the settings.
+                val firstLaunchPage = current != null && ready && (current.needsLanguagePick(englishEnabled) || !current.onboardingAccepted)
+                LaunchedEffect(firstLaunchPage) { if (firstLaunchPage) StartupGate.markReady() }
+                when {
+                    current == null || !ready -> Box(Modifier.fillMaxSize().background(ZenColors.PaperCream))
+                    current.needsLanguagePick(englishEnabled) -> PageFrame {
+                        LanguagePickScreen(onPick = { lang ->
+                            scope.launch { updateSettings { it.copy(language = lang) } }
+                            session.log("language_selected", mapOf("lang" to lang.wire, "source" to "first_launch"))
+                        })
+                    }
+                    !current.onboardingAccepted -> PageFrame {
+                        OnboardingScreen(onAccept = { scope.launch { updateSettings { it.copy(onboardingAccepted = true) } } })
+                    }
+                    else -> {
+                        LaunchedEffect(Unit) { session.start() }
+                        // A new language rebuilds everything below, which is what returns the app to Home after a switch.
+                        key(language) { MainNavigation() }
+                    }
                 }
             }
         }
     }
 }
 
-private fun Scene<NavKey>.isTabScene(): Boolean =
-    entries.lastOrNull()?.metadata?.containsKey(TAB_ENTRY_METADATA_KEY) == true
+private fun SideStrip.alignment(top: Boolean): Alignment = when (edge) {
+    SideEdge.LEFT -> if (top) AbsoluteAlignment.TopLeft else AbsoluteAlignment.BottomLeft
+    SideEdge.RIGHT -> if (top) AbsoluteAlignment.TopRight else AbsoluteAlignment.BottomRight
+}
 
-/** The move is from one tab to another, not a page pushed over a tab or popped back to it. */
-private fun NavScope.betweenTabs(): Boolean = initialState.isTabScene() && targetState.isTabScene()
+/**
+ * Works out the layout once for the whole app, first-launch pages included. [content] keeps its place in the
+ * composition whatever the layout is, so folding the phone rearranges the pages without starting them over.
+ */
+@Composable
+private fun ProvideWindowLayout(content: @Composable () -> Unit) {
+    val posture = rememberDevicePosture()
+    val density = LocalDensity.current
+    val direction = LocalLayoutDirection.current
+    val safe = WindowInsets.safeDrawing
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val layout = windowLayout(
+            width = maxWidth,
+            height = maxHeight,
+            posture = posture,
+            safeLeft = with(density) { safe.getLeft(this, direction).toDp() },
+            safeRight = with(density) { safe.getRight(this, direction).toDp() },
+            stripInBook = stripInBook,
+        )
+        val strip = layout.strip
+        val sideBack = remember { SideBackState() }
+        CompositionLocalProvider(
+            LocalWindowLayout provides layout,
+            LocalLayoutMode provides layout.mode,
+            LocalSideBack provides sideBack,
+            content = content,
+        )
+        if (strip?.onEveryPage == true) {
+            Box(Modifier.align(strip.alignment(top = true)).padding(top = strip.top).width(strip.width), contentAlignment = Alignment.TopCenter) {
+                SideBackButton(sideBack)
+            }
+        }
+    }
+}
+
+private fun Scene<NavKey>.isTabScene(): Boolean =
+    metadata.containsKey(TAB_ENTRY_METADATA_KEY)
+
+/** The move is from one tab to another or the same page folded, not a page pushed over a tab or popped back to it. */
+private fun NavScope.standsInPlace(): Boolean = (initialState.isTabScene() && targetState.isTabScene()) || betweenFolds()
 
 @Composable
 private fun MainNavigation() {
@@ -132,7 +207,11 @@ private fun MainNavigation() {
         topLevelRoutes = TOP_LEVEL_ROUTES,
     )
     val navigator = remember(navigationState) { Navigator(navigationState) }
-    val currentTab = TABS.firstOrNull { it.route == navigator.currentRoute }
+    val twoPanes = LocalLayoutMode.current == LayoutMode.BOOK
+    val sceneStrategies = remember(twoPanes) { listOf(ListDetailSceneStrategy(enabled = twoPanes)) }
+    // A list with its detail beside it is still the tab's own page.
+    val tabInView = if (twoPanes && navigationState.openDetail != null) navigationState.topLevelRoute else navigator.currentRoute
+    val currentTab = TABS.firstOrNull { it.route == tabInView }
 
     // Shared across Home, I Ching, and Siam Si Pick so poster popup, pre-cast sheet, and Siam Si sets survive Paywall.
     val homeViewModel: HomeViewModel = koinViewModel()
@@ -173,34 +252,39 @@ private fun MainNavigation() {
     // and a scroll cancels the gesture, so neither reaches this.
     val density = LocalDensity.current
     var tabBarHeight by remember { mutableStateOf(ZenSpacing.tabBar) }
+    val layout = LocalWindowLayout.current
+    val strip = layout.strip
+    // Beside the pages instead of under them, the bar leaves their foot free but for the system's own bar.
+    val footHeight = if (strip == null) tabBarHeight else WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     Box(
         Modifier
             .fillMaxSize()
             .background(ZenColors.PaperCream)
             .pointerInput(Unit) { detectTapGestures { focusManager.clearFocus() } },
     ) {
-        CompositionLocalProvider(LocalTabBarHeight provides tabBarHeight) {
+        CompositionLocalProvider(LocalTabBarHeight provides footHeight) {
             NavDisplay(
                 entries = navigationState.toEntries(entryProvider),
-                onBack = navigator::goBack,
+                sceneStrategies = sceneStrategies,
+                onBack = { navigator.goBack(twoPanes) },
                 modifier = Modifier.fillMaxSize(),
                 // Tabs sit side by side, so moving between them cross-fades; every other page is a push.
                 transitionSpec = {
-                    if (betweenTabs()) {
+                    if (standsInPlace()) {
                         fadeIn(ZenMotion.fadeIn()) togetherWith fadeOut(ZenMotion.fadeOut())
                     } else {
                         platformNavTransitions.transitionSpec(this)
                     }
                 },
                 popTransitionSpec = {
-                    if (betweenTabs()) {
+                    if (standsInPlace()) {
                         fadeIn(ZenMotion.fadeIn()) togetherWith fadeOut(ZenMotion.fadeOut())
                     } else {
                         platformNavTransitions.popTransitionSpec(this)
                     }
                 },
                 predictivePopTransitionSpec = { swipeEdge ->
-                    if (betweenTabs()) {
+                    if (standsInPlace()) {
                         fadeIn(ZenMotion.fadeIn()) togetherWith fadeOut(ZenMotion.fadeOut())
                     } else {
                         platformNavTransitions.predictivePopTransitionSpec(this, swipeEdge)
@@ -214,13 +298,30 @@ private fun MainNavigation() {
             visible = currentTab != null,
             enter = slideInHorizontally(ZenMotion.push()) { -it / ZenMotion.PARALLAX } + fadeIn(ZenMotion.push()),
             exit = slideOutHorizontally(ZenMotion.push()) { -it / ZenMotion.PARALLAX } + fadeOut(tween(ZenMotion.FADE_OUT_MILLIS)),
-            modifier = Modifier.align(Alignment.BottomCenter),
+            modifier = Modifier
+                .align(
+                    when {
+                        strip == null -> Alignment.BottomCenter
+                        strip.onEveryPage -> strip.alignment(top = false)
+                        else -> AbsoluteAlignment.CenterLeft
+                    },
+                )
+                .semantics {
+                    isTraversalGroup = true
+                    traversalIndex = 2f
+                },
         ) {
-            ZenTabBar(
-                selected = currentTab,
-                onSelect = { navigator.openTab(it.route) },
-                modifier = Modifier.onSizeChanged { tabBarHeight = with(density) { it.height.toDp() } },
-            )
+            if (strip != null) {
+                ZenTabRail(selected = currentTab, strip = strip, onSelect = { navigator.openTab(it.route) })
+            } else {
+                ZenTabBar(
+                    selected = currentTab,
+                    onSelect = { navigator.openTab(it.route) },
+                    modifier = Modifier
+                        .then(if (layout.mode == LayoutMode.TALL) Modifier.widthIn(max = TallColumnWidth) else Modifier)
+                        .onSizeChanged { tabBarHeight = with(density) { it.height.toDp() } },
+                )
+            }
         }
     }
 }
@@ -236,4 +337,22 @@ private fun ZenTabBar(selected: TopLevelTab?, onSelect: (TopLevelTab) -> Unit, m
         onSelect = { onSelect(TABS[it]) },
         modifier = modifier,
     )
+}
+
+/** How far the rail stands from the foot of the window in the system's strip. */
+private val RAIL_FOOT = 32.dp
+
+/** The tab bar standing in the side strip: at its foot under the clock on iOS, half way up on Android. */
+@Composable
+private fun ZenTabRail(selected: TopLevelTab?, strip: SideStrip, onSelect: (TopLevelTab) -> Unit) {
+    val home = LocalStrings.current.home
+    val tabs = remember(home) { TABS.map { InkTab(it.glyph, it.label(home)) } }
+    val place = if (strip.onEveryPage) {
+        Modifier.padding(bottom = RAIL_FOOT)
+    } else {
+        Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Left + WindowInsetsSides.Vertical))
+    }
+    Box(place.width(strip.width), contentAlignment = Alignment.Center) {
+        InkTabRail(tabs = tabs, selectedIndex = TABS.indexOf(selected), onSelect = { onSelect(TABS[it]) })
+    }
 }

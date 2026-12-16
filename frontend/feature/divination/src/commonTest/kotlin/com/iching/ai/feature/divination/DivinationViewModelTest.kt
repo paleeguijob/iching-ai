@@ -17,8 +17,8 @@ import com.iching.ai.session.FakeAuth
 import com.iching.ai.session.FakeJournal
 import com.iching.ai.session.FakePurchases
 import com.iching.ai.session.FirebaseApiSession
+import com.iching.ai.session.LoggedAnalytics
 import com.iching.ai.session.NoAds
-import com.iching.ai.session.NoAnalytics
 import com.iching.ai.session.NoNotifications
 import com.iching.ai.session.NoSettings
 import com.iching.ai.ui.strings.thaiLanguageHolder
@@ -58,6 +58,7 @@ private class OfflineApi : OracleApi by FakeApi() {
 class DivinationViewModelTest {
     private val scheduler = TestCoroutineScheduler()
     private val dispatcher = StandardTestDispatcher(scheduler)
+    private val analytics = LoggedAnalytics()
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -69,7 +70,7 @@ class DivinationViewModelTest {
         val api = OfflineApi()
         val auth = FakeAuth()
         val session = AppSession(
-            NativeBridges(auth, FakePurchases(), NoAds, NoAnalytics, NoNotifications),
+            NativeBridges(auth, FakePurchases(), NoAds, analytics, NoNotifications),
             FirebaseApiSession(auth),
             api,
             FakeJournal(),
@@ -128,5 +129,12 @@ class DivinationViewModelTest {
             waited++
         }
         assertHoldsThenReveals(vm)
+    }
+
+    @Test
+    fun cardShownIsLoggedOnceHoweverOftenThePageIsRebuilt() {
+        val vm = viewModel()
+        repeat(3) { vm.onCardShown("ai") }
+        assertEquals(listOf(mapOf("source" to "ai")), analytics.events.filter { it.first == "reading_card_shown" }.map { it.second })
     }
 }

@@ -7,7 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
@@ -46,7 +46,7 @@ fun ListenButton(
     val strings = LocalStrings.current.divination
     val player = rememberSpeechPlayer()
     val state by player.state.collectAsStateWithLifecycle()
-    var noVoice by remember { mutableStateOf(false) }
+    var noVoice by rememberSaveable { mutableStateOf(false) }
 
     // Only subscribers can get past the paywall, so only they pay for starting the engine early.
     LaunchedEffect(player, premium) { if (premium) player.prepare() }

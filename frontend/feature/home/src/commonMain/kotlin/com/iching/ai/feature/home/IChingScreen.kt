@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -35,6 +36,7 @@ import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.maxLengthReject
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -89,6 +91,11 @@ import com.iching.ai.ui.components.ZenCard
 import com.iching.ai.ui.components.ZenChip
 import com.iching.ai.ui.components.ZenPrimaryButton
 import com.iching.ai.ui.components.warmColors
+import com.iching.ai.ui.layout.BookPanes
+import com.iching.ai.ui.layout.LayoutMode
+import com.iching.ai.ui.layout.LocalLayoutMode
+import com.iching.ai.ui.layout.intoStrip
+import com.iching.ai.ui.layout.outOfStrip
 import com.iching.ai.ui.strings.HomeStrings
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.theme.ZenColors
@@ -96,7 +103,8 @@ import com.iching.ai.ui.theme.ZenSpacing
 
 /**
  * The I Ching page, opened from Home: three coins that start the cast like the button does, the question box and
- * Start. After any ad the pre-cast sheet asks for, the prayer comes, then the toss. Typing hides the coins.
+ * Start. After any ad the pre-cast sheet asks for, the prayer comes, then the toss. Typing hides the coins, except
+ * on an unfolded phone, where they have the left page to themselves.
  */
 @Composable
 fun IChingScreen(
@@ -160,17 +168,81 @@ fun IChingScreen(
     // Typing while the keyboard is up; a keyboard closed with Back leaves the field focused but brings the coins back.
     val typing = focused && imeUp
 
+    val form: @Composable () -> Unit = {
+        // The topics stay in view from the start, so a seeker can pick one before tapping the box.
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            val pickable = QuestionCategory.entries.filter { it.pickable }
+            pickable.forEach { c ->
+                val selected = category == c.wire
+                TopicTile(c, common.category(c), selected, Modifier.weight(1f), onClick = {
+                    category = if (selected) null else c.wire
+                    val current = questionState.text.toString()
+                    if (!selected && (current.isBlank() || pickable.any { it.sampleTh == current || common.categorySample(it) == current })) {
+                        questionState.setTextAndPlaceCursorAtEnd(common.categorySample(c))
+                    }
+                })
+            }
+        }
+        Spacer(Modifier.height(ZenSpacing.sm))
+        AskField(
+            state = questionState,
+            placeholder = strings.askPlaceholder,
+            onFocusChange = { focused = it },
+            expanded = typing,
+        )
+        Spacer(Modifier.height(ZenSpacing.md))
+        ZenPrimaryButton(
+            text = startButtonText(deciding, strings),
+            onClick = start,
+            enabled = !deciding,
+            // At this size the seal reads as a media "stop" mark next to the word, so this button goes without it.
+            showSeal = false,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+
+    if (LocalLayoutMode.current == LayoutMode.BOOK) {
+        BookPanes(
+            left = {
+                Column(Modifier.fillMaxSize().padding(horizontal = ZenSpacing.screen)) {
+                    WarmTopBar(title = strings.modeIching, onBack = onBack, modifier = Modifier.statusBarsPadding())
+                    Box(Modifier.weight(1f).fillMaxWidth().navigationBarsPadding().padding(bottom = ZenSpacing.lg), contentAlignment = Alignment.Center) {
+                        Ritual(label = startButtonText(deciding, strings), enabled = !deciding, onStart = start)
+                    }
+                }
+            },
+            // Only this page gives way to the keyboard; the coins across the fold stay whole.
+            right = {
+                BoxWithConstraints(
+                    Modifier
+                        .fillMaxSize()
+                        .statusBarsPadding()
+                        .bottomPaddingInLayout { max(ime.getBottom(this).toDp(), navBars.getBottom(this).toDp()) },
+                ) {
+                    Column(
+                        Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .heightIn(min = maxHeight)
+                            .padding(horizontal = ZenSpacing.screen, vertical = ZenSpacing.lg),
+                        verticalArrangement = Arrangement.Center,
+                    ) { form() }
+                }
+            },
+        )
+        return
+    }
     val (field, sheetColor) = warmColors()
     // The warm band holds the ritual; the sheet below holds the question and the button, and rides up with the
     // keyboard while the ritual steps aside.
-    Column(Modifier.fillMaxSize().background(field)) {
+    Column(Modifier.fillMaxSize().intoStrip().background(field)) {
         WarmTopBar(
             title = strings.modeIching,
             onBack = onBack,
-            modifier = Modifier.statusBarsPadding().padding(horizontal = ZenSpacing.screen),
+            modifier = Modifier.outOfStrip().statusBarsPadding().padding(horizontal = ZenSpacing.screen),
         )
         Box(
-            Modifier.weight(1f).fillMaxWidth().padding(horizontal = ZenSpacing.screen).padding(bottom = ZenSpacing.lg),
+            Modifier.weight(1f).fillMaxWidth().outOfStrip().padding(horizontal = ZenSpacing.screen).padding(bottom = ZenSpacing.lg),
             contentAlignment = Alignment.Center,
         ) {
             // While typing the ritual shrinks to its question and the coins, so the band above the keyboard never goes blank.
@@ -181,40 +253,12 @@ fun IChingScreen(
                 .fillMaxWidth()
                 .clip(WarmSheetShape)
                 .background(sheetColor)
+                .outOfStrip()
                 .padding(horizontal = ZenSpacing.screen)
                 .padding(top = ZenSpacing.lg)
                 .bottomPaddingInLayout { max(ime.getBottom(this).toDp(), navBars.getBottom(this).toDp()) + ZenSpacing.md },
         ) {
-            // The topics stay in view from the start, so a seeker can pick one before tapping the box.
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                val pickable = QuestionCategory.entries.filter { it.pickable }
-                pickable.forEach { c ->
-                    val selected = category == c.wire
-                    TopicTile(c, common.category(c), selected, Modifier.weight(1f), onClick = {
-                        category = if (selected) null else c.wire
-                        val current = questionState.text.toString()
-                        if (!selected && (current.isBlank() || pickable.any { it.sampleTh == current || common.categorySample(it) == current })) {
-                            questionState.setTextAndPlaceCursorAtEnd(common.categorySample(c))
-                        }
-                    })
-                }
-            }
-            Spacer(Modifier.height(ZenSpacing.sm))
-            AskField(
-                state = questionState,
-                placeholder = strings.askPlaceholder,
-                onFocusChange = { focused = it },
-                expanded = typing,
-            )
-            Spacer(Modifier.height(ZenSpacing.md))
-            ZenPrimaryButton(
-                text = startButtonText(deciding, strings),
-                onClick = start,
-                enabled = !deciding,
-                // At this size the seal reads as a media "stop" mark next to the word, so this button goes without it.
-                showSeal = false,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            form()
         }
     }
 }
