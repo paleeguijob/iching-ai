@@ -108,7 +108,7 @@ fun SiamSiShareSheet(content: SiamSiShareContent, log: (String, Map<String, Stri
 fun PuaShareSheet(content: PuaShareContent, log: (String, Map<String, String>) -> Unit, onDismiss: () -> Unit) {
     val art = puaCardArt(content.result)
     DisposableEffect(Unit) { onDispose { forgetIllustration(PUA_GROUND.path) } }
-    ShareImageSheet(art = art, onShared = { log("pua_share", mapOf("result" to content.result.name.lowercase())) }, onDismiss = onDismiss) {
+    ShareImageSheet(art = art, onShared = { log("pua_share", mapOf("result" to content.result.name.lowercase(), "confirmed" to content.confirmed.toString())) }, onDismiss = onDismiss) {
         PuaShareCard(content)
     }
 }

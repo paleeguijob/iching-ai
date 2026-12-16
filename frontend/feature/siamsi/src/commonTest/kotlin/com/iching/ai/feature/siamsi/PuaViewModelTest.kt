@@ -28,7 +28,9 @@ private class Scripted(vararg values: Int) : Random() {
 @OptIn(ExperimentalCoroutinesApi::class)
 class PuaViewModelTest {
     private val scheduler = TestCoroutineScheduler()
-    private val saved = mutableListOf<Reading>()
+
+    /** The journal as rows by id, like Room's insert-or-replace. */
+    private val rows = linkedMapOf<Long, Reading>()
     private val logged = mutableListOf<Pair<String, Map<String, String>>>()
 
     @BeforeTest fun setUp() = Dispatchers.setMain(StandardTestDispatcher(scheduler))
@@ -36,23 +38,37 @@ class PuaViewModelTest {
     @AfterTest fun tearDown() = Dispatchers.resetMain()
 
     private fun viewModel(vararg tosses: Int) = PuaViewModel(
-        save = { saved += it; saved.size.toLong() },
+        save = { r ->
+            val id = if (r.id == 0L) rows.size + 1L else r.id
+            rows[id] = r.copy(id = id)
+            id
+        },
         log = { name, params -> logged += name to params },
         random = Scripted(*tosses),
         nowMillis = { 1_000L },
     )
 
-    @Test
-    fun aTossSavesTheQuestionAndTheAnswerToTheJournal() {
-        val vm = viewModel(0)
-        vm.onToss("  ไปสัมภาษณ์พรุ่งนี้ดีไหม  ")
+    /** Tosses and lets the blocks land, as the page does. */
+    private fun PuaViewModel.tossAndLand(question: String = "q") {
+        onToss(question)
         scheduler.advanceUntilIdle()
-        assertEquals(PuaResult.SAK, vm.state.value.result)
-        val reading = saved.single()
+        onLanded()
+    }
+
+    @Test
+    fun threeSaksInARowConfirmAndTheRiteIsOneJournalRow() {
+        val vm = viewModel(0, 1, 0)
+        vm.tossAndLand("  ไปสัมภาษณ์พรุ่งนี้ดีไหม  ")
+        assertFalse(vm.state.value.rite.done)
+        vm.tossAndLand("changed after the first toss")
+        vm.tossAndLand()
+        val rite = vm.state.value.rite
+        assertTrue(rite.confirmed)
+        val reading = rows.values.single()
         assertEquals("ไปสัมภาษณ์พรุ่งนี้ดีไหม", reading.question)
         assertEquals(PuaResult.SAK, reading.pua)
+        assertEquals(3, reading.puaSaks)
         assertEquals(emptyList(), reading.lines)
-        assertEquals(0, reading.primaryId)
         assertEquals("", reading.interpretation)
         assertEquals(InterpretationSource.SCRIPTURE, reading.source)
         assertNull(reading.siamsi)
@@ -61,55 +77,64 @@ class PuaViewModelTest {
     }
 
     @Test
-    fun theOddsFollowTheRule() {
-        val vm = viewModel(2, 3)
-        vm.onToss("")
+    fun aLaughOrANoEndsTheRite() {
+        val vm = viewModel(0, 2)
+        vm.tossAndLand()
+        vm.tossAndLand()
+        assertTrue(vm.state.value.rite.done)
+        assertEquals(PuaResult.LAUGH to 1, rows.values.single().let { it.pua to it.puaSaks })
+        vm.onToss("q")
         scheduler.advanceUntilIdle()
-        assertEquals(PuaResult.LAUGH, vm.state.value.result)
-        vm.onTossAgain()
-        vm.onToss("")
-        scheduler.advanceUntilIdle()
-        assertEquals(PuaResult.NO, vm.state.value.result)
+        assertEquals(2, vm.state.value.rite.tosses.size)
     }
 
     @Test
-    fun theBlocksCannotBeThrownAgainWhileAnAnswerIsShowing() {
+    fun theBlocksCannotBeThrownAgainWhileInTheAir() {
         val vm = viewModel(0, 3)
         vm.onToss("q")
         vm.onToss("q")
         scheduler.advanceUntilIdle()
-        assertEquals(1, saved.size)
-        assertEquals(PuaResult.SAK, vm.state.value.result)
+        assertEquals(1, vm.state.value.rite.tosses.size)
     }
 
     @Test
-    fun tossingAgainClearsTheAnswerAndKeepsEachTossInTheJournal() {
+    fun aRiteLeftHalfwayStaysInTheJournal() {
+        val vm = viewModel(0, 3)
+        vm.tossAndLand()
+        vm.onNewQuestion()
+        assertEquals(PuaUi(), vm.state.value)
+        vm.tossAndLand("other")
+        assertEquals(listOf(PuaResult.SAK to 1, PuaResult.NO to 0), rows.values.map { it.pua to it.puaSaks })
+    }
+
+    @Test
+    fun startingOverBeforeASaveFinishesKeepsBothRites() {
         val vm = viewModel(3, 0)
         vm.onToss("q")
-        scheduler.advanceUntilIdle()
         vm.onLanded()
-        assertTrue(vm.state.value.landed)
         vm.onTossAgain()
-        assertNull(vm.state.value.result)
-        assertFalse(vm.state.value.landed)
-        assertNull(vm.state.value.savedId)
         vm.onToss("q")
         scheduler.advanceUntilIdle()
-        assertEquals(listOf(PuaResult.NO, PuaResult.SAK), saved.map { it.pua })
+        assertEquals(listOf(PuaResult.NO, PuaResult.SAK), rows.values.map { it.pua })
+        assertEquals(2L, vm.state.value.savedId)
     }
 
     @Test
-    fun eachTossIsCountedWithItsAnswerAndWhetherItWasRepeated() {
-        val vm = viewModel(2, 0)
-        vm.onToss("")
-        scheduler.advanceUntilIdle()
+    fun eachTossAndEachRiteIsCounted() {
+        val vm = viewModel(2, 0, 0, 0)
+        vm.tossAndLand("")
         vm.onTossAgain()
-        vm.onToss("ถามใหม่")
-        scheduler.advanceUntilIdle()
+        repeat(3) { vm.tossAndLand("ถามใหม่") }
+        vm.onAskIChing()
         assertEquals(
             listOf(
-                "pua_toss" to mapOf("result" to "laugh", "has_question" to "false", "repeat" to "false"),
-                "pua_toss" to mapOf("result" to "sak", "has_question" to "true", "repeat" to "true"),
+                "pua_toss" to mapOf("result" to "laugh", "toss" to "1", "has_question" to "false", "repeat" to "false"),
+                "pua_rite" to mapOf("outcome" to "laugh", "saks" to "0", "repeat" to "false"),
+                "pua_toss" to mapOf("result" to "sak", "toss" to "1", "has_question" to "true", "repeat" to "true"),
+                "pua_toss" to mapOf("result" to "sak", "toss" to "2", "has_question" to "true", "repeat" to "true"),
+                "pua_toss" to mapOf("result" to "sak", "toss" to "3", "has_question" to "true", "repeat" to "true"),
+                "pua_rite" to mapOf("outcome" to "confirmed", "saks" to "3", "repeat" to "true"),
+                "pua_to_iching" to mapOf("outcome" to "confirmed", "has_question" to "true"),
             ),
             logged,
         )
@@ -117,11 +142,9 @@ class PuaViewModelTest {
 
     @Test
     fun aNewQuestionStartsFresh() {
-        val vm = viewModel(0, 0)
-        vm.onToss("q")
-        scheduler.advanceUntilIdle()
+        val vm = viewModel(3, 0)
+        vm.tossAndLand()
         vm.onNewQuestion()
-        assertNull(vm.state.value.result)
         vm.onToss("other")
         scheduler.advanceUntilIdle()
         assertEquals("false", logged.last().second["repeat"])

@@ -560,8 +560,8 @@ private fun statusLine(entry: JournalEntry, strings: JournalStrings, common: Com
         JournalStatus.SCRIPTURE -> strings.statusScripture to ZenColors.InkSoft
         JournalStatus.SLIP_INTERPRETED -> strings.statusSlip(entry.siamsi?.stick?.level?.let(common::level), true) to ZenColors.BambooDeep
         JournalStatus.SLIP_WAITING -> strings.statusSlip(entry.siamsi?.stick?.level?.let(common::level), false) to ZenColors.CinnabarRed
-        JournalStatus.PUA -> entry.pua?.let { LocalStrings.current.pua.meaning(it) }.orEmpty() to
-            if (entry.pua == PuaResult.SAK) ZenColors.BambooDeep else ZenColors.InkSoft
+        JournalStatus.PUA -> entry.pua?.let { LocalStrings.current.pua.journalMeaning(it) }.orEmpty() to
+            if (entry.pua?.confirmed == true) ZenColors.BambooDeep else ZenColors.InkSoft
     }
 }
 

@@ -2,11 +2,11 @@
   "formatVersion": 1,
   "database": {
     "version": 8,
-    "identityHash": "725014f221da4d511f69631c8383de60",
+    "identityHash": "54f1e020c0ddfdccc25d915e946db750",
     "entities": [
       {
         "tableName": "readings",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `question` TEXT NOT NULL, `createdAtMillis` INTEGER NOT NULL, `lineValues` TEXT NOT NULL, `primaryId` INTEGER NOT NULL, `relatingId` INTEGER, `interpretation` TEXT NOT NULL, `source` TEXT NOT NULL, `serverId` TEXT, `category` TEXT, `outcome` TEXT, `outcomeNote` TEXT, `followUpsJson` TEXT, `yearOf` INTEGER, `siamsiSet` TEXT, `siamsiStick` INTEGER, `puaResult` TEXT)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `question` TEXT NOT NULL, `createdAtMillis` INTEGER NOT NULL, `lineValues` TEXT NOT NULL, `primaryId` INTEGER NOT NULL, `relatingId` INTEGER, `interpretation` TEXT NOT NULL, `source` TEXT NOT NULL, `serverId` TEXT, `category` TEXT, `outcome` TEXT, `outcomeNote` TEXT, `followUpsJson` TEXT, `yearOf` INTEGER, `siamsiSet` TEXT, `siamsiStick` INTEGER, `puaResult` TEXT, `puaSaks` INTEGER)",
         "fields": [
           {
             "fieldPath": "id",
@@ -99,6 +99,11 @@
             "fieldPath": "puaResult",
             "columnName": "puaResult",
             "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "puaSaks",
+            "columnName": "puaSaks",
+            "affinity": "INTEGER"
           }
         ],
         "primaryKey": {
@@ -167,7 +172,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '725014f221da4d511f69631c8383de60')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '54f1e020c0ddfdccc25d915e946db750')"
     ]
   }
 }

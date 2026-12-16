@@ -576,10 +576,10 @@ popup เด้งครั้งเดียวต่อ `id` บนหน้�
 **ค่าใช้จ่ายเพิ่ม:** ไม่มี (ไม่เรียก AI และไม่เรียกเซิร์ฟเวอร์ตอนโยน)
 
 1. ☐ Deploy functions (`puaEnabled` ใหม่ใน `config/runtime` และใน status) · ค่าเริ่มต้นเป็น `false` deploy ก่อนแอปได้เลยโดยไม่มีใครเห็น
-2. ☐ ออกแอปเวอร์ชันที่มีโยนไม้ปัว (Android + iOS) · ฐานข้อมูลบันทึกชะตาเป็น v8 (เพิ่มคอลัมน์ `puaResult`) ลองอัปเกรดทับเวอร์ชันเก่าบนเครื่องจริงว่าบันทึกเดิมยังอยู่
+2. ☐ ออกแอปเวอร์ชันที่มีโยนไม้ปัว (Android + iOS) · ฐานข้อมูลบันทึกชะตาเป็น v8 (เพิ่มคอลัมน์ `puaResult` และ `puaSaks`) ลองอัปเกรดทับเวอร์ชันเก่าบนเครื่องจริงว่าบันทึกเดิมยังอยู่
 3. ☐ ทดสอบบนเครื่อง: เปิดสวิตช์ใน Firestore emulator → การ์ดขึ้นบน Home (ภาษาไทยเท่านั้น) → โยนด้วยการแตะ / ปุ่ม / เขย่า (เครื่องจริง) → ผลสามแบบ → โยนอีกครั้ง / ถามคำถามใหม่ → บันทึกชะตา (แถว รายละเอียด "เกิดขึ้นจริงไหม" ปุ่ม "โยนอีก") → แชร์ (การ์ดต้องไม่มีคำถาม) → ฟอนต์ใหญ่ 1.3 และ TalkBack
 4. ☐ ตั้ง `config/runtime.puaEnabled = true` หลังแอปเวอร์ชันนี้ขึ้น store แล้ว · ปิดได้ทันทีโดยตั้งกลับเป็น `false`
-5. ☐ ดูใน Firebase Analytics: `feature_tile_tapped` (`feature_id = pua`), `pua_toss` (`result`, `has_question`, `repeat`), `pua_share`
+5. ☐ ดูใน Firebase Analytics: `feature_tile_tapped` (`feature_id = pua`), `pua_toss` (`result`, `toss`, `has_question`, `repeat`), `pua_rite` (`outcome` = confirmed/laugh/no, `saks`, `repeat`), `pua_to_iching` (`outcome`, `has_question`) ซึ่งเป็นตัวชี้ว่าไม้ปัวพาคนไปถามอี้จิงได้แค่ไหน, `pua_share` (`result`, `confirmed`)
 
 **หมายเหตุ**
 - ผู้ใช้ภาษาอังกฤษยังไม่เห็นการ์ด (ข้อความอังกฤษมีแล้วใน L10n sheet รอตรวจ) · จะเปิดให้ภาษาอังกฤษ แก้ `puaTileShown` ใน `HomeViewModel.kt`

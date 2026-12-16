@@ -11,6 +11,7 @@ import com.iching.ai.domain.model.ProductKind
 import com.iching.ai.domain.model.StoreProduct
 import com.iching.ai.domain.oracle.ReadingSection
 import com.iching.ai.domain.siamsi.PuaResult
+import com.iching.ai.domain.siamsi.PuaRite
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -60,9 +61,13 @@ class NoThaiInEnglishTest {
     fun pua() {
         val s = EnPuaStrings
         check("pua", listOf(
-            s.title, s.cardTagline, s.cardBody, s.intro, s.questionHint, s.tossPrompt, s.toss, s.askAgainNote, s.tossAgain,
-            s.newQuestion, s.share, s.saved, s.disclaimer, s.journalAction, s.shareBrand,
-        ) + PuaResult.entries.flatMap { listOf(s.headline(it), s.meaning(it), s.faces(it), s.journalTitle(it)) })
+            s.title, s.cardTagline, s.cardBody, s.intro, s.questionHint, s.tossPrompt, s.toss, s.tossOn, s.askAgainNote,
+            s.askIChingNote, s.askIChing, s.tossAgain, s.newQuestion, s.share, s.saved, s.disclaimer, s.journalAction, s.shareBrand,
+        ) + PuaResult.entries.map(s::faces) + PuaResult.entries.flatMap { last ->
+            (0..3).map { PuaRite.of(last, it) }.flatMap { rite ->
+                listOf(s.headline(rite), s.meaning(rite), s.journalTitle(rite), s.journalMeaning(rite), s.riteNote(rite).orEmpty())
+            }
+        })
     }
 
     @Test

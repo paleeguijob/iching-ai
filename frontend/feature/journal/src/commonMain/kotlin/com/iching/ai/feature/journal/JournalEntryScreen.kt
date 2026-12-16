@@ -6,6 +6,7 @@ import com.iching.ai.ui.components.ZenCard
 import com.iching.ai.feature.share.puaShareContent
 import com.iching.ai.feature.share.PuaShareSheet
 import com.iching.ai.domain.siamsi.PuaResult
+import com.iching.ai.domain.siamsi.PuaRite
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -192,7 +193,7 @@ fun JournalEntryScreen(
 @Composable
 private fun PuaJournalDetail(
     reading: Reading,
-    result: PuaResult,
+    rite: PuaRite,
     onOutcome: (Outcome?, String?) -> Unit,
     log: (String, Map<String, String>) -> Unit,
 ) {
@@ -222,27 +223,36 @@ private fun PuaJournalDetail(
         Spacer(Modifier.height(16.dp))
         ZenCard(Modifier.fillMaxWidth()) {
             Text(
-                pua.headline(result),
+                pua.headline(rite),
                 style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
                 color = ZenColors.CinnabarRed,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(4.dp))
-            Text(pua.faces(result), style = MaterialTheme.typography.bodySmall, color = ZenColors.InkSoft, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            rite.last?.let {
+                Text(pua.faces(it), style = MaterialTheme.typography.bodySmall, color = ZenColors.InkSoft, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            }
             Spacer(Modifier.height(12.dp))
-            Text(pua.meaning(result), style = MaterialTheme.typography.titleMedium, color = ZenColors.InkBlack, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            Text(pua.journalMeaning(rite), style = MaterialTheme.typography.titleMedium, color = ZenColors.InkBlack, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            pua.riteNote(rite)?.let {
+                Spacer(Modifier.height(8.dp))
+                Text(it, style = MaterialTheme.typography.bodySmall, color = ZenColors.InkSoft, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            }
         }
-        Spacer(Modifier.height(16.dp))
-        ZenSecondaryButton(pua.share, onClick = { sharing = true }, modifier = Modifier.fillMaxWidth())
+        // A rite left halfway has no answer to share.
+        if (rite.done) {
+            Spacer(Modifier.height(16.dp))
+            ZenSecondaryButton(pua.share, onClick = { sharing = true }, modifier = Modifier.fillMaxWidth())
+        }
         Spacer(Modifier.height(24.dp))
         OutcomeSection(reading.outcome, reading.outcomeNote, onOutcome)
         Spacer(Modifier.height(16.dp))
         Text(pua.disclaimer, style = MaterialTheme.typography.bodySmall, color = ZenColors.InkFaint)
         Spacer(Modifier.height(40.dp))
     }
-    if (sharing) {
-        PuaShareSheet(puaShareContent(result, pua), log = log, onDismiss = { sharing = false })
+    if (sharing && rite.done) {
+        PuaShareSheet(puaShareContent(rite, pua), log = log, onDismiss = { sharing = false })
     }
 }
 

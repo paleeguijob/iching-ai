@@ -150,7 +150,11 @@ private fun EntryProviderScope<NavKey>.askingScreens(
         )
     }
     screen<PuaRoute> { route ->
-        PuaScreen(viewModel = koinViewModel(), onBack = { navigator.pop(route) })
+        PuaScreen(
+            viewModel = koinViewModel(),
+            onBack = { navigator.pop(route) },
+            onAskIChing = { question -> navigator.navigate(IChingRoute(question)) },
+        )
     }
     // Both pages share Home's view models, which live as long as MainNavigation does: one poster popup,
     // one pre-cast sheet that survives the paywall, and Siam Si's server state loaded once.

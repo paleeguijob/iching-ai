@@ -108,6 +108,33 @@ fun tossPua(random: Random): PuaResult = when (random.nextInt(4)) {
     else -> PuaResult.NO
 }
 
+/** Saks in a row the moon-block rite needs before the gods' yes counts, as at the temple. */
+const val PUA_SAKS_NEEDED = 3
+
+/**
+ * One question put to the moon blocks on their own: tossed until three saks in a row, or until a laugh or a no
+ * ends it. Every toss but the last is a sak.
+ */
+data class PuaRite(val tosses: List<PuaResult> = emptyList()) {
+    val last: PuaResult? get() = tosses.lastOrNull()
+    val saks: Int get() = tosses.count { it == PuaResult.SAK }
+    val confirmed: Boolean get() = saks >= PUA_SAKS_NEEDED
+    val done: Boolean get() = last != null && (last != PuaResult.SAK || confirmed)
+
+    operator fun plus(result: PuaResult): PuaRite {
+        check(!done) { "the rite is over" }
+        return PuaRite(tosses + result)
+    }
+
+    companion object {
+        /** The rite a journal row kept: its last toss and how many saks it had. */
+        fun of(last: PuaResult, saks: Int): PuaRite {
+            val run = List(saks.coerceIn(0, PUA_SAKS_NEEDED)) { PuaResult.SAK }
+            return PuaRite(if (last == PuaResult.SAK) run.ifEmpty { listOf(PuaResult.SAK) } else run + last)
+        }
+    }
+}
+
 private val GRADE_LEVELS = mapOf(
     "上上" to SiamSiLevel.EXCELLENT,
     "上" to SiamSiLevel.GOOD, "上吉" to SiamSiLevel.GOOD, "大吉" to SiamSiLevel.GOOD,

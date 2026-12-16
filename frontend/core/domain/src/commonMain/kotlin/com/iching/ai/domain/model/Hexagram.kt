@@ -93,6 +93,8 @@ data class Reading(
     val siamsi: SiamSiPick? = null,
     /** The answer of a moon-block toss, which has no cast or slip: [lines] is empty, [primaryId] 0, no interpretation. */
     val pua: PuaResult? = null,
+    /** Saks the moon-block rite had: 3 means the gods agreed; fewer with [pua] SAK means it was left unfinished. */
+    val puaSaks: Int = 0,
 ) {
     val changingPositions: List<Int>
         get() = lines.mapIndexedNotNull { index, line -> if (line.isChanging) index + 1 else null }

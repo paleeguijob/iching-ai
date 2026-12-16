@@ -3,6 +3,7 @@ package com.iching.ai.feature.share
 import com.iching.ai.domain.model.Hexagram
 import com.iching.ai.domain.oracle.stripMarkup
 import com.iching.ai.domain.siamsi.PuaResult
+import com.iching.ai.domain.siamsi.PuaRite
 import com.iching.ai.domain.siamsi.SiamSiSet
 import com.iching.ai.domain.siamsi.SiamSiStick
 import com.iching.ai.ui.strings.CommonStrings
@@ -105,17 +106,22 @@ fun siamsiShareContent(set: SiamSiSet, stick: SiamSiStick, strings: ShareStrings
 
 /** What goes on a moon-block card: how the blocks fell and what that says. Like every card, never the question. */
 data class PuaShareContent(
+    /** The toss that ended the rite. */
     val result: PuaResult,
+    /** Three saks in a row: the gods agreed. */
+    val confirmed: Boolean,
     val headline: String,
     val meaning: String,
     val faces: String,
     val brand: String,
 )
 
-fun puaShareContent(result: PuaResult, strings: PuaStrings) = PuaShareContent(
-    result = result,
-    headline = strings.headline(result),
-    meaning = strings.meaning(result),
-    faces = strings.faces(result),
+/** For a rite that is over; one left unfinished has nothing to share. */
+fun puaShareContent(rite: PuaRite, strings: PuaStrings) = PuaShareContent(
+    result = checkNotNull(rite.last) { "no toss yet" },
+    confirmed = rite.confirmed,
+    headline = strings.headline(rite),
+    meaning = strings.meaning(rite),
+    faces = strings.faces(rite.last!!),
     brand = strings.shareBrand,
 )

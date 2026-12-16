@@ -1,5 +1,7 @@
 package com.iching.ai.ui.strings
 
+import com.iching.ai.domain.siamsi.PuaResult
+import com.iching.ai.domain.siamsi.PuaRite
 import com.iching.ai.domain.model.AppLanguage
 import com.iching.ai.domain.model.ProductKind
 import com.iching.ai.domain.model.StoreProduct
@@ -86,6 +88,7 @@ class LocalizationBaselineTest {
         type == StoreProduct::class.java -> PRODUCTS
         // The hermit writes these three headings; any other is shown as written.
         type == ReadingSection::class.java -> listOf("ดวงเด่น", "ควรระวัง", "คำแนะนำ").map { ReadingSection(it, "") }
+        type == PuaRite::class.java -> PUA_RITES
         type.isEnum -> type.enumConstants.toList()
         else -> fail("No sample for ${type.name}; add one to LocalizationBaselineTest.valuesFor")
     }
@@ -94,6 +97,7 @@ class LocalizationBaselineTest {
         is StoreProduct -> value.kind.name + if (value.trialDays != null) "+trial" else ""
         is TimeZone -> value.id
         is ReadingSection -> value.label
+        is PuaRite -> value.tosses.joinToString("-") { it.name.lowercase() }
         is String -> "text"
         else -> value.toString()
     }
@@ -106,6 +110,11 @@ class LocalizationBaselineTest {
     }
 
     private companion object {
+        /** A rite under way, one confirmed, and a laugh and a no, with and without saks before them. */
+        val PUA_RITES = listOf(
+            PuaRite.of(PuaResult.SAK, 1), PuaRite.of(PuaResult.SAK, 2), PuaRite.of(PuaResult.SAK, 3),
+            PuaRite.of(PuaResult.LAUGH, 0), PuaRite.of(PuaResult.LAUGH, 2), PuaRite.of(PuaResult.NO, 0), PuaRite.of(PuaResult.NO, 1),
+        )
         /** 2026-11-20 14:05 in Bangkok. */
         const val SAMPLE_MILLIS = 1_795_158_300_000L
         val PRODUCTS = listOf(

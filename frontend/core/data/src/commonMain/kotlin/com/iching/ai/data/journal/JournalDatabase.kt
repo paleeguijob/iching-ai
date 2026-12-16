@@ -59,6 +59,8 @@ data class ReadingEntity(
     // ---- added in version 8 ----
     /** A moon-block toss: the [PuaResult] name. */
     val puaResult: String? = null,
+    /** Saks in the rite before it ended. */
+    val puaSaks: Int? = null,
 )
 
 /** A server reading the seeker deleted here that the server has not confirmed deleting yet. */
@@ -171,10 +173,11 @@ val MIGRATION_6_7 = object : Migration(6, 7) {
     }
 }
 
-/** v7 → v8: the answer of a moon-block toss. */
+/** v7 → v8: the answer of a moon-block rite and its saks. */
 val MIGRATION_7_8 = object : Migration(7, 8) {
     override fun migrate(connection: SQLiteConnection) {
         connection.execSQL("ALTER TABLE readings ADD COLUMN puaResult TEXT")
+        connection.execSQL("ALTER TABLE readings ADD COLUMN puaSaks INTEGER")
     }
 }
 
@@ -210,6 +213,7 @@ internal fun ReadingEntity.toDomain() = Reading(
     yearOf = yearOf,
     siamsi = if (siamsiSet != null && siamsiStick != null) SiamSiPick(siamsiSet, siamsiStick) else null,
     pua = puaResult?.let { name -> PuaResult.entries.firstOrNull { it.name == name } },
+    puaSaks = puaSaks ?: 0,
 )
 
 internal fun Reading.toEntity() = ReadingEntity(
@@ -230,6 +234,7 @@ internal fun Reading.toEntity() = ReadingEntity(
     siamsiSet = siamsi?.setId,
     siamsiStick = siamsi?.number,
     puaResult = pua?.name,
+    puaSaks = if (pua != null) puaSaks else null,
 )
 
 class RoomJournalRepository(private val dao: ReadingDao) : JournalRepository {

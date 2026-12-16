@@ -9,6 +9,7 @@ import com.iching.ai.domain.model.QuestionCategory
 import com.iching.ai.domain.model.Reading
 import com.iching.ai.domain.repository.SiamSiRepository
 import com.iching.ai.domain.siamsi.PuaResult
+import com.iching.ai.domain.siamsi.PuaRite
 import com.iching.ai.domain.siamsi.SiamSiLevel
 import com.iching.ai.domain.siamsi.SiamSiPick
 import com.iching.ai.domain.siamsi.SiamSiSet
@@ -44,13 +45,13 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
 
-/** A journal row: an I Ching cast has its [primary] hexagram; a Siam Si draw has [siamsi], a moon-block toss [pua]. */
+/** A journal row: an I Ching cast has its [primary] hexagram; a Siam Si draw has [siamsi], a moon-block rite [pua]. */
 data class JournalEntry(
     val reading: Reading,
     val primary: Hexagram?,
     val relating: Hexagram?,
     val siamsi: SiamSiJournal? = null,
-    val pua: PuaResult? = null,
+    val pua: PuaRite? = null,
 )
 
 /** A Siam Si reading in the journal. [set] and [stick] are null when that set is no longer on the device. */
@@ -78,7 +79,7 @@ fun siamsiRowLabel(
 /** The row for [reading], or null for a cast whose hexagram cannot be found. */
 fun journalEntry(reading: Reading, hexagrams: Map<Int, Hexagram>, sets: Map<String, SiamSiSet>, strings: JournalStrings, common: CommonStrings): JournalEntry? {
     // A toss has neither tab of its own: it shows under All only.
-    reading.pua?.let { return JournalEntry(reading, primary = null, relating = null, pua = it) }
+    reading.pua?.let { return JournalEntry(reading, primary = null, relating = null, pua = PuaRite.of(it, reading.puaSaks)) }
     val pick = reading.siamsi
     if (pick != null) {
         val set = sets[pick.setId]
@@ -185,7 +186,7 @@ private fun journalHaystack(entry: JournalEntry, lang: AppLanguage, common: Comm
         }
         entry.pua?.let { r ->
             val pua = stringsFor(lang).pua
-            add(pua.journalTitle(r)); add(pua.headline(r)); add(pua.meaning(r))
+            add(pua.journalTitle(r)); add(pua.headline(r)); add(pua.journalMeaning(r))
         }
         entry.reading.category?.let { add(common.category(it)); add(it.labelTh) }
     }.joinToString(" "),

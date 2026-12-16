@@ -7,6 +7,7 @@ import com.iching.ai.domain.model.LineType
 import com.iching.ai.domain.model.QuestionCategory
 import com.iching.ai.domain.model.Reading
 import com.iching.ai.domain.siamsi.PuaResult
+import com.iching.ai.domain.siamsi.PuaRite
 import com.iching.ai.domain.siamsi.SiamSiLevel
 import com.iching.ai.domain.siamsi.SiamSiPick
 import com.iching.ai.domain.siamsi.SiamSiSet
@@ -39,9 +40,9 @@ private fun siamsi(id: Long, set: String = "guanyin100", number: Int = 17, words
     siamsi = SiamSiPick(set, number),
 )
 
-private fun pua(id: Long, result: PuaResult = PuaResult.SAK, question: String = "ไปดีไหม") = Reading(
+private fun pua(id: Long, result: PuaResult = PuaResult.SAK, question: String = "ไปดีไหม", saks: Int = 3) = Reading(
     id = id, question = question, createdAtMillis = id, lines = emptyList(), primaryId = 0, relatingId = null,
-    interpretation = "", source = InterpretationSource.SCRIPTURE, pua = result,
+    interpretation = "", source = InterpretationSource.SCRIPTURE, pua = result, puaSaks = saks,
 )
 
 private fun stick(n: Int, level: SiamSiLevel, label: String? = null) =
@@ -163,8 +164,8 @@ class JournalFilterTest {
 
     @Test
     fun aTossBecomesAnEntryWithItsAnswer() {
-        val entry = entryOf(pua(3, PuaResult.NO))
-        assertEquals(PuaResult.NO, entry.pua)
+        val entry = entryOf(pua(3, PuaResult.NO, saks = 2))
+        assertEquals(PuaRite(listOf(PuaResult.SAK, PuaResult.SAK, PuaResult.NO)), entry.pua)
         assertNull(entry.primary)
         assertNull(entry.siamsi)
         assertEquals(JournalStatus.PUA, journalStatus(entry))
@@ -173,10 +174,14 @@ class JournalFilterTest {
 
     @Test
     fun searchFindsATossByItsQuestionOrItsAnswer() {
-        val entry = entryOf(pua(3, PuaResult.LAUGH, question = "ย้ายงานดีไหม"))
+        val entry = entryOf(pua(3, PuaResult.LAUGH, question = "ย้ายงานดีไหม", saks = 0))
         assertTrue(journalMatches(entry, "ย้ายงาน", AppLanguage.TH, TH_STRINGS.common))
         assertTrue(journalMatches(entry, "หัวเราะ", AppLanguage.TH, TH_STRINGS.common))
         assertTrue(journalMatches(entry, "ไม้ปัว", AppLanguage.TH, TH_STRINGS.common))
         assertFalse(journalMatches(entry, "ศักดิ์", AppLanguage.TH, TH_STRINGS.common))
+        // A rite left halfway is found by what it reached.
+        val halfway = entryOf(pua(4, PuaResult.SAK, saks = 2))
+        assertTrue(journalMatches(halfway, "โยนไม่ครบ", AppLanguage.TH, TH_STRINGS.common))
+        assertTrue(journalMatches(entryOf(pua(5)), "ศักดิ์ครบสาม", AppLanguage.TH, TH_STRINGS.common))
     }
 }

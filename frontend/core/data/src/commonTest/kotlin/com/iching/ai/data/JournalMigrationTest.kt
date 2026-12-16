@@ -89,6 +89,9 @@ class JournalMigrationTest {
         MIGRATION_7_8.migrate(connection)
         assertEquals(7, MIGRATION_7_8.startVersion)
         assertEquals(8, MIGRATION_7_8.endVersion)
-        assertEquals(listOf("ALTER TABLE readings ADD COLUMN puaResult TEXT"), connection.executed)
+        assertEquals(
+            listOf("ALTER TABLE readings ADD COLUMN puaResult TEXT", "ALTER TABLE readings ADD COLUMN puaSaks INTEGER"),
+            connection.executed,
+        )
     }
 }
