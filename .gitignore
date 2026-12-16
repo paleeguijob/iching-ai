@@ -29,6 +29,7 @@ backend/functions/.secret.local
 frontend/androidApp/google-services.json
 GoogleService-Info.plist
 firebase-debug*.log
+firestore-debug*.log
 backend/.firebase/
 
 # Brainstorming mockups
