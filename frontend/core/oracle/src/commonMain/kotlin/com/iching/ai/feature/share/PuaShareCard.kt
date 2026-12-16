@@ -54,18 +54,17 @@ fun PuaShareCard(content: PuaShareContent, modifier: Modifier = Modifier) {
             Image(it, contentDescription = null, contentScale = ContentScale.Crop, filterQuality = FilterQuality.High, modifier = Modifier.fillMaxSize())
         }
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = 28.dp).padding(top = 56.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 28.dp).padding(top = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text("筊", fontSize = 30.sp, color = bg.accent)
-            Text(name, fontSize = 60.sp, lineHeight = 68.sp, fontWeight = FontWeight.Bold, color = bg.accent, textAlign = TextAlign.Center)
+                        Text(name, fontSize = 56.sp, lineHeight = 64.sp, fontWeight = FontWeight.Bold, color = bg.accent, textAlign = TextAlign.Center)
             says?.let { Text(it, style = MaterialTheme.typography.titleLarge, color = bg.ink, textAlign = TextAlign.Center) }
             val (left, right) = puaBlockArt(content.result)
-            Row(Modifier.padding(vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
                 listOf(left to -10f, right to 12f).forEach { (path, tilt) ->
                     rememberArt(path)?.let {
-                        Image(it, contentDescription = null, filterQuality = FilterQuality.High, modifier = Modifier.size(104.dp).rotate(tilt))
+                        Image(it, contentDescription = null, filterQuality = FilterQuality.High, modifier = Modifier.size(84.dp).rotate(tilt))
                     }
                 }
             }
@@ -75,7 +74,14 @@ fun PuaShareCard(content: PuaShareContent, modifier: Modifier = Modifier) {
                 color = bg.inkSoft,
                 modifier = Modifier.background(bg.pill, RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 4.dp),
             )
-            Text(content.meaning, style = MaterialTheme.typography.titleMedium, color = bg.ink, textAlign = TextAlign.Center)
+            // On a frosted pill like the faces, so it reads even where the hills rise behind it.
+            Text(
+                content.meaning,
+                style = MaterialTheme.typography.titleMedium,
+                color = bg.ink,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.background(bg.pill, RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 6.dp),
+            )
         }
         BrandFoot(
             seal = "筊",

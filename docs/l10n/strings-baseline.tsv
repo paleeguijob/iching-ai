@@ -383,7 +383,7 @@ pua.faces(LAUGH)	หงายทั้งคู่	Both face up
 pua.faces(NO)	คว่ำทั้งคู่	Both face down
 pua.askAgainNote	ถ้าจะถามอีก ให้ถามเรื่องใหม่ หรือถามให้ชัดขึ้น ไม่ควรโยนซ้ำจนกว่าจะได้คำตอบที่อยากได้	To ask again, ask something new or ask more clearly. Do not keep tossing until you get the answer you want.
 pua.cardBody	ตั้งคำถามที่ตอบได้ว่าใช่หรือไม่ แล้วโยนไม้ปัวถามเทพ	Ask a question that has a yes-or-no answer, then toss the moon blocks to ask the gods.
-pua.cardTagline	ถามใช่หรือไม่ ด้วยไม้ปัวคู่	Ask a yes-or-no question
+pua.cardTagline	ถามเทพ ใช่หรือไม่	Ask a yes-or-no question
 pua.disclaimer	การโยนไม้ปัวเพื่อความบันเทิงและการสะท้อนคิด ไม่ใช่คำแนะนำทางการแพทย์ กฎหมาย หรือการเงิน	The moon blocks are for entertainment and reflection, not medical, legal or financial advice.
 pua.intro	ตั้งคำถามที่ตอบได้ว่าใช่หรือไม่ แล้วโยนไม้ปัวถามเทพ	Ask a question that has a yes-or-no answer, then toss the moon blocks to ask the gods.
 pua.journalAction	โยนอีก	Toss again

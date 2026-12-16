@@ -388,14 +388,13 @@ internal fun homeFeatures(
     }
 }
 
-/** Stand-in for the moon-blocks tile's 3D art until its picture ships: the 筊 seal with two red crescents before it. */
+/** Stand-in for the moon-blocks tile's 3D art until its picture ships: the two red crescents, one down and one up. */
 @Composable
 private fun PuaTileArt() {
     val block = ZenColors.CinnabarRed
     val edge = ZenColors.current.cardShadow
     Box(Modifier.fillMaxSize().clearAndSetSemantics { }) {
-        CinnabarSeal(text = "筊", size = 40.dp, tilt = 6f, modifier = Modifier.align(Alignment.TopEnd).offset(x = (-8).dp, y = 6.dp))
-        Canvas(Modifier.align(Alignment.BottomStart).offset(x = 4.dp, y = (-8).dp).size(width = 60.dp, height = 30.dp)) {
+        Canvas(Modifier.align(Alignment.Center).offset(x = (-8).dp, y = (-10).dp).size(width = 64.dp, height = 32.dp)) {
             val w = size.width / 2.3f
             val h = size.height * 0.62f
             listOf(Offset(0f, size.height - h) to -14f, Offset(size.width - w, size.height - h - 4f) to 12f).forEachIndexed { i, (at, tilt) ->

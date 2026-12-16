@@ -39,7 +39,7 @@ interface PuaStrings {
 
 object ThPuaStrings : PuaStrings {
     override val title = "โยนไม้ปัว"
-    override val cardTagline = "ถามใช่หรือไม่ ด้วยไม้ปัวคู่"
+    override val cardTagline = "ถามเทพ ใช่หรือไม่"
     override val cardBody = "ตั้งคำถามที่ตอบได้ว่าใช่หรือไม่ แล้วโยนไม้ปัวถามเทพ"
     override val intro = "ตั้งคำถามที่ตอบได้ว่าใช่หรือไม่ แล้วโยนไม้ปัวถามเทพ"
     override val questionHint = "พิมพ์คำถาม หรืออธิษฐานในใจก็ได้"
