@@ -58,7 +58,18 @@ fun PuaShareCard(content: PuaShareContent, modifier: Modifier = Modifier) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-                        Text(name, fontSize = 56.sp, lineHeight = 64.sp, fontWeight = FontWeight.Bold, color = bg.accent, textAlign = TextAlign.Center)
+                        // A long name ("ศักดิ์ครบสาม", "Three sacred") drops a size so it stays on one line.
+                        val long = name.length > 8
+                        Text(
+                            name,
+                            fontSize = if (long) 40.sp else 56.sp,
+                            lineHeight = if (long) 48.sp else 64.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = bg.accent,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
             says?.let { Text(it, style = MaterialTheme.typography.titleLarge, color = bg.ink, textAlign = TextAlign.Center) }
             val (left, right) = puaBlockArt(content.result)
             Row(Modifier.padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
