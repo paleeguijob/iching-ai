@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -76,6 +77,13 @@ import com.iching.ai.ui.components.extendColorAbove
 import com.iching.ai.ui.components.preloadIllustrations
 import com.iching.ai.ui.components.warmColors
 import com.iching.ai.ui.icons.AppIcons
+import com.iching.ai.ui.layout.BookPanes
+import com.iching.ai.ui.layout.LayoutMode
+import com.iching.ai.ui.layout.LocalLayoutMode
+import com.iching.ai.ui.layout.LocalWindowLayout
+import com.iching.ai.ui.layout.WindowLayout
+import com.iching.ai.ui.layout.intoStrip
+import com.iching.ai.ui.layout.outOfStrip
 import com.iching.ai.ui.strings.LocalAppLanguage
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.strings.formatNumber
@@ -91,7 +99,8 @@ import kotlinx.coroutines.flow.first
 /**
  * Home: the seeker chooses how to ask. A warm band carries the greeting and the sage; below it a rounded sheet
  * holds the ways in as illustrated tiles, two to a row (Siam Si only while the server allows it; a lone tile takes the
- * full width), then the server's banner carousel. New features join as further tiles in [homeFeatures].
+ * full width), then the server's banner carousel. New features join as further tiles in [homeFeatures]. Unfolded, the
+ * greeting and the sheet are two facing pages.
  */
 @Composable
 fun HomeScreen(
@@ -139,11 +148,55 @@ fun HomeScreen(
     val bannerAfterRow by viewModel.bannerAfterRow.collectAsStateWithLifecycle()
     val yearTile by viewModel.yearTile.collectAsStateWithLifecycle()
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(sheet)) {
+    // The year hexagram, once cast, speaks in place of today's.
+    val spoken = year?.let { it to true } ?: daily?.let { it to false }
+    val openSpoken = if (year != null) onOpenYear else onOpenDaily
+    val grid: @Composable (Boolean) -> Unit = { loneShortCardFillsRow ->
+        FeatureGrid(
+            features = homeFeatures(
+                siamsiShown = siamsiShown == true,
+                yearTile = yearTile,
+                onTapped = viewModel::onFeatureTapped,
+                onOpenIChing = onOpenIChing,
+                onOpenSiamSi = onOpenSiamSi,
+                onOpenYear = onOpenYear,
+            ),
+            tilesAlpha = cardsAlpha,
+            carouselAfterRow = bannerAfterRow,
+            loneShortCardFillsRow = loneShortCardFillsRow,
+        ) {
+            BannerCarousel(
+                banners = banners,
+                onShown = viewModel::onBannerShown,
+                onTap = { banner -> viewModel.onBannerTapped(banner)?.let(onOpenLink) },
+                horizontalInset = ZenSpacing.screen,
+            )
+        }
+    }
+    val sageSize = homeSageSize(LocalWindowLayout.current)
+    // Above the choice of layout, so folding the phone keeps the place.
+    val scroll = rememberScrollState()
+
+    if (LocalLayoutMode.current == LayoutMode.BOOK) {
+        BookPanes(
+            left = { GreetingPage(spoken, openSpoken, sageSize) },
+            right = {
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(scroll)
+                        .statusBarsPadding()
+                        .padding(top = ZenSpacing.lg, bottom = tabContentBottomPadding(LocalTabBarHeight.current)),
+                ) { grid(true) }
+            },
+        )
+        return
+    }
+    BoxWithConstraints(Modifier.fillMaxSize().intoStrip().background(sheet)) {
         Column(
             Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scroll)
                 // Home fits the screen, and a page that cannot scroll never bounces on iOS: one spare dp lets it
                 // stretch on a pull like the other tabs, while scrolling it moves nothing you can see.
                 .heightIn(min = maxHeight + 1.dp),
@@ -153,16 +206,12 @@ fun HomeScreen(
                     .fillMaxWidth()
                     .extendColorAbove(heroField)
                     .background(heroField)
+                    .outOfStrip()
                     .statusBarsPadding()
                     .padding(horizontal = ZenSpacing.screen)
                     .padding(bottom = 20.dp + SheetOverlap),
             ) {
-                // Settings live in the tab bar's "More"; the row keeps the height the gear gave it.
-                Row(Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-                    CinnabarSeal(text = "易", size = 28.dp, tilt = 0f)
-                    Spacer(Modifier.width(10.dp))
-                    Text(strings.appName, style = MaterialTheme.typography.titleMedium, color = ZenColors.InkBlack, maxLines = 1, modifier = Modifier.weight(1f))
-                }
+                NameRow()
                 Row(Modifier.fillMaxWidth().padding(top = ZenSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         strings.hubQuestion,
@@ -170,28 +219,17 @@ fun HomeScreen(
                         color = ZenColors.CinnabarRed,
                         modifier = Modifier.weight(1f).semantics { heading() },
                     )
-                    // The sage speaks today's hexagram: a cloud of speech above his head, its two puffs trailing down to him.
                     // Lifted into the empty right side of the name row above, so the cloud sits higher and the head is shorter.
-                    Column(
+                    SpeakingSage(
+                        spoken,
+                        openSpoken,
+                        sageSize,
                         Modifier.width(172.dp).layout { measurable, constraints ->
                             val placeable = measurable.measure(constraints)
                             val lift = BubbleLift.roundToPx()
                             layout(placeable.width, (placeable.height - lift).coerceAtLeast(0)) { placeable.place(0, -lift) }
                         },
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        // The year hexagram, once cast, speaks in place of today's.
-                        val spoken = year?.let { it to true } ?: daily?.let { it to false }
-                        spoken?.let { (hexagram, isYear) ->
-                            DailyBubble(hexagram, isYear = isYear, onClick = if (isYear) onOpenYear else onOpenDaily)
-                            SpeechPuffs()
-                        }
-                        FloatingArt(Modifier.size(172.dp), amplitude = 5.dp, periodMillis = 4200) {
-                            Illustration(path = ArtPaths.HERO, contentDescription = null, modifier = Modifier.fillMaxSize()) {
-                                HeroFallback()
-                            }
-                        }
-                    }
+                    )
                 }
             }
             Column(
@@ -200,28 +238,80 @@ fun HomeScreen(
                     .offset(y = -SheetOverlap)
                     .clip(WarmSheetShape)
                     .background(sheet)
+                    .outOfStrip()
                     .padding(top = ZenSpacing.lg)
                     .padding(bottom = tabContentBottomPadding(LocalTabBarHeight.current)),
-            ) {
-                FeatureGrid(
-                    features = homeFeatures(
-                        siamsiShown = siamsiShown == true,
-                        yearTile = yearTile,
-                        onTapped = viewModel::onFeatureTapped,
-                        onOpenIChing = onOpenIChing,
-                        onOpenSiamSi = onOpenSiamSi,
-                        onOpenYear = onOpenYear,
-                    ),
-                    tilesAlpha = cardsAlpha,
-                    carouselAfterRow = bannerAfterRow,
-                ) {
-                    BannerCarousel(
-                        banners = banners,
-                        onShown = viewModel::onBannerShown,
-                        onTap = { banner -> viewModel.onBannerTapped(banner)?.let(onOpenLink) },
-                        horizontalInset = ZenSpacing.screen,
-                    )
-                }
+            ) { grid(false) }
+        }
+    }
+}
+
+/**
+ * How large the sage stands: large where he has a page to himself, a little smaller on a short window whose tab
+ * bar is at the side, so both ways of asking show whole without scrolling. The same as ever on other phones.
+ */
+internal fun homeSageSize(layout: WindowLayout): Dp = when {
+    layout.mode == LayoutMode.BOOK -> 296.dp
+    layout.strip != null && layout.height < 700.dp -> 150.dp
+    else -> 172.dp
+}
+
+/** The left page of Home on an unfolded phone: the question large, and the sage beneath it. */
+@Composable
+private fun GreetingPage(spoken: Pair<Hexagram, Boolean>?, onOpenSpoken: () -> Unit, sageSize: Dp) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .heightIn(min = maxHeight)
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(horizontal = ZenSpacing.screen)
+                .padding(bottom = ZenSpacing.lg),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column {
+                NameRow()
+                val style = MaterialTheme.typography.displaySmall
+                Text(
+                    LocalStrings.current.home.hubQuestion,
+                    style = style.copy(fontSize = 42.sp, lineHeight = style.lineHeight * (42f / style.fontSize.value)),
+                    color = ZenColors.CinnabarRed,
+                    modifier = Modifier.padding(top = ZenSpacing.sm).semantics { heading() },
+                )
+            }
+            SpeakingSage(spoken, onOpenSpoken, sageSize, Modifier.align(Alignment.CenterHorizontally).padding(top = ZenSpacing.lg))
+        }
+    }
+}
+
+/** The app's seal and name. Settings live in the tab bar's "More"; the row keeps the height the gear gave it. */
+@Composable
+private fun NameRow() {
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+        CinnabarSeal(text = "易", size = 28.dp, tilt = 0f)
+        Spacer(Modifier.width(10.dp))
+        Text(LocalStrings.current.home.appName, style = MaterialTheme.typography.titleMedium, color = ZenColors.InkBlack, maxLines = 1, modifier = Modifier.weight(1f))
+    }
+}
+
+/**
+ * The sage speaks today's hexagram, or the year's ([spoken]'s second part): a cloud of speech above his head,
+ * its two puffs trailing down to him.
+ */
+@Composable
+private fun SpeakingSage(spoken: Pair<Hexagram, Boolean>?, onOpenSpoken: () -> Unit, sageSize: Dp, modifier: Modifier = Modifier) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        spoken?.let { (hexagram, isYear) ->
+            Column(Modifier.width(172.dp)) {
+                DailyBubble(hexagram, isYear = isYear, onClick = onOpenSpoken)
+                SpeechPuffs()
+            }
+        }
+        FloatingArt(Modifier.size(sageSize), amplitude = 5.dp, periodMillis = 4200) {
+            Illustration(path = ArtPaths.HERO, contentDescription = null, modifier = Modifier.fillMaxSize()) {
+                HeroFallback()
             }
         }
     }
@@ -293,7 +383,7 @@ private fun YearTileArt() {
  * The tiles two to a row, with [carousel] after [carouselAfterRow] rows (0 = above them all; past the last row =
  * under them all), as the server places it. The main ways of asking come first as tall illustrated cards (a lone one
  * takes the full width, so I Ching alone looks as it always has); every other feature follows as short cards, so new
- * features add little height. A lone short card keeps half the width, like its neighbours.
+ * features add little height. A lone short card keeps half the width, like its neighbours, unless [loneShortCardFillsRow].
  * The tiles keep the screen's side inset; the carousel spans the full width and insets itself, so its shadow shows.
  */
 @Composable
@@ -301,6 +391,7 @@ internal fun FeatureGrid(
     features: List<HomeFeature>,
     tilesAlpha: Float,
     carouselAfterRow: Int,
+    loneShortCardFillsRow: Boolean = false,
     carousel: @Composable () -> Unit,
 ) {
     // Main and other tiles never share a row, so a lone I Ching (Siam Si off) still takes the full width.
@@ -325,7 +416,7 @@ internal fun FeatureGrid(
                         CompactCard(f, cell)
                     }
                 }
-                if (!row.first().main && row.size == 1) Spacer(Modifier.weight(1f))
+                if (!loneShortCardFillsRow && !row.first().main && row.size == 1) Spacer(Modifier.weight(1f))
             }
         }
         if (slot == rows.size) carousel()

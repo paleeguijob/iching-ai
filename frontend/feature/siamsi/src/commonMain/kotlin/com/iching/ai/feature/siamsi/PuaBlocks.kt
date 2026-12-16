@@ -93,19 +93,21 @@ private fun PuaResult.faces(): Pair<Boolean, Boolean> = when (this) {
  * [result] replays a toss before they settle, with a firm buzz as they land; null shows them resting, unlabelled.
  * While [onToss] is set they can be tossed by a tap or by shaking the phone: they bob gently to invite it, and
  * rattle as if cupped in the hands while the phone shakes, until enough shaking throws them.
+ * A [landed] result is drawn where it fell, so folding the phone never throws it again; [onLanded] reports the rest.
  */
 @Composable
-fun PuaBlocks(result: PuaResult?, onToss: (() -> Unit)?, modifier: Modifier = Modifier) {
+fun PuaBlocks(result: PuaResult?, onToss: (() -> Unit)?, modifier: Modifier = Modifier, landed: Boolean = false, onLanded: () -> Unit = {}) {
     val haptics = rememberHaptics()
     val hop = remember { Animatable(0f) }
     LaunchedEffect(result) {
-        if (result == null) return@LaunchedEffect
+        if (result == null || landed) return@LaunchedEffect
         hop.snapTo(1f)
         launch {
             snapshotFlow { hop.value }.first { it < LANDED }
             haptics.thud()
         }
         hop.animateTo(0f, tween(TOSS_MILLIS, easing = LinearOutSlowInEasing))
+        onLanded()
     }
 
     // A clock for the idle bob and the rattle, running only while the blocks wait to be tossed.

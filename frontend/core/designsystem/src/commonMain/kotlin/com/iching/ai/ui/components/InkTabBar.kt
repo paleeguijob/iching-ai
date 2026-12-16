@@ -17,9 +17,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -28,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,6 +48,7 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.iching.ai.ui.theme.ZenColors
@@ -65,7 +69,7 @@ class InkTab(val glyph: TabGlyph, val label: String)
 @Composable
 fun InkTabBar(tabs: List<InkTab>, selectedIndex: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     val swell = remember { Animatable(1f) }
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val scope = rememberCoroutineScope()
     val shape = RoundedCornerShape(percent = 50)
     Box(
         modifier
@@ -100,6 +104,39 @@ fun InkTabBar(tabs: List<InkTab>, selectedIndex: Int, onSelect: (Int) -> Unit, m
     }
 }
 
+/** The same capsule standing up at the side of the window, for a screen with two pages or a strip of its own. */
+@Composable
+fun InkTabRail(tabs: List<InkTab>, selectedIndex: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+    val swell = remember { Animatable(1f) }
+    val scope = rememberCoroutineScope()
+    val shape = RoundedCornerShape(InkTabRailWidth / 2)
+    Column(
+        modifier
+            .width(InkTabRailWidth)
+            .graphicsLayer { scaleX = swell.value; scaleY = swell.value }
+            .shadow(10.dp, shape, ambientColor = ZenColors.InkBlack.copy(alpha = 0.2f), spotColor = ZenColors.InkBlack.copy(alpha = 0.2f))
+            .clip(shape)
+            .background(ZenColors.current.card)
+            .border(1.dp, ZenColors.current.outlineVariant, shape)
+            .padding(horizontal = 2.dp, vertical = 6.dp),
+    ) {
+        tabs.forEachIndexed { index, tab ->
+            InkTabItem(
+                tab = tab,
+                selected = index == selectedIndex,
+                onPressChange = { pressed ->
+                    scope.launch { swell.animateTo(if (pressed) 1.012f else 1f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMedium)) }
+                },
+                onClick = { onSelect(index) },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
+                labelLines = 2,
+            )
+        }
+    }
+}
+
+private val InkTabRailWidth = 70.dp
+
 @Composable
 private fun InkTabItem(
     tab: InkTab,
@@ -107,6 +144,7 @@ private fun InkTabItem(
     onPressChange: (Boolean) -> Unit,
     onClick: () -> Unit,
     modifier: Modifier,
+    labelLines: Int = 1,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val wash = remember { Animatable(0f) }
@@ -174,8 +212,9 @@ private fun InkTabItem(
                 tab.label,
                 style = MaterialTheme.typography.labelSmall,
                 color = tint,
-                maxLines = 1,
+                maxLines = labelLines,
                 overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
             )
         }
     }

@@ -7,7 +7,9 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -24,10 +26,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -53,6 +55,12 @@ import com.iching.ai.ui.components.SectionLabel
 import com.iching.ai.ui.components.WarmTopBar
 import com.iching.ai.ui.components.ZenDialog
 import com.iching.ai.ui.components.warmColors
+import com.iching.ai.ui.layout.BookPanes
+import com.iching.ai.ui.layout.LayoutMode
+import com.iching.ai.ui.layout.LocalLayoutMode
+import com.iching.ai.ui.layout.LocalSideBack
+import com.iching.ai.ui.layout.intoStrip
+import com.iching.ai.ui.layout.outOfStrip
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.strings.SettingsStrings
 import com.iching.ai.ui.theme.LocalTabBarHeight
@@ -80,8 +88,8 @@ fun SettingsScreen(
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
     val uri = LocalUriHandler.current
-    var confirmDelete by remember { mutableStateOf(false) }
-    var confirmSignOut by remember { mutableStateOf(false) }
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    var confirmSignOut by rememberSaveable { mutableStateOf(false) }
     val notificationsGranted by viewModel.notificationsGranted.collectAsStateWithLifecycle()
     val pushBlocked by viewModel.pushBlocked.collectAsStateWithLifecycle()
     val feedback by viewModel.feedback.collectAsStateWithLifecycle()
@@ -116,13 +124,111 @@ fun SettingsScreen(
     var page by rememberSaveable { mutableStateOf(SettingsPage.MAIN) }
     // Held here, so coming back from a sub-page finds the main page where it was left.
     val mainScroll = rememberScrollState()
+    val headScroll = rememberScrollState()
+    val optionsScroll = rememberScrollState()
     // System Back from a sub-page returns to the main settings page instead of leaving settings.
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
         isBackEnabled = page != SettingsPage.MAIN,
         onBackCompleted = { page = SettingsPage.MAIN },
     )
-    Box(Modifier.fillMaxSize()) {
+    val book = LocalLayoutMode.current == LayoutMode.BOOK
+    // Who is signed in, the plan and the day's numbers: the head of the page, or the left one of two.
+    val head: @Composable ColumnScope.() -> Unit = {
+        val guest = (account?.provider ?: SignInProvider.ANONYMOUS) == SignInProvider.ANONYMOUS
+        ProfileHero(account = account, title = SettingsPage.MAIN.title(st), strings = st, busy = busy, onSignOut = { confirmSignOut = true }, overlapped = !book)
+        PremiumCard(
+            premium = status.premium,
+            untilMillis = status.premiumUntilMillis,
+            strings = st,
+            onClick = onOpenPaywall,
+            // Rides up over the bottom of the warm head, and takes the column's gap with it.
+            modifier = if (book) Modifier else Modifier.pullUp(PremiumOverlap + ZenSpacing.md),
+        )
+        StatTiles(
+            readingsLeft = status.readingsLeftToday,
+            coins = status.coins,
+            streak = current.streak.currentOn(bangkokEpochDay(Clock.System.now().toEpochMilliseconds())),
+            strings = st,
+        )
+        if (guest) {
+            AccountCard(
+                account = account,
+                supportsApple = viewModel.supportsApple,
+                supportsGoogle = viewModel.supportsGoogle,
+                busy = busy,
+                strings = st,
+                onLink = viewModel::link,
+                onSignOut = { confirmSignOut = true },
+            )
+        }
+    }
+    val options: @Composable ColumnScope.() -> Unit = {
+        Card {
+            SwitchRow(st.sound, checked = current.soundEnabled, onCheckedChange = viewModel::setSound)
+            if (viewModel.dailyPushSupported) {
+                Divider()
+                SwitchRow(
+                    st.dailyPush,
+                    subtitle = st.dailyPushSubtitle,
+                    checked = current.dailyPushEnabled && notificationsGranted,
+                    onCheckedChange = viewModel::setDailyPush,
+                )
+            }
+            yearResult?.let { year ->
+                Divider()
+                LinkRow(st.yearRow(year), onClick = onOpenYear)
+            }
+            if (englishEnabled) {
+                Divider()
+                LinkRow(st.language, onClick = onOpenLanguage)
+            }
+        }
+
+        // Testing only: never shown in a release build, so it needs no translation.
+        if (BuildFlags.isDebug) {
+            Card {
+                SwitchRow(
+                    "Debug · ไม่จำกัดโควตา",
+                    subtitle = "เปิด: เสี่ยงเซียมซีได้ไม่จำกัด · ปิด: ติดโควตาเหมือนผู้ใช้จริง",
+                    checked = current.debugUnlimitedQuota,
+                    onCheckedChange = viewModel::setDebugUnlimitedQuota,
+                )
+            }
+        }
+
+        Card {
+            Row(
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(st.theme, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                Text(
+                    st.streak(current.streak.currentOn(bangkokEpochDay(Clock.System.now().toEpochMilliseconds())), current.streak.best),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ZenColors.InkFaint,
+                )
+            }
+            ThemePicker(
+                selected = current.selectedTheme,
+                unlocked = current.streak.unlocked,
+                hintFor = { lockedThemeHint(it, status.campaign?.active == true, st) },
+                lockedSuffix = st.lockedSuffix,
+                onSelect = viewModel::selectTheme,
+            )
+        }
+
+        Card {
+            LinkRow(SettingsPage.ACCOUNT.title(st)) { page = SettingsPage.ACCOUNT }
+            Divider()
+            LinkRow(SettingsPage.FEEDBACK.title(st)) { page = SettingsPage.FEEDBACK }
+            Divider()
+            LinkRow(SettingsPage.ABOUT.title(st)) { page = SettingsPage.ABOUT }
+        }
+
+        VersionLine(st.version(viewModel.appVersion))
+    }
+    val stack: @Composable () -> Unit = {
         // Sub-pages are pushed over the main page and popped off it, as every page in the app is (ZenMotion).
         // Each page carries its own paper, top bar and status-bar spacing, so nothing jumps while they move.
         AnimatedContent(
@@ -139,11 +245,15 @@ fun SettingsScreen(
                 }
             },
             label = "settingsPage",
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().intoStrip(),
         ) { shown ->
-            PaperBackground(showMountains = false) {
+            // On two pages the list is the right one, on its own sheet; each page still hides the one it slides over.
+            val ground: @Composable (@Composable BoxScope.() -> Unit) -> Unit = { contents ->
+                if (book) Box(Modifier.fillMaxSize().background(warmColors().sheet), content = contents) else PaperBackground(Modifier.outOfStrip(), showMountains = false, content = contents)
+            }
+            ground {
                 // The main page is a tab: its warm head runs up under the status bar and holds the title. Sub-pages step back to it.
-                Column(Modifier.fillMaxSize().then(if (shown == SettingsPage.MAIN) Modifier else Modifier.statusBarsPadding())) {
+                Column(Modifier.fillMaxSize().then(if (shown == SettingsPage.MAIN && !book) Modifier else Modifier.statusBarsPadding())) {
                     if (shown != SettingsPage.MAIN) {
                         WarmTopBar(
                             shown.title(st),
@@ -157,7 +267,7 @@ fun SettingsScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = ZenColors.PaperCream,
                             modifier = Modifier
-                                .then(if (shown == SettingsPage.MAIN) Modifier.statusBarsPadding() else Modifier)
+                                .then(if (shown == SettingsPage.MAIN && !book) Modifier.statusBarsPadding() else Modifier)
                                 .padding(horizontal = ZenSpacing.screen)
                                 .padding(bottom = ZenSpacing.sm)
                                 .fillMaxWidth()
@@ -169,104 +279,17 @@ fun SettingsScreen(
                         Column(
                             Modifier
                                 .fillMaxSize()
-                                .verticalScroll(if (shown == SettingsPage.MAIN) mainScroll else rememberScrollState())
+                                .intoStrip()
+                                .verticalScroll(if (shown != SettingsPage.MAIN) rememberScrollState() else if (book) optionsScroll else mainScroll)
+                                .outOfStrip()
                                 .padding(horizontal = ZenSpacing.screen)
-                                .padding(top = if (shown == SettingsPage.MAIN) 0.dp else ZenSpacing.xs, bottom = tabContentBottomPadding(LocalTabBarHeight.current)),
+                                .padding(top = if (shown != SettingsPage.MAIN) ZenSpacing.xs else if (book) 20.dp else 0.dp, bottom = tabContentBottomPadding(LocalTabBarHeight.current)),
                             verticalArrangement = Arrangement.spacedBy(ZenSpacing.md),
                         ) {
                             when (shown) {
                                 SettingsPage.MAIN -> {
-                                    val guest = (account?.provider ?: SignInProvider.ANONYMOUS) == SignInProvider.ANONYMOUS
-                                    ProfileHero(account = account, title = page.title(st), strings = st, busy = busy, onSignOut = { confirmSignOut = true })
-                                    PremiumCard(
-                                        premium = status.premium,
-                                        untilMillis = status.premiumUntilMillis,
-                                        strings = st,
-                                        onClick = onOpenPaywall,
-                                        // Rides up over the bottom of the warm head, and takes the column's gap with it.
-                                        modifier = Modifier.pullUp(PremiumOverlap + ZenSpacing.md),
-                                    )
-                                    StatTiles(
-                                        readingsLeft = status.readingsLeftToday,
-                                        coins = status.coins,
-                                        streak = current.streak.currentOn(bangkokEpochDay(Clock.System.now().toEpochMilliseconds())),
-                                        strings = st,
-                                    )
-                                    if (guest) {
-                                        AccountCard(
-                                            account = account,
-                                            supportsApple = viewModel.supportsApple,
-                                            supportsGoogle = viewModel.supportsGoogle,
-                                            busy = busy,
-                                            strings = st,
-                                            onLink = viewModel::link,
-                                            onSignOut = { confirmSignOut = true },
-                                        )
-                                    }
-
-                                    Card {
-                                        SwitchRow(st.sound, checked = current.soundEnabled, onCheckedChange = viewModel::setSound)
-                                        if (viewModel.dailyPushSupported) {
-                                            Divider()
-                                            SwitchRow(
-                                                st.dailyPush,
-                                                subtitle = st.dailyPushSubtitle,
-                                                checked = current.dailyPushEnabled && notificationsGranted,
-                                                onCheckedChange = viewModel::setDailyPush,
-                                            )
-                                        }
-                                        yearResult?.let { year ->
-                                            Divider()
-                                            LinkRow(st.yearRow(year), onClick = onOpenYear)
-                                        }
-                                        if (englishEnabled) {
-                                            Divider()
-                                            LinkRow(st.language, onClick = onOpenLanguage)
-                                        }
-                                    }
-
-                                    // Testing only: never shown in a release build, so it needs no translation.
-                                    if (BuildFlags.isDebug) {
-                                        Card {
-                                            SwitchRow(
-                                                "Debug · ไม่จำกัดโควตา",
-                                                subtitle = "เปิด: เสี่ยงเซียมซีได้ไม่จำกัด · ปิด: ติดโควตาเหมือนผู้ใช้จริง",
-                                                checked = current.debugUnlimitedQuota,
-                                                onCheckedChange = viewModel::setDebugUnlimitedQuota,
-                                            )
-                                        }
-                                    }
-
-                                    Card {
-                                        Row(
-                                            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            Text(st.theme, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                                            Text(
-                                                st.streak(current.streak.currentOn(bangkokEpochDay(Clock.System.now().toEpochMilliseconds())), current.streak.best),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = ZenColors.InkFaint,
-                                            )
-                                        }
-                                        ThemePicker(
-                                            selected = current.selectedTheme,
-                                            unlocked = current.streak.unlocked,
-                                            hintFor = { lockedThemeHint(it, status.campaign?.active == true, st) },
-                                            lockedSuffix = st.lockedSuffix,
-                                            onSelect = viewModel::selectTheme,
-                                        )
-                                    }
-
-                                    Card {
-                                        LinkRow(SettingsPage.ACCOUNT.title(st)) { page = SettingsPage.ACCOUNT }
-                                        Divider()
-                                        LinkRow(SettingsPage.FEEDBACK.title(st)) { page = SettingsPage.FEEDBACK }
-                                        Divider()
-                                        LinkRow(SettingsPage.ABOUT.title(st)) { page = SettingsPage.ABOUT }
-                                    }
-
-                                    VersionLine(st.version(viewModel.appVersion))
+                                    if (!book) head()
+                                    options()
                                 }
 
                                 SettingsPage.ACCOUNT -> {
@@ -328,11 +351,33 @@ fun SettingsScreen(
                         }
                 }
                 // The main page scrolls up under the status bar; keep a strip of the warm head there so the clock stays clear.
-                if (shown == SettingsPage.MAIN) {
-                    Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(warmColors().field))
+                if (shown == SettingsPage.MAIN && !book) {
+                    Spacer(Modifier.fillMaxWidth().intoStrip().windowInsetsTopHeight(WindowInsets.statusBars).background(warmColors().field))
                 }
             }
         }
+    
+    }
+    if (book) {
+        BookPanes(
+            left = {
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(headScroll)
+                        .padding(horizontal = ZenSpacing.screen)
+                        .padding(bottom = tabContentBottomPadding(LocalTabBarHeight.current)),
+                    verticalArrangement = Arrangement.spacedBy(ZenSpacing.md),
+                    content = head,
+                )
+            },
+            right = {
+                // The tab bar stays in the side strip, so a sub-page keeps its own back button.
+                CompositionLocalProvider(LocalSideBack provides null) { stack() }
+            },
+        )
+    } else {
+        Box(Modifier.fillMaxSize()) { stack() }
     }
 
     if (feedback.open) {

@@ -2,6 +2,7 @@ package com.iching.ai.feature.onboarding
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,6 +21,10 @@ import com.iching.ai.domain.model.AppLanguage
 import com.iching.ai.ui.components.CinnabarSeal
 import com.iching.ai.ui.components.PaperBackground
 import com.iching.ai.ui.components.ZenPrimaryButton
+import com.iching.ai.ui.layout.BookPanes
+import com.iching.ai.ui.layout.CentredScroll
+import com.iching.ai.ui.layout.LayoutMode
+import com.iching.ai.ui.layout.LocalLayoutMode
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.theme.ZenColors
 import com.iching.ai.ui.theme.ZenSpacing
@@ -31,21 +36,34 @@ import com.iching.ai.ui.theme.ZenSpacing
 @Composable
 fun LanguagePickScreen(onPick: (AppLanguage) -> Unit) {
     val strings = LocalStrings.current.onboarding
+    val title: @Composable ColumnScope.() -> Unit = {
+        CinnabarSeal(text = "易", size = 56.dp, tilt = 0f)
+        Spacer(Modifier.height(ZenSpacing.lg))
+        Text(strings.languageTitle, style = MaterialTheme.typography.headlineMedium, color = ZenColors.InkBlack, textAlign = TextAlign.Center)
+    }
+    val choices: @Composable ColumnScope.() -> Unit = {
+        ZenPrimaryButton(strings.languageThai, onClick = { onPick(AppLanguage.TH) }, modifier = Modifier.fillMaxWidth(), showSeal = false)
+        Spacer(Modifier.height(ZenSpacing.md))
+        ZenPrimaryButton(strings.languageEnglish, onClick = { onPick(AppLanguage.EN) }, modifier = Modifier.fillMaxWidth(), showSeal = false)
+        Spacer(Modifier.height(ZenSpacing.lg))
+        Text(strings.languageHint, style = MaterialTheme.typography.bodySmall, color = ZenColors.InkFaint, textAlign = TextAlign.Center)
+    }
+    if (LocalLayoutMode.current == LayoutMode.BOOK) {
+        BookPanes(
+            left = { CentredScroll(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), title) },
+            right = { CentredScroll(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), choices) },
+        )
+        return
+    }
     PaperBackground(showMountains = true) {
         Column(
             Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = ZenSpacing.screen),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            CinnabarSeal(text = "易", size = 56.dp, tilt = 0f)
-            Spacer(Modifier.height(ZenSpacing.lg))
-            Text(strings.languageTitle, style = MaterialTheme.typography.headlineMedium, color = ZenColors.InkBlack, textAlign = TextAlign.Center)
+            title()
             Spacer(Modifier.height(ZenSpacing.xl))
-            ZenPrimaryButton(strings.languageThai, onClick = { onPick(AppLanguage.TH) }, modifier = Modifier.fillMaxWidth(), showSeal = false)
-            Spacer(Modifier.height(ZenSpacing.md))
-            ZenPrimaryButton(strings.languageEnglish, onClick = { onPick(AppLanguage.EN) }, modifier = Modifier.fillMaxWidth(), showSeal = false)
-            Spacer(Modifier.height(ZenSpacing.lg))
-            Text(strings.languageHint, style = MaterialTheme.typography.bodySmall, color = ZenColors.InkFaint, textAlign = TextAlign.Center)
+            choices()
         }
     }
 }

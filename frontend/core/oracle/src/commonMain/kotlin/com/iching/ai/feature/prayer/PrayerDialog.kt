@@ -28,7 +28,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,6 +52,9 @@ import com.iching.ai.ui.components.ZenPrimaryButton
 import com.iching.ai.ui.components.ZenTextButton
 import com.iching.ai.ui.components.ZenDialog
 import com.iching.ai.ui.icons.AppIcons
+import com.iching.ai.ui.layout.LocalWindowLayout
+import com.iching.ai.ui.layout.PageDialog
+import com.iching.ai.ui.layout.dialogBounds
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.strings.PrayerText
 import com.iching.ai.ui.theme.ZenColors
@@ -66,11 +69,11 @@ fun PrayerDialog(prayer: PrayerText, confirm: String, onPrayed: () -> Unit, onDi
     val strings = LocalStrings.current.prayer
     val player = rememberSpeechPlayer()
     val speech by player.state.collectAsStateWithLifecycle()
-    var noVoice by remember { mutableStateOf(false) }
+    var noVoice by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(player) { player.prepare() }
     DisposableEffect(player) { onDispose { player.stop() } }
 
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    val content: @Composable () -> Unit = {
         Column(
             Modifier
                 .padding(horizontal = 20.dp)
@@ -115,6 +118,11 @@ fun PrayerDialog(prayer: PrayerText, confirm: String, onPrayed: () -> Unit, onDi
             )
             ZenTextButton(strings.notReady, onClick = onDismiss)
         }
+    }
+    if (dialogBounds(LocalWindowLayout.current) != null) {
+        PageDialog(onDismiss, content = content)
+    } else {
+        Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false), content = content)
     }
 
     if (noVoice) {

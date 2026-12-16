@@ -28,6 +28,9 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.iching.ai.ui.components.ZenPrimaryButton
+import com.iching.ai.ui.layout.LocalWindowLayout
+import com.iching.ai.ui.layout.PageSheet
+import com.iching.ai.ui.layout.dialogBounds
 import com.iching.ai.ui.theme.ZenColors
 import com.iching.ai.ui.theme.ZenSpacing
 import com.iching.ai.ui.strings.LocalStrings
@@ -56,7 +59,7 @@ fun FeedbackSheet(
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
         confirmValueChange = { feedbackSheetMayMove(sending, it) },
     )
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = ZenColors.PaperCream) {
+    val content: @Composable () -> Unit = {
         Column(
             Modifier
                 .fillMaxWidth()
@@ -119,5 +122,10 @@ fun FeedbackSheet(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+    }
+    if (dialogBounds(LocalWindowLayout.current) != null) {
+        PageSheet(onDismiss, dismissible = !ui.sending, content = content)
+    } else {
+        ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = ZenColors.PaperCream) { content() }
     }
 }

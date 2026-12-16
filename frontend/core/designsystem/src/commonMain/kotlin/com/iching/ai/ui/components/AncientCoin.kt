@@ -85,12 +85,15 @@ fun AncientCoin(
     modifier: Modifier = Modifier,
     size: Dp = 84.dp,
     delayMillis: Int = 0,
+    /** Already landed when first drawn (the page was rebuilt, e.g. by folding the phone): it lies on [face] without another toss. */
+    landed: Boolean = false,
 ) {
-    val flip = remember { Animatable(0f) }   // degrees about the horizontal axis
+    val landedKey = remember { if (landed) tossKey else 0 }
+    val flip = remember { Animatable(if (landed && face == CoinFace.TAILS) 180f else 0f) }   // degrees about the horizontal axis
     val twist = remember { Animatable(0f) }  // degrees about the view axis
     val lift = remember { Animatable(0f) }   // 0 on the ground, 1 at the top of the hop
     LaunchedEffect(tossKey) {
-        if (tossKey == 0 || face == null) return@LaunchedEffect
+        if (tossKey == 0 || tossKey == landedKey || face == null) return@LaunchedEffect
         val seed = tossKey * 31 + delayMillis
         val spins = 5 + seed % 3
         // Ends on 0° (heads) or 180° (tails) after several full turns.

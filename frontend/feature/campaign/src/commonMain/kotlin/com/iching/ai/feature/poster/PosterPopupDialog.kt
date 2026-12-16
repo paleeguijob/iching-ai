@@ -29,6 +29,9 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil3.compose.AsyncImage
 import com.iching.ai.ui.icons.AppIcons
+import com.iching.ai.ui.layout.LocalWindowLayout
+import com.iching.ai.ui.layout.PageDialog
+import com.iching.ai.ui.layout.dialogBounds
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.theme.ZenColors
 
@@ -38,11 +41,12 @@ import com.iching.ai.ui.theme.ZenColors
  */
 @Composable
 fun PosterPopupDialog(popup: PosterPopup, onTap: () -> Unit, onClose: () -> Unit) {
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    val onPage = dialogBounds(LocalWindowLayout.current) != null
+    val content: @Composable () -> Unit = {
         BoxWithConstraints(
             Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.6f))
+                .then(if (onPage) Modifier else Modifier.background(Color.Black.copy(alpha = 0.6f)))
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClose),
             contentAlignment = Alignment.Center,
         ) {
@@ -72,5 +76,10 @@ fun PosterPopupDialog(popup: PosterPopup, onTap: () -> Unit, onClose: () -> Unit
                 )
             }
         }
+    }
+    if (onPage) {
+        PageDialog(onClose, content = content)
+    } else {
+        Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false), content = content)
     }
 }
