@@ -18,8 +18,6 @@ data class ShareCardContent(
     val hexagram: Hexagram,
     val body: String,
     val judgment: String?,
-    /** The body is the hermit's (AI) words. The page says so beside the card; the image itself carries no label. */
-    val aiLabel: Boolean,
     /** Analytics value: "daily" or "reading". */
     val source: String,
     val style: CardStyle = CardStyle.CLASSIC,
@@ -33,25 +31,23 @@ fun dailyShareContent(hexagram: Hexagram) = ShareCardContent(
     hexagram = hexagram,
     body = hexagram.dailyMessage,
     judgment = null,
-    aiLabel = false,
     source = "daily",
 )
 
 /**
- * [summary] is the model's one-line summary. Without one the card carries the scripture alone, and no
- * AI label: a reading is never cut down to fit, because the cut-off text says nothing to a friend.
+ * [summary] is the model's one-line summary. Without one the card carries the scripture alone: a reading is never
+ * cut down to fit, because the cut-off text says nothing to a friend.
  */
 fun readingShareContent(hexagram: Hexagram, summary: String?, newYear: Boolean = false): ShareCardContent {
     val cleaned = summary?.let(::stripMarkup).orEmpty()
     val style = if (newYear) CardStyle.NEW_YEAR else CardStyle.CLASSIC
     return if (cleaned.isEmpty()) {
-        ShareCardContent(hexagram, hexagram.judgment, judgment = null, aiLabel = false, source = "reading", style = style)
+        ShareCardContent(hexagram, hexagram.judgment, judgment = null, source = "reading", style = style)
     } else {
         ShareCardContent(
             hexagram = hexagram,
             body = cleaned,
             judgment = hexagram.judgment,
-            aiLabel = true,
             source = "reading",
             style = style,
         )
@@ -63,18 +59,16 @@ fun waitingReadingContent(hexagram: Hexagram, newYear: Boolean = false) = ShareC
     hexagram = hexagram,
     body = "",
     judgment = null,
-    aiLabel = false,
     source = "reading",
     style = if (newYear) CardStyle.NEW_YEAR else CardStyle.CLASSIC,
     waiting = true,
 )
 
-/** The new-year card: the year hexagram's blessing. Pre-written, so no AI label, and no question. */
+/** The new-year card: the year hexagram's blessing. Pre-written, and no question. */
 fun yearShareContent(hexagram: Hexagram, yearLabel: String, strings: ShareStrings) = ShareCardContent(
     hexagram = hexagram,
     body = hexagram.yearMessage?.blessing.orEmpty(),
     judgment = null,
-    aiLabel = false,
     source = "year",
     style = CardStyle.NEW_YEAR,
     yearLabel = strings.yearCardHeader(yearLabel),

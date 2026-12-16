@@ -264,21 +264,24 @@ private fun ReadingSectionRows(sections: List<ReadingSection>, modifier: Modifie
     }
 }
 
-/** Required by App Store / Google Play rules for generative AI: label the content and offer a report button. */
+/**
+ * Required by App Store / Google Play rules for generative AI: label the content and offer a report button. Kept to
+ * one quiet line; the full not-advice wording lives in onboarding and Settings > About. Scripture alone needs no label.
+ */
 @Composable
 fun AiContentLabel(source: InterpretationSource?, onReport: (() -> Unit)?, reported: Boolean = false, label: String? = null) {
     val strings = LocalStrings.current.reading
+    val text = label ?: strings.aiDisclaimer.takeIf { source == InterpretationSource.AI }
+    if (text == null && onReport == null) return
     Column(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            label ?: if (source == InterpretationSource.AI) {
-                strings.aiDisclaimer
-            } else {
-                strings.scriptureDisclaimer
-            },
-            style = MaterialTheme.typography.labelSmall,
-            color = ZenColors.InkFaint,
-            textAlign = TextAlign.Center,
-        )
+        text?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.labelSmall,
+                color = ZenColors.InkFaint,
+                textAlign = TextAlign.Center,
+            )
+        }
         if (onReport != null) {
             TextButton(onClick = onReport, enabled = !reported) {
                 Icon(AppIcons.Info, null, tint = ZenColors.InkFaint, modifier = Modifier.size(14.dp))

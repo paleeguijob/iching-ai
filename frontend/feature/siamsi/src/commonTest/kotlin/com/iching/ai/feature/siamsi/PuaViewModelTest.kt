@@ -112,7 +112,7 @@ class PuaViewModelTest {
         val vm = viewModel(3, 0)
         vm.onToss("q")
         vm.onLanded()
-        vm.onTossAgain()
+        vm.onNewQuestion()
         vm.onToss("q")
         scheduler.advanceUntilIdle()
         assertEquals(listOf(PuaResult.NO, PuaResult.SAK), rows.values.map { it.pua })
@@ -122,13 +122,13 @@ class PuaViewModelTest {
     @Test
     fun eachTossAndEachRiteIsCounted() {
         val vm = viewModel(2, 0, 0, 0)
-        vm.tossAndLand("")
-        vm.onTossAgain()
+        vm.tossAndLand("ถามใหม่")
+        vm.onNewQuestion()
         repeat(3) { vm.tossAndLand("ถามใหม่") }
         vm.onAskIChing()
         assertEquals(
             listOf(
-                "pua_toss" to mapOf("result" to "laugh", "toss" to "1", "has_question" to "false", "repeat" to "false"),
+                "pua_toss" to mapOf("result" to "laugh", "toss" to "1", "has_question" to "true", "repeat" to "false"),
                 "pua_rite" to mapOf("outcome" to "laugh", "saks" to "0", "repeat" to "false"),
                 "pua_toss" to mapOf("result" to "sak", "toss" to "1", "has_question" to "true", "repeat" to "true"),
                 "pua_toss" to mapOf("result" to "sak", "toss" to "2", "has_question" to "true", "repeat" to "true"),
@@ -148,5 +148,14 @@ class PuaViewModelTest {
         vm.onToss("other")
         scheduler.advanceUntilIdle()
         assertEquals("false", logged.last().second["repeat"])
+    }
+
+    @Test
+    fun silentPrayersAreNeverCountedAsRepeats() {
+        val vm = viewModel(3, 3)
+        vm.tossAndLand("")
+        vm.onNewQuestion()
+        vm.tossAndLand("")
+        assertEquals(listOf("false", "false"), logged.filter { it.first == "pua_toss" }.map { it.second["repeat"] })
     }
 }

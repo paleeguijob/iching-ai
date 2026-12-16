@@ -36,8 +36,12 @@ class PuaViewModel(
     private val _state = MutableStateFlow(PuaUi())
     val state: StateFlow<PuaUi> = _state.asStateFlow()
 
-    /** True after "toss again" on the same question, so analytics can see how often people start over. */
+    /**
+     * True when a rite asks the same written question as the one before it, so analytics can see how often people
+     * toss again hoping for another answer.
+     */
     private var repeat = false
+    private var lastAsked = ""
 
     /** The question and start time of the rite under way: its journal row keeps the first toss's. */
     private var asked = ""
@@ -56,7 +60,9 @@ class PuaViewModel(
         // Not while the last toss is in the air, and not once the rite is over.
         if (now.rite.done || (now.rite.last != null && !now.landed)) return
         if (now.rite.last == null) {
+            lastAsked = asked
             asked = question.trim()
+            repeat = asked.isNotEmpty() && asked == lastAsked
             startedAt = nowMillis()
         }
         val result = tossPua(random)
@@ -106,19 +112,8 @@ class PuaViewModel(
         log("pua_to_iching", mapOf("outcome" to if (rite.done) outcomeOf(rite) else "unfinished", "has_question" to asked.isNotEmpty().toString()))
     }
 
-    /** The same question again, from the first toss. */
-    fun onTossAgain() {
-        repeat = true
-        reset()
-    }
-
-    /** The page clears its question; the next rite counts as a first one. */
+    /** The page clears its question for the next rite. */
     fun onNewQuestion() {
-        repeat = false
-        reset()
-    }
-
-    private fun reset() {
         riteNumber++
         _state.value = PuaUi()
     }

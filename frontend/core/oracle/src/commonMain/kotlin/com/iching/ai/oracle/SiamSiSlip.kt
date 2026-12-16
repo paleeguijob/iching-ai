@@ -133,7 +133,7 @@ fun SiamSiSlipContent(
         }
         TopicsCard(stick, category)
         Text(
-            "${strings.sourceLine(set.sourceTitle)}\n${strings.reflection}",
+            strings.sourceLine(set.sourceTitle),
             style = MaterialTheme.typography.labelSmall,
             color = ZenColors.InkFaint,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = ZenSpacing.xs),

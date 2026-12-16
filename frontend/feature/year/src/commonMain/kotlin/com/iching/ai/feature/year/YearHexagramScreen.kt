@@ -318,13 +318,6 @@ private fun ResultStage(
         TextButton(onClick = { onOpenHexagram(hexagram.id) }) {
             Text(strings.readScripture, color = ZenColors.CinnabarRed, style = MaterialTheme.typography.labelLarge)
         }
-        Spacer(Modifier.height(4.dp))
-        Text(
-            strings.footnote,
-            style = MaterialTheme.typography.labelSmall,
-            color = ZenColors.InkFaint,
-            textAlign = TextAlign.Center,
-        )
         Spacer(Modifier.height(32.dp))
     }
     if (LocalLayoutMode.current == LayoutMode.BOOK) {

@@ -126,7 +126,6 @@ fun SiamSiCardPage(
         CardWithActions(
             art = listOf(ShareBackground.SIAMSI),
             fileName = { "siamsi-${content.setId}-${content.number}-${Clock.System.now().toEpochMilliseconds()}" },
-            aiLabel = false,
             onShared = { log("siamsi_share", mapOf("set" to content.setId)) },
             onSaved = { log("siamsi_card_saved", mapOf("set" to content.setId)) },
             readInFull = LocalStrings.current.share.readSlipInFull,
@@ -243,7 +242,6 @@ private fun CardReady(content: ShareCardContent, log: (String, Map<String, Strin
     CardWithActions(
         art = art,
         fileName = { "iching-${content.hexagram.id}-${Clock.System.now().toEpochMilliseconds()}" },
-        aiLabel = content.aiLabel,
         onShared = { log("share_card", mapOf("source" to content.source, "background" to ground())) },
         onSaved = { log("reading_card_saved", mapOf("background" to ground())) },
         readInFull = LocalStrings.current.share.readInFull,
@@ -254,14 +252,12 @@ private fun CardReady(content: ShareCardContent, log: (String, Map<String, Strin
 
 /**
  * A card with Share and Save under it, and [readInFull] below.
- * A note on what Save or Share did floats over the foot of the card for a moment. The image carries no AI
- * label; with [aiLabel] the page says it under the card.
+ * A note on what Save or Share did floats over the foot of the card for a moment.
  */
 @Composable
 private fun CardWithActions(
     art: List<String>,
     fileName: () -> String,
-    aiLabel: Boolean,
     onShared: () -> Unit,
     onSaved: () -> Unit,
     readInFull: String,
@@ -320,15 +316,6 @@ private fun CardWithActions(
                     )
                 }
             }
-        }
-        if (aiLabel) {
-            Text(
-                strings.aiLabel,
-                style = MaterialTheme.typography.labelSmall,
-                color = ZenColors.InkSoft,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 4.dp),
-            )
         }
         Row(
             Modifier.fillMaxWidth().padding(top = 12.dp),

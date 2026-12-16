@@ -12,7 +12,6 @@ interface ReadingStrings {
     val relatingLabel: String
     val changesInto: String
     val aiDisclaimer: String
-    val scriptureDisclaimer: String
     val reported: String
     val reportAction: String
     val scriptureTitle: String
@@ -33,8 +32,7 @@ object ThReadingStrings : ReadingStrings {
     override val primaryLabel = "ตอนนี้ (กวาหลัก)"
     override val relatingLabel = "แนวโน้ม (กวาแปร)"
     override val changesInto = "เปลี่ยนเป็น"
-    override val aiDisclaimer = "เนื้อหาคำทำนายสร้างโดย AI อ้างอิงคัมภีร์อี้จิง · เพื่อความบันเทิงและการสะท้อนคิด ไม่ใช่คำแนะนำทางการแพทย์ กฎหมาย หรือการเงิน"
-    override val scriptureDisclaimer = "ตัวบทจากคัมภีร์อี้จิง · เพื่อความบันเทิงและการสะท้อนคิด ไม่ใช่คำแนะนำทางการแพทย์ กฎหมาย หรือการเงิน"
+    override val aiDisclaimer = "ตีความโดย AI จากคัมภีร์อี้จิง"
     override val reported = "รายงานแล้ว"
     override val reportAction = "รายงานคำตอบไม่เหมาะสม"
     override val scriptureTitle = "ตัวบทคัมภีร์ดั้งเดิม"
@@ -53,8 +51,7 @@ object EnReadingStrings : ReadingStrings {
     override val primaryLabel = "Primary hexagram"
     override val relatingLabel = "Relating hexagram"
     override val changesInto = "Changes into"
-    override val aiDisclaimer = "This reading is written by AI from the I Ching text · for reflection and entertainment, not medical, legal or financial advice"
-    override val scriptureDisclaimer = "Text from the I Ching · for reflection and entertainment, not medical, legal or financial advice"
+    override val aiDisclaimer = "Interpreted by AI from the I Ching"
     override val reported = "Reported"
     override val reportAction = "Report an inappropriate answer"
     override val scriptureTitle = "Original scripture"

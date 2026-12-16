@@ -41,7 +41,7 @@ The interpretation rests on the real scripture (RAG over the 64 hexagrams and 38
 
 - App name อี้จิง with a cinnabar seal 易.
 - Persona: a Taoist sage (นักพรต) who speaks calmly and formally to "ท่าน".
-- AI-generated content must be labelled as such, and the app carries the entertainment / not-advice disclaimer.
+- AI-generated content is labelled in the app with one quiet line ("ตีความโดย AI…") beside the report button. The full entertainment / not-advice disclaimer lives only in onboarding and Settings > About, never on the oracle pages, so the pages keep their sense of ceremony. Share cards carry no AI label (decided 2026-12-16).
 
 ## Evidence on Hand
 

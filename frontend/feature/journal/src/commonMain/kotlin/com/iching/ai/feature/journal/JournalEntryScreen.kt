@@ -247,8 +247,6 @@ private fun PuaJournalDetail(
         }
         Spacer(Modifier.height(24.dp))
         OutcomeSection(reading.outcome, reading.outcomeNote, onOutcome)
-        Spacer(Modifier.height(16.dp))
-        Text(pua.disclaimer, style = MaterialTheme.typography.bodySmall, color = ZenColors.InkFaint)
         Spacer(Modifier.height(40.dp))
     }
     if (sharing && rite.done) {

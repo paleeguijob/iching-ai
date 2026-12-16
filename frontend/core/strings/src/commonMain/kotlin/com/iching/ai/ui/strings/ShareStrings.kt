@@ -12,7 +12,6 @@ interface ShareStrings {
     val slipLabel: String
     val brand: String
     val brandSiamsi: String
-    val aiLabel: String
     val failed: String
     val close: String
     val share: String
@@ -45,7 +44,6 @@ object ThShareStrings : ShareStrings {
     override val slipLabel = "ใบที่"
     override val brand = "อี้จิง"
     override val brandSiamsi = "อี้จิง AI · เซียมซี"
-    override val aiLabel = "เนื้อหาสร้างโดย AI · เพื่อการสะท้อนคิด"
     override val failed = "แชร์ไม่สำเร็จ โปรดลองใหม่"
     override val close = "ปิด"
     override val share = "แชร์"
@@ -72,7 +70,6 @@ object EnShareStrings : ShareStrings {
     override val slipLabel = "Slip"
     override val brand = "I Ching"
     override val brandSiamsi = "I Ching AI · Siam Si"
-    override val aiLabel = "AI-generated content · for reflection"
     override val failed = "Sharing did not work. Please try again."
     override val close = "Close"
     override val share = "Share"

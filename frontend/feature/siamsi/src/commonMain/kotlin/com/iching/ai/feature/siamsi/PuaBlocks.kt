@@ -4,6 +4,8 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -96,9 +98,19 @@ private fun PuaResult.faces(): Pair<Boolean, Boolean> = when (this) {
  * A [landed] result is drawn where it fell, so folding the phone never throws it again; [onLanded] reports the rest.
  */
 @Composable
-fun PuaBlocks(result: PuaResult?, onToss: (() -> Unit)?, modifier: Modifier = Modifier, landed: Boolean = false, onLanded: () -> Unit = {}) {
+fun PuaBlocks(
+    result: PuaResult?,
+    onToss: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    landed: Boolean = false,
+    onLanded: () -> Unit = {},
+    throwHeight: Float = DEFAULT_THROW,
+) {
     val haptics = rememberHaptics()
-    val hop = remember { Animatable(0f) }
+    // A toss still to fly starts in the air, so its first frame never shows where it will land.
+    val hop = remember { Animatable(if (result != null && !landed) 1f else 0f) }
+    // The faces are named only once the blocks are down, never while they still turn in the air.
+    val settled by remember { derivedStateOf { hop.value < LANDED } }
     LaunchedEffect(result) {
         if (result == null || landed) return@LaunchedEffect
         hop.snapTo(1f)
@@ -156,7 +168,6 @@ fun PuaBlocks(result: PuaResult?, onToss: (() -> Unit)?, modifier: Modifier = Mo
         Offset(x = bob * 1.6f + knock * 9f, y = bob * 3f - abs(sin(t * 31f + i)) * rattle * 10f)
     }
 
-    val (leftUp, rightUp) = result?.faces() ?: (true to false)
     val strings = LocalStrings.current.siamsi
     BoxWithConstraints(
         modifier
@@ -173,9 +184,21 @@ fun PuaBlocks(result: PuaResult?, onToss: (() -> Unit)?, modifier: Modifier = Mo
     ) {
         val w = ((maxWidth - BLOCK_GAP) / 2).coerceAtMost(MAX_BLOCK_W)
         val size = BlockSize(width = w, height = w * (52f / 96f), depth = w * (16f / 96f))
-        Row(horizontalArrangement = Arrangement.spacedBy(BLOCK_GAP), verticalAlignment = Alignment.Top) {
-            Block(leftUp, spin = -1, size, { hop.value }, { motion(0) }, label = if (result != null) leftUp else null)
-            Block(rightUp, spin = 1, size, { hop.value }, { motion(1) }, label = if (result != null) rightUp else null)
+        if (result == null) {
+            // Waiting: the pair held flat face to flat face, as in the hands before a toss, so no answer shows yet.
+            Box(contentAlignment = Alignment.BottomCenter) {
+                Block(up = true, spin = -1, size, { hop.value }, { motion(0) }, label = null, throwHeight, lean = 0f)
+                Block(
+                    up = false, spin = 1, size, { hop.value }, { motion(0) }, label = null, throwHeight, lean = 0f, shadow = false,
+                    modifier = Modifier.padding(bottom = size.height * HELD_LIFT),
+                )
+            }
+        } else {
+            val (leftUp, rightUp) = result.faces()
+            Row(horizontalArrangement = Arrangement.spacedBy(BLOCK_GAP), verticalAlignment = Alignment.Top) {
+                Block(leftUp, spin = -1, size, { hop.value }, { motion(0) }, label = leftUp.takeIf { settled }, throwHeight)
+                Block(rightUp, spin = 1, size, { hop.value }, { motion(1) }, label = rightUp.takeIf { settled }, throwHeight)
+            }
         }
     }
 }
@@ -187,6 +210,10 @@ private data class BlockSize(val width: Dp, val height: Dp, val depth: Dp)
 private val MAX_BLOCK_W = 168.dp
 private val BLOCK_GAP = 18.dp
 private const val LAYERS = 30
+/** How high a toss flies, in block-widths. */
+const val DEFAULT_THROW = 0.62f
+/** Held together, the upper block sits this many face-heights above the lower one, flat face on flat face. */
+private const val HELD_LIFT = 0.70f
 private const val TOSS_MILLIS = 950
 /** The toss counts as landed once it is this close to the floor: the buzz goes then, not after the slow settle. */
 private const val LANDED = 0.06f
@@ -210,6 +237,10 @@ private fun Block(
     hopProvider: () -> Float,
     motionProvider: () -> Offset,
     label: Boolean?,
+    throwHeight: Float,
+    lean: Float? = null,
+    shadow: Boolean = true,
+    modifier: Modifier = Modifier,
 ) {
     val p = ZenColors.current
     // The หงาย one leaning left and the คว่ำ one right, as in the design.
@@ -219,7 +250,7 @@ private fun Block(
     val art = (if (up) upArt else downArt)?.takeIf { upArt != null && downArt != null }
     val flipArt = if (up) downArt else upArt
     // The renders lie flat on the floor, so they only lean a touch, or a tip would sink into it.
-    val lean = when {
+    val lean = lean ?: when {
         art != null -> if (up) -2f else 3f
         up -> -6f
         else -> 9f
@@ -227,9 +258,9 @@ private fun Block(
     val front = if (up) listOf(p.puaLight, p.puaDeep) else listOf(p.puaShade, p.puaDark)
     val top = if (up) lerp(p.puaLight, p.puaShade, 0.35f) else lerp(p.puaLight, Color.White, 0.12f)
     val side = if (up) p.puaDeep else p.puaDark
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(blockSize.width, blockSize.height + blockSize.depth)) {
-            Spacer(
+            if (shadow) Spacer(
                 Modifier.matchParentSize().drawBehind {
                     val t = 1f - hopProvider()
                     val air = 4f * t * (1f - t)
@@ -262,7 +293,7 @@ private fun Block(
                         }
                         cameraDistance = 12f * density
                         // Thrown about a block-width up, so the bigger blocks still clear the floor in an arc.
-                        translationY = -blockSize.width.toPx() * 0.62f * air + motion.y.dp.toPx()
+                        translationY = -blockSize.width.toPx() * throwHeight * air + motion.y.dp.toPx()
                     }
                     .drawWithCache {
                         if (art != null && flipArt != null) {

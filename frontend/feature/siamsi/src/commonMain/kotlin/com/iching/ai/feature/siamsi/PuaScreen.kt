@@ -4,6 +4,13 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -12,8 +19,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -57,6 +62,13 @@ import com.iching.ai.ui.theme.ZenSpacing
 /** Same cap as the I Ching question. */
 private const val MAX_QUESTION = 300
 
+/** A lower toss than the Siam Si page's, with [THROW_ROOM] above it, keeps the blocks below the question card. */
+private const val THROW_HEIGHT = 0.34f
+private val THROW_ROOM = 64.dp
+
+/** About the height of the result card, kept under the blocks while they fly. */
+private val CARD_ROOM = 190.dp
+
 /**
  * The moon blocks on their own, as at the temple: a yes-or-no question (or a silent prayer), tossed until three saks
  * in a row say yes, or a laugh or a no ends it. Free, with no AI and no ad. Each rite goes into the journal; once it
@@ -71,28 +83,36 @@ fun PuaScreen(viewModel: PuaViewModel, onBack: () -> Unit, onAskIChing: (questio
     val focus = LocalFocusManager.current
     val rite = state.rite
 
+    val toss = {
+        focus.clearFocus()
+        viewModel.onToss(question)
+    }
+    val newQuestion = {
+        question = ""
+        viewModel.onNewQuestion()
+    }
     PaperBackground {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             WarmTopBar(strings.title, onBack = onBack, modifier = Modifier.padding(horizontal = ZenSpacing.screen))
             Column(
                 Modifier
-                    .fillMaxSize()
-                    .imePadding()
+                    .weight(1f)
+                    .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .navigationBarsPadding()
                     .padding(horizontal = ZenSpacing.screen)
-                    .padding(top = ZenSpacing.sm, bottom = ZenSpacing.xl),
+                    .padding(top = ZenSpacing.sm, bottom = ZenSpacing.md),
             ) {
                 Text(strings.intro, style = MaterialTheme.typography.bodyMedium, color = ZenColors.InkSoft)
                 Spacer(Modifier.height(ZenSpacing.md))
                 ZenCard(contentPadding = PaddingValues(4.dp)) {
+                    // The answer belongs to the question it was tossed for: once tossed, it changes only by asking anew.
+                    val asked = rite.last != null
                     TextField(
                         value = question,
                         onValueChange = { if (it.length <= MAX_QUESTION) question = it },
-                        // The answer belongs to the question it was tossed for: change it only by asking anew.
-                        readOnly = rite.last != null,
+                        enabled = !asked,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp),
-                        placeholder = { Text(strings.questionHint, color = ZenColors.InkFaint) },
+                        placeholder = { Text(if (asked) strings.silentPrayer else strings.questionHint, color = ZenColors.InkFaint) },
                         textStyle = MaterialTheme.typography.bodyLarge,
                         colors = TextFieldDefaults.colors(
                             focusedContainerColor = Color.Transparent,
@@ -101,16 +121,16 @@ fun PuaScreen(viewModel: PuaViewModel, onBack: () -> Unit, onAskIChing: (questio
                             unfocusedIndicatorColor = Color.Transparent,
                             focusedTextColor = ZenColors.InkBlack,
                             unfocusedTextColor = ZenColors.InkBlack,
+                            disabledContainerColor = Color.Transparent,
+                            disabledIndicatorColor = Color.Transparent,
+                            disabledTextColor = ZenColors.InkSoft,
                             cursorColor = ZenColors.CinnabarRed,
                         ),
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     )
                 }
-                Spacer(Modifier.height(ZenSpacing.lg))
-                val toss = {
-                    focus.clearFocus()
-                    viewModel.onToss(question)
-                }
+                // Head room for the toss's arc, so the blocks never fly over the question.
+                Spacer(Modifier.height(THROW_ROOM))
                 val canToss = !rite.done && (rite.last == null || state.landed)
                 // A fresh pair of blocks for every toss, so a sak after a sak flies again.
                 key(rite.tosses.size) {
@@ -119,51 +139,48 @@ fun PuaScreen(viewModel: PuaViewModel, onBack: () -> Unit, onAskIChing: (questio
                         onToss = if (canToss) toss else null,
                         landed = state.landed,
                         onLanded = viewModel::onLanded,
+                        throwHeight = THROW_HEIGHT,
                         modifier = Modifier.padding(vertical = ZenSpacing.md),
                     )
                 }
-                if (rite.last == null) {
-                    Text(
-                        strings.tossPrompt,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = ZenColors.InkFaint,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Spacer(Modifier.height(ZenSpacing.lg))
-                    ZenPrimaryButton(strings.toss, onClick = toss, modifier = Modifier.fillMaxWidth())
-                }
-                val newQuestion = {
-                    question = ""
-                    viewModel.onNewQuestion()
-                }
-                AnimatedVisibility(visible = rite.last != null && state.landed, enter = fadeIn(), exit = fadeOut()) {
-                    if (rite.last != null) {
-                        Column(Modifier.fillMaxWidth().padding(top = ZenSpacing.md)) {
+                // Room kept for the result card, so the page does not jump while the blocks fly.
+                Column(Modifier.fillMaxWidth().heightIn(min = CARD_ROOM)) {
+                    if (rite.last == null) {
+                        Text(
+                            strings.tossPrompt,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ZenColors.InkFaint,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    AnimatedVisibility(visible = rite.last != null && state.landed, enter = fadeIn(), exit = fadeOut()) {
+                        Column(Modifier.fillMaxWidth()) {
                             PuaRiteCard(rite, saved = state.savedId != null && rite.done, strings = strings)
-                            Spacer(Modifier.height(ZenSpacing.md))
                             if (rite.done) {
-                                PuaNext(
-                                    strings = strings,
-                                    onAskIChing = {
-                                        viewModel.onAskIChing()
-                                        onAskIChing(question.trim())
-                                    },
-                                    onShare = { sharing = true },
-                                    onTossAgain = viewModel::onTossAgain,
-                                    onNewQuestion = newQuestion,
-                                )
-                            } else {
-                                ZenPrimaryButton(strings.tossOn, onClick = toss, modifier = Modifier.fillMaxWidth())
-                                Spacer(Modifier.height(ZenSpacing.sm))
-                                ZenSecondaryButton(strings.newQuestion, onClick = newQuestion, modifier = Modifier.fillMaxWidth())
+                                Spacer(Modifier.height(ZenSpacing.md))
+                                Text(strings.askIChingNote, style = MaterialTheme.typography.bodyMedium, color = ZenColors.InkSoft)
                             }
                         }
                     }
                 }
-                Spacer(Modifier.height(ZenSpacing.xl))
-                Text(strings.disclaimer, style = MaterialTheme.typography.bodySmall, color = ZenColors.InkFaint, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             }
+            // The buttons stay at the foot of the page, as on the other oracle pages, whatever the rite has come to.
+            PuaFoot(
+                rite = rite,
+                flying = rite.last != null && !state.landed,
+                strings = strings,
+                onToss = toss,
+                onAskIChing = {
+                    viewModel.onAskIChing()
+                    onAskIChing(question.trim())
+                },
+                onShare = { sharing = true },
+                onNewQuestion = newQuestion,
+                modifier = Modifier
+                    .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime).only(WindowInsetsSides.Bottom))
+                    .padding(horizontal = ZenSpacing.screen, vertical = ZenSpacing.lg),
+            )
         }
     }
     if (sharing && rite.done) {
@@ -206,25 +223,38 @@ fun PuaRiteCard(rite: PuaRite, saved: Boolean, strings: PuaStrings, modifier: Mo
     }
 }
 
-/** Once the rite is over: on to the I Ching first, then share, ask something new or start over. */
+/**
+ * The buttons at the foot: toss before the first toss, toss on while the saks run, and once the rite is over the
+ * I Ching first, then share or ask something new. While a toss flies they stay as they were, so nothing jumps. There
+ * is no tossing the same question again, as at the temple: a question is asked once.
+ */
 @Composable
-private fun PuaNext(
+private fun PuaFoot(
+    rite: PuaRite,
+    flying: Boolean,
     strings: PuaStrings,
+    onToss: () -> Unit,
     onAskIChing: () -> Unit,
     onShare: () -> Unit,
-    onTossAgain: () -> Unit,
     onNewQuestion: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    Text(strings.askIChingNote, style = MaterialTheme.typography.bodyMedium, color = ZenColors.InkSoft)
-    Spacer(Modifier.height(ZenSpacing.sm))
-    ZenPrimaryButton(strings.askIChing, onClick = onAskIChing, modifier = Modifier.fillMaxWidth())
-    Spacer(Modifier.height(ZenSpacing.sm))
-    ZenSecondaryButton(strings.share, onClick = onShare, modifier = Modifier.fillMaxWidth())
-    Spacer(Modifier.height(ZenSpacing.md))
-    Text(strings.askAgainNote, style = MaterialTheme.typography.bodySmall, color = ZenColors.InkFaint)
-    Spacer(Modifier.height(ZenSpacing.sm))
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ZenSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
-        ZenSecondaryButton(strings.newQuestion, onClick = onNewQuestion, modifier = Modifier.weight(1f))
-        ZenSecondaryButton(strings.tossAgain, onClick = onTossAgain, modifier = Modifier.weight(1f))
+    Column(modifier.fillMaxWidth()) {
+        when {
+            rite.last == null || (flying && rite.tosses.size == 1) ->
+                ZenPrimaryButton(strings.toss, onClick = onToss, modifier = Modifier.fillMaxWidth())
+            !rite.done || flying -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ZenSpacing.sm)) {
+                ZenSecondaryButton(strings.newQuestion, onClick = onNewQuestion, modifier = Modifier.weight(1f))
+                ZenPrimaryButton(strings.tossOn, onClick = onToss, modifier = Modifier.weight(1f))
+            }
+            else -> {
+                ZenPrimaryButton(strings.askIChing, onClick = onAskIChing, modifier = Modifier.fillMaxWidth())
+                Spacer(Modifier.height(ZenSpacing.sm))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ZenSpacing.sm)) {
+                    ZenSecondaryButton(strings.share, onClick = onShare, modifier = Modifier.weight(1f))
+                    ZenSecondaryButton(strings.newQuestion, onClick = onNewQuestion, modifier = Modifier.weight(1f))
+                }
+            }
+        }
     }
 }
