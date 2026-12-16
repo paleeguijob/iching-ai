@@ -20,6 +20,7 @@ import com.iching.ai.domain.model.LineType
 import com.iching.ai.domain.model.Outcome
 import com.iching.ai.domain.model.QuestionCategory
 import com.iching.ai.domain.model.Reading
+import com.iching.ai.domain.siamsi.PuaResult
 import com.iching.ai.domain.siamsi.SiamSiPick
 import com.iching.ai.domain.repository.JournalRepository
 import kotlinx.coroutines.flow.Flow
@@ -55,6 +56,9 @@ data class ReadingEntity(
     // ---- added in version 6 ----
     val siamsiSet: String? = null,
     val siamsiStick: Int? = null,
+    // ---- added in version 8 ----
+    /** A moon-block toss: the [PuaResult] name. */
+    val puaResult: String? = null,
 )
 
 /** A server reading the seeker deleted here that the server has not confirmed deleting yet. */
@@ -113,7 +117,7 @@ interface ReadingDao {
     suspend fun clearUnsyncedOutcomes()
 }
 
-@Database(entities = [ReadingEntity::class, DeletedReadingEntity::class, UnsyncedOutcomeEntity::class], version = 7)
+@Database(entities = [ReadingEntity::class, DeletedReadingEntity::class, UnsyncedOutcomeEntity::class], version = 8)
 @ConstructedBy(JournalDatabaseConstructor::class)
 abstract class JournalDatabase : RoomDatabase() {
     abstract fun readingDao(): ReadingDao
@@ -167,6 +171,13 @@ val MIGRATION_6_7 = object : Migration(6, 7) {
     }
 }
 
+/** v7 → v8: the answer of a moon-block toss. */
+val MIGRATION_7_8 = object : Migration(7, 8) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("ALTER TABLE readings ADD COLUMN puaResult TEXT")
+    }
+}
+
 // Room generates the actual implementations for each platform.
 @Suppress("KotlinNoActualForExpect")
 expect object JournalDatabaseConstructor : RoomDatabaseConstructor<JournalDatabase> {
@@ -198,6 +209,7 @@ internal fun ReadingEntity.toDomain() = Reading(
         .map { FollowUpTurn(it.q, it.a) },
     yearOf = yearOf,
     siamsi = if (siamsiSet != null && siamsiStick != null) SiamSiPick(siamsiSet, siamsiStick) else null,
+    pua = puaResult?.let { name -> PuaResult.entries.firstOrNull { it.name == name } },
 )
 
 internal fun Reading.toEntity() = ReadingEntity(
@@ -217,6 +229,7 @@ internal fun Reading.toEntity() = ReadingEntity(
     yearOf = yearOf,
     siamsiSet = siamsi?.setId,
     siamsiStick = siamsi?.number,
+    puaResult = pua?.name,
 )
 
 class RoomJournalRepository(private val dao: ReadingDao) : JournalRepository {

@@ -44,6 +44,7 @@ class DataStoreSettingsRepository(
             prefs[SIAMSI_USED] = next.siamsiUsage.used
             prefs[SIAMSI_PENDING] = next.siamsiUsage.pendingDraw
             prefs[SIAMSI_LAST_ENABLED] = next.siamsiLastEnabled
+            prefs[PUA_LAST_ENABLED] = next.puaLastEnabled
             prefs[SIAMSI_DRAWN_SETS] = next.siamsiDrawnSetIds.joinToString("\n")
             next.language?.let { prefs[LANGUAGE] = it.wire } ?: prefs.remove(LANGUAGE)
             prefs[LAST_ENGLISH_ENABLED] = next.lastEnglishEnabled
@@ -100,6 +101,7 @@ class DataStoreSettingsRepository(
             pendingDraw = this[SIAMSI_PENDING] ?: false,
         ),
         siamsiLastEnabled = this[SIAMSI_LAST_ENABLED] ?: false,
+        puaLastEnabled = this[PUA_LAST_ENABLED] ?: false,
         siamsiDrawnSetIds = this[SIAMSI_DRAWN_SETS].lines(),
         language = this[LANGUAGE]?.takeIf { it.isNotEmpty() }?.let(AppLanguage::fromWire),
         lastEnglishEnabled = this[LAST_ENGLISH_ENABLED] ?: true,
@@ -144,6 +146,7 @@ class DataStoreSettingsRepository(
         val SIAMSI_USED = intPreferencesKey("siamsi_used")
         val SIAMSI_PENDING = booleanPreferencesKey("siamsi_pending")
         val SIAMSI_LAST_ENABLED = booleanPreferencesKey("siamsi_last_enabled")
+        val PUA_LAST_ENABLED = booleanPreferencesKey("pua_last_enabled")
         val LANGUAGE = stringPreferencesKey("language")
         val LAST_ENGLISH_ENABLED = booleanPreferencesKey("last_english_enabled")
         val DEBUG_UNLIMITED_QUOTA = booleanPreferencesKey("debug_unlimited_quota")

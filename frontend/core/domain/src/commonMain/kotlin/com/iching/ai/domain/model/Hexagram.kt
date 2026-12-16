@@ -1,6 +1,7 @@
 package com.iching.ai.domain.model
 
 import com.iching.ai.domain.siamsi.DivinationMode
+import com.iching.ai.domain.siamsi.PuaResult
 import com.iching.ai.domain.siamsi.SiamSiPick
 import com.iching.ai.domain.siamsi.SiamSiUsage
 
@@ -90,6 +91,8 @@ data class Reading(
     val yearOf: Int? = null,
     /** The slip of a Siam Si reading, which has no cast: [lines] is empty and [primaryId] 0. */
     val siamsi: SiamSiPick? = null,
+    /** The answer of a moon-block toss, which has no cast or slip: [lines] is empty, [primaryId] 0, no interpretation. */
+    val pua: PuaResult? = null,
 ) {
     val changingPositions: List<Int>
         get() = lines.mapIndexedNotNull { index, line -> if (line.isChanging) index + 1 else null }
@@ -132,6 +135,8 @@ data class AppSettings(
     val siamsiUsage: SiamSiUsage = SiamSiUsage(),
     /** Whether the server last said Siam Si is on, so an offline launch can still offer it. */
     val siamsiLastEnabled: Boolean = false,
+    /** Whether the server last said the moon blocks are on, so an offline launch still shows their tile. */
+    val puaLastEnabled: Boolean = false,
     /** The seeker's chosen language; null until picked (or migrated for installs from before 2.0). */
     val language: AppLanguage? = null,
     /** Whether the server last said English is on, so an offline launch keeps the seeker's choice. */
