@@ -42,6 +42,8 @@ export interface RuntimeConfig {
   /** Siam Si draws a free account gets per day, one rewarded ad each. Counted by the app. */
   siamsiAdDrawsPerDay: number;
   siamsiPremiumPerDay: number;
+  /** Feature switch for the moon blocks (yes/no question on Home); no AI, so no quota. Off until the page ships. */
+  puaEnabled: boolean;
   /** The one poster (home popup + optional daily-page card); null when unset or malformed (= none). */
   poster: Poster | null;
   /** Home's banner carousel, in display order; bad entries are left out one by one. */
@@ -88,6 +90,7 @@ export const DEFAULT_CONFIG: RuntimeConfig = {
   ],
   siamsiAdDrawsPerDay: 2,
   siamsiPremiumPerDay: 3,
+  puaEnabled: false,
   poster: null,
   banners: [],
   bannerAfterRow: 2,
@@ -213,6 +216,7 @@ export interface QuotaStatus {
   aiEnabled: boolean;
   campaign: { id: string; year: number; active: boolean; endsAt: number } | null;
   siamsi: { enabled: boolean; sets: SiamSiSetRef[]; drawsPerDay: number };
+  puaEnabled: boolean;
   englishEnabled: boolean;
   hexagramsEnVersion: number;
   poster: StatusPoster | null;
@@ -252,6 +256,7 @@ export function status(user: UserDoc, device: DeviceDoc | null, cfg: RuntimeConf
       sets: cfg.siamsiSets,
       drawsPerDay: premium ? cfg.siamsiPremiumPerDay : cfg.siamsiAdDrawsPerDay,
     },
+    puaEnabled: cfg.puaEnabled,
     poster: posterFor(cfg.poster, premium, now, lang),
     banners: bannersFor(cfg.banners, premium, now, lang),
     bannerAfterRow: cfg.bannerAfterRow,

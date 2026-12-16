@@ -1102,6 +1102,14 @@ describe("language", () => {
     assert.equal(mergeConfig({ englishEnabled: "no" }).englishEnabled, true);
   });
 
+  it("config keeps the moon blocks off by default and status reports the switch", () => {
+    assert.equal(mergeConfig(undefined).puaEnabled, false);
+    assert.equal(mergeConfig({ puaEnabled: "yes" }).puaEnabled, false);
+    const now = Date.UTC(2026, 11, 16);
+    const st = status(normalizeUser({}, bangkokDay(now)), null, mergeConfig({ puaEnabled: true }), now);
+    assert.equal(st.puaEnabled, true);
+  });
+
   it("status reports the English switch and versions", () => {
     const start = Date.UTC(2026, 9, 31, 3);
     const st = status(normalizeUser({}, bangkokDay(start)), null, mergeConfig({ englishEnabled: false, hexagramsEnVersion: 2 }), start);
