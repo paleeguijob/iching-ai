@@ -91,7 +91,7 @@ Premium เป็นการสมัครสมาชิกแบบต่อ
 
 ### URL
 - Support URL: `https://iching-2001a.web.app/` (มีอีเมลติดต่อ)
-- Marketing URL: เว้นว่างได้
+- Marketing URL: `https://iching-2001a.web.app/` (ต้องใส่ AdMob ใช้ยืนยัน app-ads.txt ของแอป iOS)
 
 ### What's New
 เวอร์ชันแรกบน App Store ช่องนี้ไม่ต้องกรอก

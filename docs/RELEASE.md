@@ -224,7 +224,7 @@ scripts/secrets.sh pull     # เขียนไฟล์ลงตำแหน�
 **ต้องแก้โค้ดก่อน**
 - ☑ **ถอนสิทธิ์ Sign in with Apple ตอนลบบัญชี** — ก่อนลบ แอปขอยืนยันกับ Apple อีกครั้งแล้วเรียก `Auth.revokeToken(withAuthorizationCode:)` (`IosAuth.revokeAppleAccess`) ถ้าผู้ใช้ปิดหน้าต่าง Apple บัญชีจะไม่ถูกลบ
 - ☑ **Push กวาประจำวัน** — โค้ดเสร็จแล้ว (2026-12-09): `IosNotifications` + `AppDelegate` ใน `Bridges/IosNotifications.swift` และ `Bridges/AppDelegate.swift` (สมัคร topic เดียวกับ Android, รอ APNs token ก่อน, แตะแจ้งเตือนแล้วเปิดหน้ากวาประจำวัน/กวาประจำปี) · entitlement `aps-environment` + Background Modes → Remote notifications · APNs Auth Key `93L5FD5VZZ` ("IChingAI APNs", Sandbox & Production) อัปโหลดใน Firebase → Cloud Messaging ทั้ง development และ production แล้ว (2026-12-09) · ยังต้องทดสอบบนเครื่องจริง (Simulator ส่ง push จริงไม่ได้)
-- ☐ **สี status bar ของธีมมืด (v1.1)** — `SystemBars.ios.kt` ยังไม่ทำงาน ตัวอักษร status bar จะเป็นสีเข้มบนพื้นเข้มในธีมราตรีหมึก
+- ☑ **สี status bar ของธีมมืด** (2026-12-16) — `SystemBars.ios.kt` ตั้ง `overrideUserInterfaceStyle` ของ window ตามธีมของแอป (ธีมมืด → ตัวอักษรขาว) alert และคีย์บอร์ดระบบเปลี่ยนตามด้วย · เช็กบน Simulator iPhone Duo แล้วทั้งกระดาษหมึกและราตรีหมึก
 - ☐ **เขย่าเซียมซีด้วยเซ็นเซอร์ (v1.4)** — `ShakeDetector.ios.kt` ยังไม่ต่อ CoreMotion ตอนนี้บน iOS เขย่าได้ด้วยการกดค้างที่กระบอกเท่านั้น
 - ☑ **ปุ่ม "ให้คะแนนแอป" และ "แชร์แอปให้เพื่อน"** — `APP_STORE_ID=6844557860` ใน `frontend/iosApp/Configuration/Config.xcconfig` (Apple ID ของแอปใน App Store Connect) · ลิงก์ใช้ได้จริงเมื่อแอปขึ้น App Store แล้ว
 - ☑ **บัญชีข้ามแพลตฟอร์ม** (2026-12-09) — iOS มี Sign in with Google (GoogleSignIn-iOS, URL scheme = `REVERSED_CLIENT_ID`) และ Android มี Sign in with Apple (web flow ของ Firebase ใช้ Services ID `com.iching.ai.signin` ข้างล่าง; ลบบัญชีแล้วถอนสิทธิ์ Apple ด้วย `revokeAccessToken`) คนย้ายเครื่องข้ามระบบจึงเข้าบัญชีเดิมได้
@@ -238,23 +238,23 @@ scripts/secrets.sh pull     # เขียนไฟล์ลงตำแหน�
 
 **RevenueCat**
 - ☑ เพิ่มแอป App Store "IChing (App Store)" ในโปรเจกต์ IChing เดิม + อัปโหลด In-App Purchase Key · ตั้ง App Store Server Notifications (Production/Sandbox) เป็น URL ของ RevenueCat แล้ว
-- ☐ (ไม่บังคับ) อัปโหลด App Store Connect API key (Team key, App Manager) ใน RevenueCat — ใช้ Import สินค้าและเช็กสถานะ ตอนนี้สินค้าขึ้น "Could not check" แต่ไม่กระทบการซื้อ
+- ☑ App Store Connect API key (Team key `ZFA94JWZP6`, App Manager) อัปโหลดใน RevenueCat แล้ว (2026-12-16) ขึ้น Valid credentials · สินค้า App Store ทั้ง 3 ตัวขึ้น Approved แทน "Could not check"
 - ☑ สร้างสินค้าด้วย id เดียวกับ Android แล้วผูกกับ entitlement `iching_premium` (ไม่ใช่ `iching_pro`) และ offering เดิม · ใน App Store Connect: group `Premium` (monthly ฿49, yearly ฿390 + free trial 1 สัปดาห์), consumable `iching_coins_10` ฿29, ชื่อ/คำอธิบายไทย+อังกฤษ
 - ☑ `Secrets.xcconfig` มี `REVENUECAT_IOS_KEY` (appl_) และ `REVENUECAT_IOS_TEST_KEY` (test key เดียวกับ Android) แล้ว — อยู่ใน Secret Manager (`scripts/secrets.sh pull`)
 - ☐ ตอนนี้ Simulator ยังดึงสินค้าจาก App Store ไม่ได้ ("None of the products ... could be fetched") — รอ Paid Apps Agreement เป็น Active และสินค้าเป็น Ready to Submit แล้วลองอีกครั้งโดยลบ `REVENUECAT_IOS_TEST_KEY` ชั่วคราว
 
 **AdMob**
 - ☑ สร้างแอป iOS "อี้จิง AI iOS" + ad unit Rewarded แล้ว ใส่ `ADMOB_APP_ID_IOS` / `ADMOB_REWARDED_IOS` ใน `Secrets.xcconfig`
-- ☐ Privacy & messaging: เพิ่มแอป iOS ในข้อความ GDPR และสร้าง IDFA explainer
+- ☑ Privacy & messaging (2026-12-16): เพิ่มแอป iOS ในข้อความ GDPR เดิมแล้ว (privacy URL `https://iching-2001a.web.app/privacy`) และเผยแพร่คำอธิบาย IDFA (ข้อความมาตรฐานของ Google ภาษาอังกฤษ + ไทย) · UMP แสดงคำอธิบายแล้วขอ ATT เอง การเรียก `requestTrackingAuthorization` ใน `IosAds.swift` ต่อจากนั้นจึงไม่เด้งซ้ำ
 - ☑ `SKAdNetworkItems` ครบ 50 รายการตามหน้า 3p-skadnetworks ของ AdMob (อัปเดต 30 ม.ค. 2026) — เช็กหน้านั้นซ้ำก่อนส่งแต่ละเวอร์ชัน
 - ℹ️ Debug ใช้ test ad ของ Google เสมอ (เหมือน Android) · Archive จะไม่ผ่านถ้ายังเป็น test id
-- ☐ **ผูกแอป iOS กับ App Store ใน AdMob หลังแอปขึ้น store** — ตอนนี้ (2026-12-08) สถานะ "ต้องตรวจสอบ · จำกัดจำนวนโฆษณา" เพราะยังไม่ได้เพิ่มร้านค้า build จาก TestFlight จึงแทบไม่ได้โฆษณาจริง (ไม่ใช่บั๊ก) · พอแอปเผยแพร่แล้ว: AdMob → แอป → อี้จิง AI iOS → เพิ่มร้านค้า แล้วรอ AdMob ตรวจ (ใช้ app-ads.txt เดียวกับ Android) · ห้ามคนทดสอบกดโฆษณาจริงของเราเอง
+- ◐ **ผูกแอป iOS กับ App Store ใน AdMob** — ผูกแล้ว (App Store id 6844557860) แต่ยัง "ต้องตรวจสอบ · จำกัดจำนวนโฆษณา" เพราะ AdMob หาเว็บไซต์ผู้พัฒนาในหน้า App Store ไม่เจอ (เช็ก 2026-12-16) จึงตรวจ app-ads.txt ไม่ได้ · `https://iching-2001a.web.app/app-ads.txt` ใช้งานได้แล้ว · **ตอนส่ง iOS เวอร์ชันถัดไป ให้ใส่ Marketing URL = `https://iching-2001a.web.app/`** (แก้ใน 2.1.1 ที่เผยแพร่แล้วไม่ได้) แล้วกด AdMob → แอป → Verify app · ห้ามคนทดสอบกดโฆษณาจริงของเราเอง
 
 **Build**
 1. ☑ เปิด `frontend/iosApp/iosApp.xcodeproj` → Xcode จะดึง Swift packages (Firebase 12, RevenueCat 5, Google Mobile Ads 12, UMP 3) ให้เอง
    — ถ้าดึงแล้วเป็นเวอร์ชันหลักที่ใหม่กว่า และชื่อ API ใน `frontend/iosApp/iosApp/Bridges/IosAds.swift` ไม่ตรง ให้ส่ง error มา
 2. ☑ ใส่ `TEAM_ID` แล้ว (`YK3KGN787C`) และ bundle id เป็น `com.iching.ai` ตรงกับ Firebase
-3. ☐ Signing & Capabilities: ยืนยันว่ามี **Sign in with Apple** และ **App Attest** (มาจาก `iosApp.entitlements`)
+3. ☑ Signing & Capabilities: Release ใช้ `iosApp.entitlements` ซึ่งมี **Sign in with Apple**, **App Attest** (production) และ `aps-environment` ครบ (เช็ก 2026-12-16)
 4. ☑ Product → Archive → อัปโหลด TestFlight แล้ว: 2.1.1 (211) เมื่อ 2026-12-08 ด้วย Xcode 27.2 (27B52)
    — ต้องใช้ Xcode รุ่นปกติ App Store Connect ไม่รับ build จาก Xcode beta ("Unsupported SDK or Xcode version")
    — คำสั่ง: `xcodebuild -scheme iosApp -configuration Release -destination generic/platform=iOS -archivePath build/<name>.xcarchive -allowProvisioningUpdates archive` แล้ว `xcodebuild -exportArchive` ด้วย ExportOptions `method=app-store-connect`, `destination=upload`
