@@ -299,6 +299,7 @@ private fun EntryProviderScope<NavKey>.journalScreens(navigator: Navigator) {
                     is JournalAction.HearHermit -> navigator.navigate(action.route)
                     is JournalAction.DrawAgain -> navigator.navigate(action.route)
                     is JournalAction.Interpret -> navigator.navigate(action.route)
+                    is JournalAction.TossAgain -> navigator.navigate(action.route)
                 }
             },
             onStartIching = { navigator.navigate(IChingRoute()) },

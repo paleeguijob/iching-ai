@@ -1,5 +1,11 @@
 package com.iching.ai.feature.journal
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
+import com.iching.ai.ui.components.ZenCard
+import com.iching.ai.feature.share.puaShareContent
+import com.iching.ai.feature.share.PuaShareSheet
+import com.iching.ai.domain.siamsi.PuaResult
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -109,6 +115,10 @@ fun JournalEntryScreen(
                 }
             }
             val e = entry ?: return@Column
+            e.pua?.let { toss ->
+                PuaJournalDetail(e.reading, toss, viewModel::setOutcome, viewModel::logEvent)
+                return@Column
+            }
             val slip = e.siamsi
             if (slip != null) {
                 SiamSiJournalDetail(e.reading, slip, viewModel::setOutcome, viewModel::logEvent, onInterpretSiamSi)
@@ -175,6 +185,64 @@ fun JournalEntryScreen(
             dismissLabel = strings.common.cancel,
             onDismissRequest = { confirmDelete = false },
         )
+    }
+}
+
+/** A moon-block entry: when, the question (or a silent prayer), the answer, and "did it come true?". */
+@Composable
+private fun PuaJournalDetail(
+    reading: Reading,
+    result: PuaResult,
+    onOutcome: (Outcome?, String?) -> Unit,
+    log: (String, Map<String, String>) -> Unit,
+) {
+    var sharing by rememberSaveable { mutableStateOf(false) }
+    val strings = LocalStrings.current
+    val pua = strings.pua
+    val lang = LocalAppLanguage.current
+    Column(
+        Modifier
+            .fillMaxSize()
+            .imePadding()
+            .verticalScroll(rememberScrollState())
+            .navigationBarsPadding()
+            .padding(horizontal = 20.dp, vertical = 8.dp),
+    ) {
+        Text(
+            "${formatShortDate(reading.createdAtMillis, lang)} · ${formatTime(reading.createdAtMillis, lang)}",
+            style = MaterialTheme.typography.bodySmall,
+            color = ZenColors.InkFaint,
+        )
+        Spacer(Modifier.height(12.dp))
+        Text(pua.title, style = MaterialTheme.typography.labelLarge, color = ZenColors.CinnabarRed)
+        if (reading.question.isNotBlank()) {
+            Spacer(Modifier.height(4.dp))
+            Text("“${reading.question}”", style = MaterialTheme.typography.titleMedium, color = ZenColors.InkBlack)
+        }
+        Spacer(Modifier.height(16.dp))
+        ZenCard(Modifier.fillMaxWidth()) {
+            Text(
+                pua.headline(result),
+                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                color = ZenColors.CinnabarRed,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(pua.faces(result), style = MaterialTheme.typography.bodySmall, color = ZenColors.InkSoft, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(12.dp))
+            Text(pua.meaning(result), style = MaterialTheme.typography.titleMedium, color = ZenColors.InkBlack, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        }
+        Spacer(Modifier.height(16.dp))
+        ZenSecondaryButton(pua.share, onClick = { sharing = true }, modifier = Modifier.fillMaxWidth())
+        Spacer(Modifier.height(24.dp))
+        OutcomeSection(reading.outcome, reading.outcomeNote, onOutcome)
+        Spacer(Modifier.height(16.dp))
+        Text(pua.disclaimer, style = MaterialTheme.typography.bodySmall, color = ZenColors.InkFaint)
+        Spacer(Modifier.height(40.dp))
+    }
+    if (sharing) {
+        PuaShareSheet(puaShareContent(result, pua), log = log, onDismiss = { sharing = false })
     }
 }
 

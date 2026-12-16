@@ -8,6 +8,7 @@ import com.iching.ai.domain.model.Outcome
 import com.iching.ai.domain.model.QuestionCategory
 import com.iching.ai.domain.model.Reading
 import com.iching.ai.domain.repository.SiamSiRepository
+import com.iching.ai.domain.siamsi.PuaResult
 import com.iching.ai.domain.siamsi.SiamSiLevel
 import com.iching.ai.domain.siamsi.SiamSiPick
 import com.iching.ai.domain.siamsi.SiamSiSet
@@ -20,6 +21,7 @@ import com.iching.ai.domain.usecase.ObserveJournalUseCase
 import com.iching.ai.domain.usecase.SaveOutcomeUseCase
 import com.iching.ai.navigation.DivinationRoute
 import com.iching.ai.navigation.IChingRoute
+import com.iching.ai.navigation.PuaRoute
 import com.iching.ai.navigation.SiamSiPickRoute
 import com.iching.ai.navigation.SiamSiRoute
 import com.iching.ai.domain.model.AppLanguage
@@ -42,8 +44,14 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
 
-/** A journal row: an I Ching cast has its [primary] hexagram; a Siam Si draw has [siamsi] instead. */
-data class JournalEntry(val reading: Reading, val primary: Hexagram?, val relating: Hexagram?, val siamsi: SiamSiJournal? = null)
+/** A journal row: an I Ching cast has its [primary] hexagram; a Siam Si draw has [siamsi], a moon-block toss [pua]. */
+data class JournalEntry(
+    val reading: Reading,
+    val primary: Hexagram?,
+    val relating: Hexagram?,
+    val siamsi: SiamSiJournal? = null,
+    val pua: PuaResult? = null,
+)
 
 /** A Siam Si reading in the journal. [set] and [stick] are null when that set is no longer on the device. */
 data class SiamSiJournal(val pick: SiamSiPick, val set: SiamSiSet?, val stick: SiamSiStick?, val label: String)
@@ -52,7 +60,7 @@ enum class JournalFilter { ALL, ICHING, SIAMSI }
 
 fun filterJournal(readings: List<Reading>, filter: JournalFilter): List<Reading> = when (filter) {
     JournalFilter.ALL -> readings
-    JournalFilter.ICHING -> readings.filter { it.siamsi == null }
+    JournalFilter.ICHING -> readings.filter { it.siamsi == null && it.pua == null }
     JournalFilter.SIAMSI -> readings.filter { it.siamsi != null }
 }
 
@@ -69,6 +77,8 @@ fun siamsiRowLabel(
 
 /** The row for [reading], or null for a cast whose hexagram cannot be found. */
 fun journalEntry(reading: Reading, hexagrams: Map<Int, Hexagram>, sets: Map<String, SiamSiSet>, strings: JournalStrings, common: CommonStrings): JournalEntry? {
+    // A toss has neither tab of its own: it shows under All only.
+    reading.pua?.let { return JournalEntry(reading, primary = null, relating = null, pua = it) }
     val pick = reading.siamsi
     if (pick != null) {
         val set = sets[pick.setId]
@@ -103,7 +113,7 @@ fun journalMonths(entries: List<JournalEntry>, filter: JournalFilter, lang: AppL
         .filter {
             when (filter) {
                 JournalFilter.ALL -> true
-                JournalFilter.ICHING -> it.siamsi == null
+                JournalFilter.ICHING -> it.siamsi == null && it.pua == null
                 JournalFilter.SIAMSI -> it.siamsi != null
             }
         }
@@ -111,7 +121,7 @@ fun journalMonths(entries: List<JournalEntry>, filter: JournalFilter, lang: AppL
         .map { (label, list) -> JournalMonth(label, list) }
 
 /** How far a reading has come, shown as the coloured line of its row. */
-enum class JournalStatus { GUIDED, HERMIT_WAITING, SCRIPTURE, SLIP_INTERPRETED, SLIP_WAITING }
+enum class JournalStatus { GUIDED, HERMIT_WAITING, SCRIPTURE, SLIP_INTERPRETED, SLIP_WAITING, PUA }
 
 /** What the pill at the end of a row does. */
 sealed interface JournalAction {
@@ -126,10 +136,14 @@ sealed interface JournalAction {
 
     /** The slip has no interpretation yet. */
     data class Interpret(val route: SiamSiRoute) : JournalAction
+
+    /** Toss the moon blocks again, with a new question. */
+    data class TossAgain(val route: PuaRoute) : JournalAction
 }
 
 fun journalStatus(entry: JournalEntry): JournalStatus {
     val reading = entry.reading
+    if (entry.pua != null) return JournalStatus.PUA
     if (entry.siamsi != null) return if (reading.interpretation.isNotBlank()) JournalStatus.SLIP_INTERPRETED else JournalStatus.SLIP_WAITING
     return when {
         reading.source != InterpretationSource.SCRIPTURE -> JournalStatus.GUIDED
@@ -141,6 +155,7 @@ fun journalStatus(entry: JournalEntry): JournalStatus {
 /** The row's pill, or null where there is nothing to carry on: a year reading, or a slip whose set is gone. */
 fun journalAction(entry: JournalEntry): JournalAction? {
     val reading = entry.reading
+    if (entry.pua != null) return JournalAction.TossAgain(PuaRoute)
     val slip = entry.siamsi
     if (slip != null) {
         siamsiInterpretRoute(reading)?.takeIf { slip.set != null }?.let { return JournalAction.Interpret(it) }
@@ -167,6 +182,10 @@ private fun journalHaystack(entry: JournalEntry, lang: AppLanguage, common: Comm
         }
         entry.siamsi?.let { s ->
             add(s.label); add(s.set?.name ?: s.pick.setId); add(s.pick.number.toString())
+        }
+        entry.pua?.let { r ->
+            val pua = stringsFor(lang).pua
+            add(pua.journalTitle(r)); add(pua.headline(r)); add(pua.meaning(r))
         }
         entry.reading.category?.let { add(common.category(it)); add(it.labelTh) }
     }.joinToString(" "),

@@ -378,6 +378,33 @@ prayer.prayedSiamsi	อธิษฐานแล้ว เริ่มเขย�
 prayer.title	ตั้งจิตอธิษฐาน	Make your prayer
 prayer.iching(text)	PrayerText(lines=[[PrayerPart(text=ข้าพเจ้า , blank=false), PrayerPart(text=(ชื่อ นามสกุล), blank=true)], [PrayerPart(text=ขอคารวะฟ้าและดิน, blank=false)], [PrayerPart(text=ผู้รู้แจ้งในความเปลี่ยนแปลงทั้งปวง, blank=false)], [PrayerPart(text=ข้าพเจ้าตั้งจิตถามเรื่อง “‹x›”, blank=false)], [PrayerPart(text=ขอเหรียญทั้งสามที่จะโยนหกครั้งนี้, blank=false)], [PrayerPart(text=ชี้ทางแก่ข้าพเจ้าด้วยเถิด, blank=false)]])	PrayerText(lines=[[PrayerPart(text=I, , blank=false), PrayerPart(text=(your name), blank=true), PrayerPart(text=,, blank=false)], [PrayerPart(text=bow to Heaven and Earth, who know every change., blank=false)], [PrayerPart(text=I ask: “‹x›”, blank=false)], [PrayerPart(text=May these three coins, tossed six times, show me the way., blank=false)]])
 prayer.siamsi(text)	PrayerText(lines=[[PrayerPart(text=ข้าพเจ้า , blank=false), PrayerPart(text=(ชื่อ นามสกุล), blank=true)], [PrayerPart(text=ขอน้อมจิตอธิษฐาน, blank=false)], [PrayerPart(text=ต่อสิ่งศักดิ์สิทธิ์ทั้งหลาย, blank=false)], [PrayerPart(text=ข้าพเจ้ามีเรื่องค้างคาใจ, blank=false)], [PrayerPart(text=คือเรื่อง , blank=false), PrayerPart(text=(นึกถึงเรื่องนั้น), blank=true)], [PrayerPart(text=ขอ‹x›, blank=false)], [PrayerPart(text=ที่จะเสี่ยงต่อไปนี้, blank=false)], [PrayerPart(text=ชี้ทางที่ถูกที่ควรแก่ข้าพเจ้าด้วยเถิด, blank=false)]])	PrayerText(lines=[[PrayerPart(text=I, , blank=false), PrayerPart(text=(your name), blank=true), PrayerPart(text=,, blank=false)], [PrayerPart(text=pray with an open heart to all that is sacred., blank=false)], [PrayerPart(text=Something weighs on my mind: , blank=false), PrayerPart(text=(think of it now), blank=true), PrayerPart(text=., blank=false)], [PrayerPart(text=May the ‹x› I am about to draw show me the right path., blank=false)]])
+pua.faces(SAK)	คว่ำหนึ่ง หงายหนึ่ง	One down, one up
+pua.faces(LAUGH)	หงายทั้งคู่	Both face up
+pua.faces(NO)	คว่ำทั้งคู่	Both face down
+pua.askAgainNote	ถ้าจะถามอีก ให้ถามเรื่องใหม่ หรือถามให้ชัดขึ้น ไม่ควรโยนซ้ำจนกว่าจะได้คำตอบที่อยากได้	To ask again, ask something new or ask more clearly. Do not keep tossing until you get the answer you want.
+pua.cardBody	ตั้งคำถามที่ตอบได้ว่าใช่หรือไม่ แล้วโยนไม้ปัวถามเทพ	Ask a question that has a yes-or-no answer, then toss the moon blocks to ask the gods.
+pua.cardTagline	ถามใช่หรือไม่ ด้วยไม้ปัวคู่	Ask a yes-or-no question
+pua.disclaimer	การโยนไม้ปัวเพื่อความบันเทิงและการสะท้อนคิด ไม่ใช่คำแนะนำทางการแพทย์ กฎหมาย หรือการเงิน	The moon blocks are for entertainment and reflection, not medical, legal or financial advice.
+pua.intro	ตั้งคำถามที่ตอบได้ว่าใช่หรือไม่ แล้วโยนไม้ปัวถามเทพ	Ask a question that has a yes-or-no answer, then toss the moon blocks to ask the gods.
+pua.journalAction	โยนอีก	Toss again
+pua.newQuestion	ถามคำถามใหม่	Ask a new question
+pua.questionHint	พิมพ์คำถาม หรืออธิษฐานในใจก็ได้	Type your question, or pray in silence
+pua.saved	บันทึกลงบันทึกชะตาแล้ว	Saved to your journal
+pua.share	แชร์ผล	Share the result
+pua.shareBrand	อี้จิง AI · ไม้ปัว	I Ching AI · Moon blocks
+pua.title	โยนไม้ปัว	Moon blocks
+pua.toss	โยนไม้ปัว	Toss the blocks
+pua.tossAgain	โยนอีกครั้ง	Toss again
+pua.tossPrompt	แตะไม้ปัว หรือเขย่าโทรศัพท์เพื่อโยน	Tap the blocks or shake your phone to toss
+pua.headline(SAK)	ศักดิ์ · เทพตอบรับ	Sacred · the gods agree
+pua.headline(LAUGH)	หัวเราะ · ยังไม่ตอบ	Laughing · no answer yet
+pua.headline(NO)	ไม่ · เทพไม่รับ	No · the gods decline
+pua.journalTitle(SAK)	โยนไม้ปัว · ศักดิ์	Moon blocks · Sacred
+pua.journalTitle(LAUGH)	โยนไม้ปัว · หัวเราะ	Moon blocks · Laughing
+pua.journalTitle(NO)	โยนไม้ปัว · ไม่	Moon blocks · No
+pua.meaning(SAK)	ใช่ หรือทำได้	Yes, or go ahead.
+pua.meaning(LAUGH)	คำถามยังไม่ชัด ลองถามใหม่ให้ชัดขึ้น	The question is not clear yet. Ask it again more clearly.
+pua.meaning(NO)	ไม่ใช่ หรือยังไม่ควรในตอนนี้	No, or not for now.
 reading.aiDisclaimer	เนื้อหาคำทำนายสร้างโดย AI อ้างอิงคัมภีร์อี้จิง · เพื่อความบันเทิงและการสะท้อนคิด ไม่ใช่คำแนะนำทางการแพทย์ กฎหมาย หรือการเงิน	This reading is written by AI from the I Ching text · for reflection and entertainment, not medical, legal or financial advice
 reading.allLinesChange	เส้นทั้งหกแปร	All six lines changing
 reading.changesInto	เปลี่ยนเป็น	Changes into
