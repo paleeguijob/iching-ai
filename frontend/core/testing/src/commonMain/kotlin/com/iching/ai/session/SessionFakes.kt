@@ -291,6 +291,8 @@ object NoNotifications : NativeNotifications {
     override fun requestPermission(callback: ResultCallback) = callback.onResult("denied", null)
     override fun setDailySubscribed(enabled: Boolean, topic: String, otherTopic: String, callback: ResultCallback) = callback.onResult("ok", null)
     override fun openSystemSettings() = Unit
+    override fun scheduleWishReminder(readingId: String, journalId: Long, atMillis: Long, title: String, body: String) = Unit
+    override fun cancelWishReminder(readingId: String) = Unit
 }
 
 class CountingSettings(initial: AppSettings = AppSettings()) : SettingsRepository {

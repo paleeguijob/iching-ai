@@ -65,6 +65,11 @@ class AndroidNotifications(private val context: Context) : NativeNotifications {
         }
     }
 
+    override fun scheduleWishReminder(readingId: String, journalId: Long, atMillis: Long, title: String, body: String) =
+        WishReminderWorker.schedule(context, readingId, journalId, atMillis, title, body)
+
+    override fun cancelWishReminder(readingId: String) = WishReminderWorker.cancel(context, readingId)
+
     override fun openSystemSettings() {
         context.startActivity(
             Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)

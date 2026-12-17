@@ -46,6 +46,10 @@ class SettingsViewModel(
     private val session: AppSession,
     private val api: OracleApi,
     private val languageHolder: AppLanguageHolder,
+    /** Sets or cancels every wish's device reminder to match the switch. */
+    private val resyncWishReminders: suspend () -> Unit = {},
+    /** Debug builds only: a wish reminder a minute from now, for checking the notification and its tap. */
+    private val testWishReminder: suspend () -> Unit = {},
 ) : ViewModel() {
     private val strings: SettingsStrings get() = languageHolder.strings.settings
 
@@ -116,6 +120,18 @@ class SettingsViewModel(
 
     fun setSound(enabled: Boolean) {
         viewModelScope.launch { updateSettings { it.copy(soundEnabled = enabled) } }
+    }
+
+    /** "เตือนคำขอ": off cancels every reminder set; on sets them again for the wishes still waiting. */
+    fun setWishReminders(enabled: Boolean) {
+        viewModelScope.launch {
+            updateSettings { it.copy(wishRemindersEnabled = enabled) }
+            resyncWishReminders()
+        }
+    }
+
+    fun testWishReminder() {
+        viewModelScope.launch { testWishReminder.invoke() }
     }
 
     /** Debug builds only: the switch that lifts the daily limits for testing. */

@@ -166,6 +166,13 @@ interface WishStrings {
     val backToJournal: String
     val fulfilledShareLabel: String
     fun fulfilledShareDays(days: Int): String
+
+    // ---- reminders (spec 8.3) ----
+    val reminderTitle: String
+    /** Never the wish: the category and the months only. */
+    fun reminderBody(category: WishCategory, months: Int): String
+    val remindersSetting: String
+    val remindersSettingSubtitle: String
 }
 
 
@@ -345,6 +352,12 @@ object ThWishStrings : WishStrings {
     override val backToJournal = "กลับบันทึกชะตา"
     override val fulfilledShareLabel = "คำขอสมหวังแล้ว"
     override fun fulfilledShareDays(days: Int) = "ขอ–สมหวัง ${n(days)} วัน"
+
+    override val reminderTitle = "คำขอของท่าน"
+    override fun reminderBody(category: WishCategory, months: Int) =
+        "ครบ ${n(months)} เดือนของคำขอเรื่อง${category(category)}แล้ว คำขอนี้สมหวังหรือยัง"
+    override val remindersSetting = "เตือนคำขอ"
+    override val remindersSettingSubtitle = "ถามว่าคำขอสมหวังหรือยัง เมื่อถึงเวลาที่ท่านเลือกไว้"
 }
 
 object EnWishStrings : WishStrings {
@@ -520,4 +533,10 @@ object EnWishStrings : WishStrings {
     override val backToJournal = "Back to the journal"
     override val fulfilledShareLabel = "A wish came true"
     override fun fulfilledShareDays(days: Int) = if (days == 1) "Wished and fulfilled within a day" else "Wished to fulfilled: $days days"
+
+    override val reminderTitle = "Your wish"
+    override fun reminderBody(category: WishCategory, months: Int) =
+        "It's been ${if (months == 1) "a month" else "$months months"} since your wish about ${category(category).lowercase()}. Has it come true?"
+    override val remindersSetting = "Wish reminders"
+    override val remindersSettingSubtitle = "Asks whether a wish came true, at the time you chose"
 }

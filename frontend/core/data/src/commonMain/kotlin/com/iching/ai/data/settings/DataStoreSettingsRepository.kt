@@ -36,6 +36,7 @@ class DataStoreSettingsRepository(
             prefs.writeStreak(next.streak)
             prefs[SELECTED_THEME] = next.selectedTheme.wire
             prefs[DAILY_PUSH_ENABLED] = next.dailyPushEnabled
+            prefs[WISH_REMINDERS] = next.wishRemindersEnabled
             prefs[DAILY_PUSH_SYNCED] = next.dailyPushSynced
             prefs[PUSH_PROMPT_SHOWN] = next.pushPromptShown
             prefs[DIVINATION_MODE] = next.divinationMode.wire
@@ -91,6 +92,7 @@ class DataStoreSettingsRepository(
         ),
         selectedTheme = AppTheme.fromWire(this[SELECTED_THEME]) ?: AppTheme.INK_PAPER,
         dailyPushEnabled = this[DAILY_PUSH_ENABLED] ?: false,
+        wishRemindersEnabled = this[WISH_REMINDERS] ?: true,
         dailyPushSynced = this[DAILY_PUSH_SYNCED] ?: true,
         pushPromptShown = this[PUSH_PROMPT_SHOWN] ?: false,
         divinationMode = DivinationMode.fromWire(this[DIVINATION_MODE]) ?: DivinationMode.ICHING,
@@ -132,6 +134,7 @@ class DataStoreSettingsRepository(
         val UNLOCKED_THEMES = stringPreferencesKey("unlocked_themes")
         val SELECTED_THEME = stringPreferencesKey("selected_theme")
         val DAILY_PUSH_ENABLED = booleanPreferencesKey("daily_push_enabled")
+        val WISH_REMINDERS = booleanPreferencesKey("wish_reminders_enabled")
         val DAILY_PUSH_SYNCED = booleanPreferencesKey("daily_push_synced")
         val PUSH_PROMPT_SHOWN = booleanPreferencesKey("push_prompt_shown")
         val DIVINATION_MODE = stringPreferencesKey("divination_mode")

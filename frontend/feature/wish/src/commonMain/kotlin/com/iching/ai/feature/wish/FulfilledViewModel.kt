@@ -30,6 +30,8 @@ class FulfilledViewModel(
     private val saveStatus: suspend (Long, (WishInfo) -> WishInfo) -> Reading?,
     private val log: (String, Map<String, String>) -> Unit,
     private val now: () -> Long,
+    /** Clears the device's reminder once the wish is closed. */
+    private val remind: suspend (Reading) -> Unit = {},
 ) : ViewModel() {
     private val _state = MutableStateFlow<FulfilledUi?>(null)
     val state: StateFlow<FulfilledUi?> = _state.asStateFlow()
@@ -57,7 +59,8 @@ class FulfilledViewModel(
         if (ui.thanked || lighting) return
         lighting = true
         viewModelScope.launch {
-            saveStatus(journalId) { it.thanked(now()) } ?: return@launch
+            val saved = saveStatus(journalId) { it.thanked(now()) } ?: return@launch
+            remind(saved)
             _state.value = ui.copy(thanked = true)
             log("wish_outcome", mapOf("outcome" to "thanked", "days" to ui.days.toString()))
         }

@@ -52,7 +52,7 @@ class WishLifecycleTest {
     fun notYetPutsTheReminderAMonthOn() {
         val next = info(WishStatus.READ, remindAt = 30 * DAY).notYet(now = 31 * DAY)
         assertEquals(WishStatus.READ, next.status)
-        assertEquals(61 * DAY, next.remindAtMillis)
+        assertEquals(wishRemindAt(31 * DAY, 1), next.remindAtMillis)
     }
 
     @Test
@@ -93,9 +93,10 @@ class SaveWishStatusTest {
         val journal = com.iching.ai.domain.FakeJournal(read)
         val sent = mutableListOf<Triple<String, WishStatus, Long?>>()
         val saved = SaveWishStatusUseCase(journal) { id, s, at -> sent += Triple(id, s, at) }(1) { it.notYet(now = 31 * DAY) }
-        assertEquals(61 * DAY, journal.get(1)?.wish?.remindAtMillis)
-        assertEquals(listOf(Triple<String, WishStatus, Long?>("w1", WishStatus.READ, 61 * DAY)), sent)
-        assertEquals(61 * DAY, saved?.wish?.remindAtMillis)
+        val at = wishRemindAt(31 * DAY, 1)
+        assertEquals(at, journal.get(1)?.wish?.remindAtMillis)
+        assertEquals(listOf(Triple<String, WishStatus, Long?>("w1", WishStatus.READ, at)), sent)
+        assertEquals(at, saved?.wish?.remindAtMillis)
         // The row as stored, not as shown: a blank interpretation stays blank.
         assertEquals("", journal.get(1)?.interpretation)
     }

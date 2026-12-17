@@ -122,6 +122,29 @@ final class IosNotifications: NSObject, NativeNotifications {
         group.notify(queue: .main) { finish(firstError.map { $0.localizedDescription }) }
     }
 
+    /// A local notification for one wish at its reminder time, under "wish-{readingId}" so a new time replaces it.
+    /// Local notifications need no APNs, only the permission.
+    func scheduleWishReminder(readingId: String, journalId: Int64, atMillis: Int64, title: String, body: String) {
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.body = body
+        content.sound = .default
+        content.userInfo = ["type": "wish", "journalId": NSNumber(value: journalId)]
+        let date = Date(timeIntervalSince1970: TimeInterval(atMillis) / 1000)
+        let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+        let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
+        let request = UNNotificationRequest(identifier: "wish-\(readingId)", content: content, trigger: trigger)
+        UNUserNotificationCenter.current().add(request) { error in
+            if let error { NSLog("IosNotifications: wish reminder failed: %@", error.localizedDescription) }
+        }
+    }
+
+    func cancelWishReminder(readingId: String) {
+        let id = "wish-\(readingId)"
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [id])
+        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [id])
+    }
+
     func openSystemSettings() {
         let raw: String
         if #available(iOS 16.0, *) {

@@ -352,6 +352,8 @@ class JournalEntryViewModel(
     private val log: (String, Map<String, String>) -> Unit = { _, _ -> },
     private val saveWishStatus: SaveWishStatusUseCase? = null,
     private val now: () -> Long = { Clock.System.now().toEpochMilliseconds() },
+    /** Sets or clears the device's reminder to match a wish just changed. */
+    private val remind: suspend (Reading) -> Unit = {},
 ) : ViewModel() {
     private val _entry = MutableStateFlow<JournalEntry?>(null)
     val entry: StateFlow<JournalEntry?> = _entry.asStateFlow()
@@ -368,6 +370,7 @@ class JournalEntryViewModel(
         val at = now()
         viewModelScope.launch {
             val saved = save(current.reading.id) { change(it, at) } ?: return@launch
+            remind(saved)
             _entry.value = current.copy(reading = current.reading.copy(wish = saved.wish))
             log("wish_outcome", mapOf("outcome" to outcome, "days" to daysBetween(current.reading.createdAtMillis, at).toString()))
             then()

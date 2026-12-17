@@ -36,6 +36,8 @@ private class FakeNotifications : NativeNotifications {
     val topics = mutableListOf<String>()
     val others = mutableListOf<String>()
     override fun isSupported() = true
+    override fun scheduleWishReminder(readingId: String, journalId: Long, atMillis: Long, title: String, body: String) = Unit
+    override fun cancelWishReminder(readingId: String) = Unit
     override fun permissionGranted() = granted
     override fun requestPermission(callback: ResultCallback) {
         granted = grantOnRequest

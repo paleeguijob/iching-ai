@@ -29,7 +29,7 @@ fun wishReadExpired(castAtMillis: Long, now: Long): Boolean = now - castAtMillis
 fun WishInfo.fulfilled(now: Long) = copy(status = WishStatus.FULFILLED, fulfilledAtMillis = now, remindAtMillis = null)
 
 /** "ยังไม่สมหวัง": asked again a month from now. */
-fun WishInfo.notYet(now: Long) = copy(remindAtMillis = now + WISH_MONTH_MILLIS)
+fun WishInfo.notYet(now: Long) = copy(remindAtMillis = wishRemindAt(now, 1))
 
 fun WishInfo.withdrawn() = copy(status = WishStatus.WITHDRAWN, remindAtMillis = null)
 

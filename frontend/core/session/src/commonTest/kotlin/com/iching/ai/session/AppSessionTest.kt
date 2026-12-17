@@ -41,8 +41,13 @@ class AppSessionTest {
     private val api = FakeApi()
     private val journal = FakeJournal()
 
+    private var merges = 0
+
     private fun session(scope: CoroutineScope, settings: SettingsRepository = NoSettings) = FakeAuth().let { auth ->
-        AppSession(NativeBridges(auth, purchases, NoAds, NoAnalytics, NoNotifications), FirebaseApiSession(auth), api, journal, settings, scope)
+        AppSession(
+            NativeBridges(auth, purchases, NoAds, NoAnalytics, NoNotifications), FirebaseApiSession(auth), api, journal, settings, scope,
+            onJournalMerged = { merges++ },
+        )
     }
 
     private fun TestScope.started(settings: SettingsRepository = NoSettings): AppSession = session(backgroundScope, settings).also {
@@ -203,6 +208,15 @@ class AppSessionTest {
         started()
 
         assertEquals(listOf(unsyncedReading), journal.merged)
+    }
+
+    @Test
+    fun readingsBackFromTheServerSetTheirRemindersAgain() = runTest {
+        val session = started()
+        val before = merges
+        api.serverReadings = listOf(unsyncedReading)
+        session.syncJournal()
+        assertEquals(before + 1, merges)
     }
 
     @Test

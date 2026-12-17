@@ -41,7 +41,11 @@ import com.iching.ai.feature.siamsi.SiamSiHomeViewModel
 import com.iching.ai.feature.siamsi.SiamSiViewModel
 import com.iching.ai.feature.siamsi.PuaViewModel
 import com.iching.ai.domain.repository.JournalRepository
+import com.iching.ai.domain.repository.SettingsRepository
 import com.iching.ai.domain.wish.SaveWishStatusUseCase
+import com.iching.ai.domain.wish.WishAlarms
+import com.iching.ai.domain.wish.WishCategory
+import com.iching.ai.domain.wish.WishReminders
 import com.iching.ai.feature.wish.FulfilledViewModel
 import com.iching.ai.feature.wish.WishViewModel
 import com.iching.ai.feature.year.YearViewModel
@@ -56,6 +60,7 @@ import com.iching.ai.ui.strings.effectiveLanguage
 import kotlin.time.Clock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.SupervisorJob
 import org.koin.core.context.startKoin
 import org.koin.core.module.Module
@@ -100,6 +105,22 @@ fun platformModule(bridges: NativeBridges): Module = module {
             journal = get(),
             settings = get(),
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
+            onJournalMerged = { get<WishReminders>().resync(get<JournalRepository>().observeAll().first()) },
+        )
+    }
+    single {
+        val native = get<NativeBridges>().notifications
+        val settings = get<SettingsRepository>()
+        WishReminders(
+            alarms = object : WishAlarms {
+                override fun schedule(key: String, journalId: Long, atMillis: Long, title: String, body: String) =
+                    native.scheduleWishReminder(key, journalId, atMillis, title, body)
+                override fun cancel(key: String) = native.cancelWishReminder(key)
+            },
+            enabled = { settings.settings.first().wishRemindersEnabled },
+            // Worded in the language of the moment the reminder is set.
+            text = { category, months -> get<AppLanguageHolder>().strings.wish.let { it.reminderTitle to it.reminderBody(category, months) } },
+            now = { Clock.System.now().toEpochMilliseconds() },
         )
     }
     single {
@@ -238,10 +259,11 @@ val presentationModule = module {
             now = { Clock.System.now().toEpochMilliseconds() },
             hexagram = { id -> getHexagram(id) },
             load = journal::get,
+            remind = get<WishReminders>()::schedule,
         )
     }
     viewModelOf(::JournalViewModel)
-    viewModel { params -> JournalEntryViewModel(params.get(), get(), get(), get(), get(), get(), get(), get<AppSession>()::log, get<SaveWishStatusUseCase>()) }
+    viewModel { params -> JournalEntryViewModel(params.get(), get(), get(), get(), get(), get(), get(), get<AppSession>()::log, get<SaveWishStatusUseCase>(), remind = get<WishReminders>()::schedule) }
     viewModel { params ->
         val journal = get<JournalRepository>()
         val save = get<SaveWishStatusUseCase>()
@@ -253,7 +275,22 @@ val presentationModule = module {
             now = { Clock.System.now().toEpochMilliseconds() },
         )
     }
-    viewModelOf(::SettingsViewModel)
+    viewModel {
+        SettingsViewModel(
+            get(), get(), get(), get(), get(),
+            resyncWishReminders = { get<WishReminders>().resync(get<JournalRepository>().observeAll().first()) },
+            testWishReminder = {
+                val newest = get<JournalRepository>().observeAll().first().maxByOrNull { it.createdAtMillis }
+                if (newest != null) {
+                    val wish = get<AppLanguageHolder>().strings.wish
+                    get<NativeBridges>().notifications.scheduleWishReminder(
+                        "debug", newest.id, Clock.System.now().toEpochMilliseconds() + 60_000,
+                        wish.reminderTitle, wish.reminderBody(newest.wish?.category ?: WishCategory.WORK, 1),
+                    )
+                }
+            },
+        )
+    }
     viewModelOf(::PaywallViewModel)
 }
 

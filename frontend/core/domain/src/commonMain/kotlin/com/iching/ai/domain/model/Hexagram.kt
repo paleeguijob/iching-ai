@@ -128,6 +128,8 @@ data class AppSettings(
     val streak: StreakState = StreakState(),
     val selectedTheme: AppTheme = AppTheme.INK_PAPER,
     val dailyPushEnabled: Boolean = false,
+    /** The device's reminders for wishes ("เตือนคำขอ"); off cancels every one set. */
+    val wishRemindersEnabled: Boolean = true,
     /** False while the FCM topic subscription still has to catch up with [dailyPushEnabled]. */
     val dailyPushSynced: Boolean = true,
     val pushPromptShown: Boolean = false,

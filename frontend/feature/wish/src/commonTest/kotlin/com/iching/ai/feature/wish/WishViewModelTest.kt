@@ -218,7 +218,10 @@ class WishViewModelTest {
         now = { 1_000L },
         hexagram = { id -> hex(id) },
         load = { id -> saved[id] },
+        remind = { reminded += it },
     )
+
+    private val reminded = mutableListOf<Reading>()
 
     private fun WishViewModel.toPay() {
         api.wishCastResult = WishCastResult.Cast(this@WishViewModelTest.cast)
@@ -276,6 +279,8 @@ class WishViewModelTest {
         assertEquals("[ทางของคำขอ] ก", row.interpretation)
         assertEquals(WishStatus.READ, row.wish!!.status)
         assertEquals(1_000L, row.wish!!.readAtMillis)
+        // The default month is set on the device as soon as the sage has spoken.
+        assertEquals(com.iching.ai.domain.wish.wishRemindAt(1_000L, 1), reminded.single().wish!!.remindAtMillis)
         assertEquals("wish_read" to mapOf("charge" to "coins", "festival" to "none", "silent" to "false"), logged.last { it.first == "wish_read" })
     }
 
@@ -343,13 +348,15 @@ class WishViewModelTest {
         scheduler.advanceUntilIdle()
         vm.setReminder(1)
         scheduler.advanceUntilIdle()
-        val at = 1_000L + 30L * 86_400_000L
+        val at = com.iching.ai.domain.wish.wishRemindAt(1_000L, 1)
         assertEquals(Triple("w1", WishStatus.READ, at as Long?), api.wishStatuses.last())
         assertEquals(at, saved.values.single().wish!!.remindAtMillis)
+        assertEquals(at, reminded.last().wish!!.remindAtMillis)
         assertEquals("wish_reminder_set" to mapOf("months" to "1"), logged.last())
         vm.setReminder(null)
         scheduler.advanceUntilIdle()
         assertNull(saved.values.single().wish!!.remindAtMillis)
+        assertNull(reminded.last().wish!!.remindAtMillis)
         assertNull(api.wishStatuses.last().third)
     }
 

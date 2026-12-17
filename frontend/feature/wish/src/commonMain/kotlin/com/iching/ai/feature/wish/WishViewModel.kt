@@ -29,6 +29,7 @@ import com.iching.ai.domain.wish.WishPayState
 import com.iching.ai.domain.wish.WishStatus
 import com.iching.ai.domain.wish.wire
 import com.iching.ai.domain.wish.wishPayState
+import com.iching.ai.domain.wish.wishRemindAt
 import com.iching.ai.oracle.reportInterpretation
 import com.iching.ai.session.PurchaseResult
 import com.iching.ai.domain.wish.WishRite
@@ -71,7 +72,6 @@ data class WishReadingUi(
 
 private const val LINES = 6
 private const val TOSS_ANIMATION_MILLIS = 900L
-private const val MONTH_MILLIS = 30L * 86_400_000L
 /** Screen 9 starts on "๑ เดือน" (spec 4.9). */
 const val DEFAULT_REMINDER_MONTHS = 1
 
@@ -95,6 +95,8 @@ class WishViewModel(
     private val hexagram: suspend (Int) -> Hexagram? = { null },
     /** Reads a wish back from the journal, for [resume]. */
     private val load: suspend (Long) -> Reading? = { null },
+    /** Sets the device's own reminder to match a saved wish. */
+    private val remind: suspend (Reading) -> Unit = {},
 ) : ViewModel() {
     private val _rite = MutableStateFlow(WishRite())
     val rite: StateFlow<WishRite> = _rite.asStateFlow()
@@ -362,10 +364,11 @@ class WishViewModel(
                 val words = text.toString().trim()
                 _reading.update { it.copy(text = words, streaming = false, done = true, shareSummary = event.shareSummary) }
                 val at = now()
-                val remindAt = at + DEFAULT_REMINDER_MONTHS * MONTH_MILLIS
+                val remindAt = wishRemindAt(at, DEFAULT_REMINDER_MONTHS)
                 persist {
                     it.copy(interpretation = words, source = InterpretationSource.AI, wish = it.wish?.copy(status = WishStatus.READ, readAtMillis = at, remindAtMillis = remindAt))
                 }
+                journal?.let { remind(it) }
                 // The reminder starts on "๑ เดือน" (spec 4.9) whether or not the seeker touches it.
                 _cast.value?.let { c -> runCatching { api.saveWishStatus(c.readingId, WishStatus.READ, remindAt) } }
                 log(
@@ -420,10 +423,12 @@ class WishViewModel(
     /** Sets or clears the reminder, on the server and in the journal; the device alarm follows in the screen. */
     fun setReminder(months: Int?) {
         val c = _cast.value ?: return
-        val at = months?.let { now() + it * MONTH_MILLIS }
+        val from = journal?.wish?.readAtMillis ?: now()
+        val at = months?.let { wishRemindAt(from, it) }
         _reading.update { it.copy(reminderMonths = months) }
         viewModelScope.launch {
             persist { it.copy(wish = it.wish?.copy(remindAtMillis = at)) }
+            journal?.let { remind(it) }
             runCatching { api.saveWishStatus(c.readingId, WishStatus.READ, at) }
             log("wish_reminder_set", mapOf("months" to (months?.toString() ?: "none")))
         }

@@ -55,6 +55,8 @@ class AppSession(
     private val settings: SettingsRepository,
     private val scope: CoroutineScope,
     private val nowMillis: () -> Long = { Clock.System.now().toEpochMilliseconds() },
+    /** Runs after server readings were added on this device: their wishes' reminders are set again here. */
+    private val onJournalMerged: suspend () -> Unit = {},
 ) {
     private val _status = MutableStateFlow(AccountStatus.UNKNOWN_FREE)
     val status: StateFlow<AccountStatus> = _status.asStateFlow()
@@ -268,7 +270,17 @@ class AppSession(
     /** Copies server readings that are missing on this device (e.g. after reinstalling or signing in on a new one). */
     suspend fun syncJournal(): Result<Int> = try {
         syncPending()
-        Result.success(journal.mergeFromServer(api.readings()))
+        val added = journal.mergeFromServer(api.readings())
+        if (added > 0) {
+            try {
+                onJournalMerged()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                bridges.analytics.recordError("wish_reminders: ${e.message}")
+            }
+        }
+        Result.success(added)
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
