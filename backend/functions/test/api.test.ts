@@ -1923,5 +1923,19 @@ describe("api", () => {
       assert.deepEqual(readings.map((r) => r.id), [id]);
       assert.equal(readings[0].wish!.status, "cast");
     });
+
+    it("a free journal still syncs when the wish query fails (index building)", async () => {
+      giveCoins(5);
+      const d = new FakeRes();
+      await handle(req("POST", "/divine", { question: "งานใหม่" }), d);
+      store.listWishReadings = async () => {
+        throw new Error("9 FAILED_PRECONDITION: The query requires an index");
+      };
+      const list = new FakeRes();
+      await handle(req("GET", "/readings"), list);
+      assert.equal(list.code, 200);
+      const readings = (list.payload as { readings: { question: string }[] }).readings;
+      assert.deepEqual(readings.map((r) => r.question), ["งานใหม่"]);
+    });
   });
 });

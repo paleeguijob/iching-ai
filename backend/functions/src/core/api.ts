@@ -703,10 +703,15 @@ export function createApi(deps: Deps) {
         const cards = req.query.format === "cards";
         const listed = await deps.store.listReadings(uid, limit, since);
         // Wishes are paid for and wait months to come true, so a free journal keeps them past its days.
+        // Old apps sync here too: a failing wish query (an index still building) must not cost them their journal.
         if (since !== undefined) {
-          const seen = new Set(listed.map((r) => r.id));
-          listed.push(...(await deps.store.listWishReadings(uid, limit)).filter((r) => !seen.has(r.id)));
-          listed.sort((a, b) => b.createdAt - a.createdAt);
+          try {
+            const seen = new Set(listed.map((r) => r.id));
+            listed.push(...(await deps.store.listWishReadings(uid, limit)).filter((r) => !seen.has(r.id)));
+            listed.sort((a, b) => b.createdAt - a.createdAt);
+          } catch (e) {
+            deps.log.error("wish_list_failed", { uid, detail: String(e) });
+          }
         }
         const readings = listed.map(toClientReading);
         res.status(200).json({
