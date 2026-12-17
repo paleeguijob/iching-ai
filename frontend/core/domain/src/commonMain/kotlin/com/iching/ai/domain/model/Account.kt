@@ -78,6 +78,8 @@ data class AccountStatus(
     /** The Chinese New Year campaign; null when the server runs none. */
     val campaign: CampaignStatus? = null,
     val siamsi: SiamSiStatus = SiamSiStatus(),
+    /** The server's switch for the moon blocks on Home (no AI, no quota). */
+    val puaEnabled: Boolean = false,
     /** The poster while one runs; the server leaves it out outside its window, and a free-only one for Premium. */
     val poster: PosterStatus? = null,
     /** Home's banner carousel in display order, already filtered by the server for this seeker and language. */

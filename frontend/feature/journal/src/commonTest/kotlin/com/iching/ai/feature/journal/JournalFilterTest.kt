@@ -6,12 +6,15 @@ import com.iching.ai.domain.model.InterpretationSource
 import com.iching.ai.domain.model.LineType
 import com.iching.ai.domain.model.QuestionCategory
 import com.iching.ai.domain.model.Reading
+import com.iching.ai.domain.siamsi.PuaResult
+import com.iching.ai.domain.siamsi.PuaRite
 import com.iching.ai.domain.siamsi.SiamSiLevel
 import com.iching.ai.domain.siamsi.SiamSiPick
 import com.iching.ai.domain.siamsi.SiamSiSet
 import com.iching.ai.domain.siamsi.SiamSiStick
 import com.iching.ai.navigation.DivinationRoute
 import com.iching.ai.navigation.IChingRoute
+import com.iching.ai.navigation.PuaRoute
 import com.iching.ai.navigation.SiamSiPickRoute
 import com.iching.ai.ui.strings.TH_STRINGS
 import kotlin.test.Test
@@ -35,6 +38,11 @@ private fun siamsi(id: Long, set: String = "guanyin100", number: Int = 17, words
     id = id, question = "q", createdAtMillis = id, lines = emptyList(), primaryId = 0, relatingId = null,
     interpretation = words, source = if (words.isEmpty()) InterpretationSource.SCRIPTURE else InterpretationSource.AI,
     siamsi = SiamSiPick(set, number),
+)
+
+private fun pua(id: Long, result: PuaResult = PuaResult.SAK, question: String = "ไปดีไหม", saks: Int = 3) = Reading(
+    id = id, question = question, createdAtMillis = id, lines = emptyList(), primaryId = 0, relatingId = null,
+    interpretation = "", source = InterpretationSource.SCRIPTURE, pua = result, puaSaks = saks,
 )
 
 private fun stick(n: Int, level: SiamSiLevel, label: String? = null) =
@@ -141,5 +149,39 @@ class JournalFilterTest {
         assertEquals(listOf(1L), journalMonths(entries, JournalFilter.ICHING, AppLanguage.TH).flatMap { m -> m.entries.map { it.reading.id } })
         assertEquals(listOf(2L), journalMonths(entries, JournalFilter.SIAMSI, AppLanguage.TH).flatMap { m -> m.entries.map { it.reading.id } })
         assertTrue(journalMonths(emptyList(), JournalFilter.ALL, AppLanguage.TH).isEmpty())
+    }
+
+    @Test
+    fun aTossShowsUnderAllAndUnderNeitherOtherTab() {
+        val mixed = listOf(iching(1), siamsi(2), pua(3))
+        assertEquals(listOf(1L, 2, 3), filterJournal(mixed, JournalFilter.ALL).map { it.id })
+        assertEquals(listOf(1L), filterJournal(mixed, JournalFilter.ICHING).map { it.id })
+        assertEquals(listOf(2L), filterJournal(mixed, JournalFilter.SIAMSI).map { it.id })
+        val entries = mixed.map(::entryOf)
+        assertEquals(listOf(1L), journalMonths(entries, JournalFilter.ICHING, AppLanguage.TH).flatMap { it.entries }.map { it.reading.id })
+        assertEquals(listOf(3L), journalMonths(entries, JournalFilter.ALL, AppLanguage.TH).flatMap { it.entries }.filter { it.pua != null }.map { it.reading.id })
+    }
+
+    @Test
+    fun aTossBecomesAnEntryWithItsAnswer() {
+        val entry = entryOf(pua(3, PuaResult.NO, saks = 2))
+        assertEquals(PuaRite(listOf(PuaResult.SAK, PuaResult.SAK, PuaResult.NO)), entry.pua)
+        assertNull(entry.primary)
+        assertNull(entry.siamsi)
+        assertEquals(JournalStatus.PUA, journalStatus(entry))
+        assertEquals(JournalAction.TossAgain(PuaRoute), journalAction(entry))
+    }
+
+    @Test
+    fun searchFindsATossByItsQuestionOrItsAnswer() {
+        val entry = entryOf(pua(3, PuaResult.LAUGH, question = "ย้ายงานดีไหม", saks = 0))
+        assertTrue(journalMatches(entry, "ย้ายงาน", AppLanguage.TH, TH_STRINGS.common))
+        assertTrue(journalMatches(entry, "หัวเราะ", AppLanguage.TH, TH_STRINGS.common))
+        assertTrue(journalMatches(entry, "ไม้ปัว", AppLanguage.TH, TH_STRINGS.common))
+        assertFalse(journalMatches(entry, "ศักดิ์", AppLanguage.TH, TH_STRINGS.common))
+        // A rite left halfway is found by what it reached.
+        val halfway = entryOf(pua(4, PuaResult.SAK, saks = 2))
+        assertTrue(journalMatches(halfway, "โยนไม่ครบ", AppLanguage.TH, TH_STRINGS.common))
+        assertTrue(journalMatches(entryOf(pua(5)), "ศักดิ์ครบสาม", AppLanguage.TH, TH_STRINGS.common))
     }
 }

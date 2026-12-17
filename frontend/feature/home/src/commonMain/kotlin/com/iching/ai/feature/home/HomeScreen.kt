@@ -1,5 +1,10 @@
 package com.iching.ai.feature.home
 
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.Canvas
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -111,6 +116,7 @@ fun HomeScreen(
     onOpenSiamSi: () -> Unit,
     onOpenDaily: () -> Unit,
     onOpenYear: () -> Unit,
+    onOpenPua: () -> Unit,
     onOpenLink: (PosterLink) -> Unit,
 ) {
     val strings = LocalStrings.current.home
@@ -147,6 +153,7 @@ fun HomeScreen(
     val banners by viewModel.banners.collectAsStateWithLifecycle()
     val bannerAfterRow by viewModel.bannerAfterRow.collectAsStateWithLifecycle()
     val yearTile by viewModel.yearTile.collectAsStateWithLifecycle()
+    val puaShown by viewModel.puaTile.collectAsStateWithLifecycle()
 
     // The year hexagram, once cast, speaks in place of today's.
     val spoken = year?.let { it to true } ?: daily?.let { it to false }
@@ -156,10 +163,12 @@ fun HomeScreen(
             features = homeFeatures(
                 siamsiShown = siamsiShown == true,
                 yearTile = yearTile,
+                puaShown = puaShown,
                 onTapped = viewModel::onFeatureTapped,
                 onOpenIChing = onOpenIChing,
                 onOpenSiamSi = onOpenSiamSi,
                 onOpenYear = onOpenYear,
+                onOpenPua = onOpenPua,
             ),
             tilesAlpha = cardsAlpha,
             carouselAfterRow = bannerAfterRow,
@@ -331,7 +340,10 @@ internal class HomeFeature(
     val art: @Composable () -> Unit,
 )
 
-/** The tiles in display order: I Ching, Siam Si while the server allows it, then the year while it is offered. */
+/**
+ * The tiles in display order: I Ching, Siam Si while the server allows it, the year while it is offered, then the
+ * moon blocks while the server allows them ([puaShown], Thai only for now).
+ */
 @Composable
 internal fun homeFeatures(
     siamsiShown: Boolean,
@@ -340,6 +352,8 @@ internal fun homeFeatures(
     onOpenIChing: () -> Unit,
     onOpenSiamSi: () -> Unit,
     onOpenYear: () -> Unit,
+    puaShown: Boolean = false,
+    onOpenPua: () -> Unit = {},
 ): List<HomeFeature> {
     val strings = LocalStrings.current.home
     return buildList {
@@ -366,6 +380,41 @@ internal fun homeFeatures(
         if (yearTile != null) {
             val title = strings.yearCardTitle(yearTile.year)
             add(HomeFeature("year", title, strings.yearCardTagline, "年卦", "$title. ${strings.yearCardBody}", { onTapped("year"); onOpenYear() }) { YearTileArt() })
+        }
+        if (puaShown) {
+            val pua = LocalStrings.current.pua
+            add(HomeFeature("pua", pua.title, pua.cardTagline, "擲筊", "${pua.title}. ${pua.cardBody}", { onTapped("pua"); onOpenPua() }) { PuaTileArt() })
+        }
+    }
+}
+
+/** Stand-in for the moon-blocks tile's 3D art until its picture ships: the two red crescents, one down and one up. */
+@Composable
+private fun PuaTileArt() {
+    val block = ZenColors.CinnabarRed
+    val edge = ZenColors.current.cardShadow
+    Box(Modifier.fillMaxSize().clearAndSetSemantics { }) {
+        Canvas(Modifier.align(Alignment.Center).offset(x = (-8).dp, y = (-10).dp).size(width = 64.dp, height = 32.dp)) {
+            val w = size.width / 2.3f
+            val h = size.height * 0.62f
+            listOf(Offset(0f, size.height - h) to -14f, Offset(size.width - w, size.height - h - 4f) to 12f).forEachIndexed { i, (at, tilt) ->
+                rotate(tilt, pivot = Offset(at.x + w / 2, at.y + h / 2)) {
+                    val crescent = Path().apply {
+                        moveTo(at.x, at.y + h)
+                        if (i == 0) {
+                            // Face down: the flat face to the table, the curved back up.
+                            quadraticTo(at.x + w / 2, at.y - h * 0.6f, at.x + w, at.y + h)
+                        } else {
+                            // Face up: the flat face up, the curve beneath.
+                            moveTo(at.x, at.y)
+                            quadraticTo(at.x + w / 2, at.y + h * 1.6f, at.x + w, at.y)
+                        }
+                        close()
+                    }
+                    drawPath(crescent, edge, style = Stroke(width = 3f))
+                    drawPath(crescent, block)
+                }
+            }
         }
     }
 }

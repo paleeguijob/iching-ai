@@ -103,6 +103,16 @@ fun SiamSiShareSheet(content: SiamSiShareContent, log: (String, Map<String, Stri
     }
 }
 
+/** The moon-block card in the same preview; counted as `pua_share` with the result. */
+@Composable
+fun PuaShareSheet(content: PuaShareContent, log: (String, Map<String, String>) -> Unit, onDismiss: () -> Unit) {
+    val art = puaCardArt(content.result)
+    DisposableEffect(Unit) { onDispose { forgetIllustration(PUA_GROUND.path) } }
+    ShareImageSheet(art = art, onShared = { log("pua_share", mapOf("result" to content.result.name.lowercase(), "confirmed" to content.confirmed.toString())) }, onDismiss = onDismiss) {
+        PuaShareCard(content)
+    }
+}
+
 /** Previews a card with Close and Share; [onShared] runs once the system share sheet took the pixels. */
 @Composable
 private fun ShareImageSheet(

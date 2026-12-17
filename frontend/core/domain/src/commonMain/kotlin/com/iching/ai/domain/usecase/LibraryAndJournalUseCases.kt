@@ -78,10 +78,10 @@ class ObserveJournalUseCase(private val journal: JournalRepository) {
 class GetReadingUseCase(private val journal: JournalRepository, private val resolveCast: ResolveCastUseCase) {
     /**
      * A reading fetched from the server without AI text has nothing of its own to show, so it reads as scripture.
-     * A Siam Si slip has no cast to read from; it shows its own slip, so it comes back as it is.
+     * A Siam Si slip or a moon-block toss has no cast to read from; it shows itself, so it comes back as it is.
      */
     suspend operator fun invoke(id: Long, lang: AppLanguage = AppLanguage.TH): Reading? = journal.get(id)?.let { reading ->
-        if (reading.siamsi != null || (reading.interpretation.isNotBlank() && reading.source != InterpretationSource.SCRIPTURE)) reading
+        if (reading.siamsi != null || reading.pua != null || (reading.interpretation.isNotBlank() && reading.source != InterpretationSource.SCRIPTURE)) reading
         else reading.copy(interpretation = ScriptureReadingComposer.compose(resolveCast(reading.lines), lang))
     }
 }

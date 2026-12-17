@@ -3,6 +3,7 @@ package com.iching.ai.feature.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.iching.ai.domain.model.AccountStatus
+import com.iching.ai.domain.model.AppLanguage
 import com.iching.ai.domain.model.Hexagram
 import com.iching.ai.domain.model.HomeBanner
 import com.iching.ai.domain.model.PosterLink
@@ -50,6 +51,13 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /** Home's year tile; [year] is the campaign's Gregorian year, null when the server reports no campaign. */
 data class YearTile(val year: Int?)
+
+/**
+ * Whether Home shows the moon-blocks tile: the server's switch once it has answered, what it said last time before
+ * that (or offline), and only in Thai until the English text has been reviewed.
+ */
+internal fun puaTileShown(status: AccountStatus, online: Boolean, lastEnabled: Boolean, language: AppLanguage): Boolean =
+    language == AppLanguage.TH && if (online) status.puaEnabled else lastEnabled
 
 /** A cast the home screen should open, with the question and category as they were when Start was tapped. */
 data class CastRequest(val question: String, val category: QuestionCategory?)
@@ -116,6 +124,13 @@ class HomeViewModel(
         .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /** Home's moon-blocks tile; see [puaTileShown]. */
+    val puaTile: StateFlow<Boolean> = combine(session.status, session.online, observeSettings(), languageHolder.language) { status, online, settings, lang ->
+        puaTileShown(status, online, settings.puaLastEnabled, lang)
+    }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
     /** Every tap on a Home tile, so new features can be weighed against I Ching and Siam Si. */
     fun onFeatureTapped(featureId: String) {
         session.log("feature_tile_tapped", mapOf("feature_id" to featureId))
@@ -150,6 +165,14 @@ class HomeViewModel(
             combine(session.status, observeSettings(), today, now, readyImages) { status, settings, day, millis, ready ->
                 posterPopup(status, settings, day, millis, ready)
             }.collect { next -> if (next != null && _popup.value == null) _popup.value = next }
+        }
+        viewModelScope.launch {
+            // Remembered so an offline launch still shows (or hides) the moon-blocks tile as the server last said.
+            combine(session.status, session.online) { s, online -> s.puaEnabled.takeIf { online } }
+                .distinctUntilChanged()
+                .collect { enabled ->
+                    if (enabled != null) updateSettings { if (it.puaLastEnabled == enabled) it else it.copy(puaLastEnabled = enabled) }
+                }
         }
     }
 

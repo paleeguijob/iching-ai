@@ -11,6 +11,7 @@ import com.iching.ai.domain.model.ProductKind
 import com.iching.ai.domain.model.StoreProduct
 import com.iching.ai.domain.oracle.ReadingSection
 import com.iching.ai.domain.siamsi.PuaResult
+import com.iching.ai.domain.siamsi.PuaRite
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -57,6 +58,19 @@ class NoThaiInEnglishTest {
     }
 
     @Test
+    fun pua() {
+        val s = EnPuaStrings
+        check("pua", listOf(
+            s.title, s.cardTagline, s.cardBody, s.intro, s.questionHint, s.silentPrayer, s.tossPrompt, s.toss, s.tossOn,
+            s.askIChingNote, s.askIChing, s.newQuestion, s.share, s.saved, s.journalAction, s.shareBrand,
+        ) + PuaResult.entries.map(s::faces) + PuaResult.entries.flatMap { last ->
+            (0..3).map { PuaRite.of(last, it) }.flatMap { rite ->
+                listOf(s.headline(rite), s.meaning(rite), s.journalTitle(rite), s.journalMeaning(rite), s.riteNote(rite).orEmpty())
+            }
+        })
+    }
+
+    @Test
     fun divination() {
         val s = EnDivinationStrings
         val lines = LineType.entries
@@ -83,7 +97,7 @@ class NoThaiInEnglishTest {
         val cards = listOf("ดวงเด่น", "ควรระวัง", "คำแนะนำ").map { ReadingSection(it, "text") }
         check("reading", listOf(
             s.sheetScripture, s.sheetHermit, s.hermitStudying, s.unspokenQuestion, s.primaryLabel, s.relatingLabel,
-            s.changesInto, s.aiDisclaimer, s.scriptureDisclaimer, s.reported, s.reportAction, s.scriptureTitle, s.judgment,
+            s.changesInto, s.aiDisclaimer, s.reported, s.reportAction, s.scriptureTitle, s.judgment,
             s.image, s.allLinesChange, s.relatingHeading("Kūn"),
         ) + cards.map { s.sectionTitle(it) })
         assertEquals(listOf("Going well", "Watch out", "What to do"), cards.map { s.sectionTitle(it) })
@@ -126,7 +140,7 @@ class NoThaiInEnglishTest {
             s.shakeAgain, s.openSlip, s.leaveDrawTitle, s.leaveDrawBody, s.leaveInterpretTitle, s.leaveInterpretBody,
             s.leaveResumableBody, s.stay, s.leave, s.prayInHeart, s.holdToShake, s.shakeHint, s.cylinderDescription,
             s.stickDrawn, s.stickDrawnDescription(17), s.stickTitle(17), s.tossPrompt, s.puaRules, s.blockUp, s.blockDown,
-            s.tossLabel, s.blocksDescription, s.reflection, s.slipHeader("Guanyin", 17), s.askMore, s.shareSlip,
+            s.tossLabel, s.blocksDescription, s.slipHeader("Guanyin", 17), s.askMore, s.shareSlip,
             s.sourceLine("Guanyin Oracle"), s.storyTitle, s.storyHide, s.storyShow, s.askHermit, s.costOne, s.interpret, s.hermitInterpretation, s.hermitConsidering, s.aiLabel, s.offlineInterpret,
             s.limitRateLimited(3), s.limitRateLimited(null), s.limitAiDisabled, s.limitDone, s.failNetwork, s.failBlocked,
             s.failUnauthenticated, s.failOther, s.followUpLimit,
@@ -139,7 +153,7 @@ class NoThaiInEnglishTest {
         val s = EnShareStrings
         check("share", listOf(
             s.shareText, s.yearCardHeader(zodiacYearLabel(2027, AppLanguage.EN)), s.number(17), s.sourceLine("Guanyin Oracle"),
-            s.slipLabel, s.brand, s.brandSiamsi, s.aiLabel, s.failed, s.close, s.share,
+            s.slipLabel, s.brand, s.brandSiamsi, s.failed, s.close, s.share,
         ))
     }
 
@@ -158,7 +172,7 @@ class NoThaiInEnglishTest {
         check("year", listOf(
             s.heading(zodiacYearLabel(2027, AppLanguage.EN)), s.ritualTitle, s.ritualPrompt, s.loading, s.offline,
             s.rateLimited, s.inactive, s.retry, s.themeNotice, s.work, s.love, s.money, s.share, s.askHermit,
-            s.readScripture, s.footnote,
+            s.readScripture,
         ))
     }
 

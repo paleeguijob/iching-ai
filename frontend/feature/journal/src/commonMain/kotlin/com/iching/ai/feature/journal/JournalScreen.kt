@@ -1,5 +1,6 @@
 package com.iching.ai.feature.journal
 
+import com.iching.ai.domain.siamsi.PuaResult
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -505,7 +506,10 @@ private fun JournalRow(
                     Text(common.category(it), style = MaterialTheme.typography.bodySmall, color = ZenColors.InkSoft)
                 }
             }
-            val drawn = if (slip != null) {
+            val toss = entry.pua
+            val drawn = if (toss != null) {
+                LocalStrings.current.pua.journalTitle(toss)
+            } else if (slip != null) {
                 strings.slipTitle(slip.set?.name ?: slip.pick.setId, slip.pick.number)
             } else {
                 buildString {
@@ -556,14 +560,18 @@ private fun statusLine(entry: JournalEntry, strings: JournalStrings, common: Com
         JournalStatus.SCRIPTURE -> strings.statusScripture to ZenColors.InkSoft
         JournalStatus.SLIP_INTERPRETED -> strings.statusSlip(entry.siamsi?.stick?.level?.let(common::level), true) to ZenColors.BambooDeep
         JournalStatus.SLIP_WAITING -> strings.statusSlip(entry.siamsi?.stick?.level?.let(common::level), false) to ZenColors.CinnabarRed
+        JournalStatus.PUA -> entry.pua?.let { LocalStrings.current.pua.journalMeaning(it) }.orEmpty() to
+            if (entry.pua?.confirmed == true) ZenColors.BambooDeep else ZenColors.InkSoft
     }
 }
 
+@Composable
 private fun actionLabel(action: JournalAction, strings: JournalStrings) = when (action) {
     is JournalAction.AskAgain -> strings.actionAskAgain
     is JournalAction.HearHermit -> strings.actionHearHermit
     is JournalAction.DrawAgain -> strings.actionDrawAgain
     is JournalAction.Interpret -> strings.actionInterpret
+    is JournalAction.TossAgain -> LocalStrings.current.pua.journalAction
 }
 
 /** The small cinnabar pill at the end of a row: "ถามอีกครั้ง ›". */
@@ -601,6 +609,8 @@ private fun RowArt(entry: JournalEntry) {
                 lineHeight = 3.5.dp,
                 gap = 2.dp,
             )
+        } else if (entry.pua != null) {
+            CinnabarSeal(text = "筊", size = 28.dp, tilt = -6f)
         } else {
             Box(Modifier.graphicsLayer { scaleX = 0.82f; scaleY = 0.82f }) { SiamSiStickIcon() }
         }

@@ -49,7 +49,7 @@
 3. ☐ Authentication → Sign-in method: เปิด **Anonymous** และ **Google**
 4. ☑ ลงทะเบียนแอป Android (`com.iching.ai`) และวาง `google-services.json` แล้ว
    - ☐ ใส่ SHA-1 และ SHA-256 ของ debug key ให้ครบ และเพิ่ม **App signing key ของ Play** หลังอัปโหลดครั้งแรก (หัวข้อ 4) แล้วดาวน์โหลด `google-services.json` ใหม่
-5. ☐ App Check: Android = **Play Integrity** · เพิ่ม debug token จาก Logcat ของ debug build ใน "Manage debug tokens"
+5. ☐ App Check: Android = **Play Integrity** · debug token ประจำ: ใส่ `APPCHECK_DEBUG_TOKEN=<UUID>` ใน `frontend/local.properties` แล้วลงทะเบียนค่านั้นครั้งเดียวใน "Manage debug tokens" ทุก debug build บนทุกเครื่องจะใช้ตัวนี้ (ถ้าไม่ใส่ แอปจะสุ่ม token ใหม่ทุกครั้งที่ติดตั้ง และพิมพ์ไว้ใน Logcat)
 6. ☐ Firestore: สร้างฐานข้อมูล (region `asia-southeast1`)
 7. ☐ เปิด billing ให้โปรเจกต์ของ Gemini key ใน AI Studio ก่อนเปิดจริง: free tier มี rate limit และ Google นำเนื้อหาไปปรับปรุงผลิตภัณฑ์ได้ ส่วน paid tier ไม่นำไปใช้
 8. ☐ ตั้ง **Budget alert** ที่ 50/90/100% ใน Google Cloud Billing **ของโปรเจกต์ที่เป็นเจ้าของ Gemini key** (อาจไม่ใช่โปรเจกต์เดียวกับ Firebase) · budget แค่แจ้งเตือน ไม่ได้หยุดการใช้จ่าย ต้องใช้ kill-switch ด้านล่างเอง
@@ -233,7 +233,7 @@ scripts/secrets.sh pull     # เขียนไฟล์ลงตำแหน�
 **Firebase**
 - ☑ Authentication: เปิด **Apple** แล้ว (Services ID `com.iching.ai.signin`, Key ID `234LNWX862`) และกรอก "OAuth code flow configuration" ให้ครบ (Apple Team ID `YK3KGN787C`, Key ID และ private key `.p8` ของ key ที่เปิด Sign in with Apple ใน developer.apple.com → Keys) — ถ้าไม่กรอก Firebase จะถอนสิทธิ์ Apple ตอนลบบัญชีไม่ได้
 - ☑ ลงทะเบียนแอป iOS (bundle id เดียวกับใน Xcode) → วาง `GoogleService-Info.plist` ที่ `frontend/iosApp/iosApp/`
-- ☑ App Check: **App Attest** (ลงทะเบียนแล้ว 2026-12-08, TTL 1 ชม.) · debug token ของ "Aii iPhone" ลงทะเบียนแล้ว — เครื่องอื่นอ่าน `GACAppCheckDebugToken` จาก `Library/Preferences/com.iching.ai.plist` ของ debug build
+- ☑ App Check: **App Attest** (ลงทะเบียนแล้ว 2026-12-08, TTL 1 ชม.) · debug token ประจำ: ใส่ `APPCHECK_DEBUG_TOKEN=<UUID>` ใน `Configuration/Secrets.xcconfig` (ใช้ค่าเดียวกับ Android ได้) แล้วลงทะเบียนครั้งเดียวในแอป iOS ทุก Debug run บน Simulator และ iPhone ทุกเครื่องจะใช้ตัวนี้ Release ไม่ได้ฝัง token นี้ไปด้วย · ถ้าไม่ใส่ แต่ละเครื่องจะสุ่ม token เอง (`GACAppCheckDebugToken` ใน `Library/Preferences/com.iching.ai.plist`)
 - ☑ **Team ID ของแอป iOS ใน Firebase** (Project settings → General → iching iOS → Team ID = `YK3KGN787C`, ตั้งแล้ว 2026-12-08) — ถ้าไม่มี App Attest แลก token ไม่ได้ build จาก TestFlight/App Store จะไม่ส่ง App Check header ทุก request โดน 401 `app_check_missing` (แอปเลยไม่เห็นการ์ดเซียมซีและดูดวงไม่ได้) · Debug build ไม่เจอเพราะใช้ debug token
 
 **RevenueCat**
@@ -263,7 +263,7 @@ scripts/secrets.sh pull     # เขียนไฟล์ลงตำแหน�
    — 2026-12-09 อัปโหลด 2.1.1 (213) แทน เพิ่ม commit "Let Home bounce on iOS" (938ca5a) ที่ 212 ไม่มี
    — 2026-12-09 อัปโหลด 2.1.1 (214) ขึ้น TestFlight: Sign in with Google, push กวาประจำวัน, ปุ่มให้คะแนน/แชร์แอป · ต้องเปิด **Push Notifications** ที่ App ID `com.iching.ai` (developer.apple.com → Identifiers) ก่อน ไม่งั้น signing ล้มด้วย "provisioning profile doesn't include the Push Notifications capability" · อย่า build ใน IDE ระหว่าง archive เพราะ Gradle daemon จะโดนสั่งหยุด ("stop command received")
 5. ☑ ภาพหน้าจอ iPhone อยู่ที่ `docs/store/screenshots/ios/{th,en}/` (1320×2868 จาก Simulator iPhone 17 Pro Max) · ช่อง "iPhone with Dynamic Island (medium display)" ใน App Store Connect รับ 1206×2622 จึงอัปโหลดชุดย่อใน `docs/store/screenshots/ios/upload-6.3/` (ไทย/อังกฤษ ชุดละ 8 ภาพ) · `review-paywall.png` ใช้เป็น review screenshot ของสินค้าทั้ง 3 ตัว
-   — Simulator ต้องมี App Check debug token ลงทะเบียนใน Firebase ("iPhone 17 Pro Max Simulator" เพิ่มแล้ว 2026-12-09) ไม่งั้นเรียก backend ไม่ได้และการ์ดเซียมซีไม่ขึ้น
+   — Simulator ต้องใช้ App Check debug token ที่ลงทะเบียนแล้ว: ใส่ token ประจำใน `Secrets.xcconfig` ตามข้างบน ถ้าไม่ใส่ ทุกเครื่องต้องลงทะเบียนเอง ("iPhone 17 Pro Max Simulator" เพิ่มแล้ว 2026-12-09) ไม่งั้นเรียก backend ไม่ได้และการ์ดเซียมซีไม่ขึ้น
    — พิมพ์ภาษาไทยใน Simulator: `printf '...' | LC_ALL=en_US.UTF-8 xcrun simctl pbcopy <udid>` แล้วกด Paste ในช่อง (ถ้าไม่ตั้ง UTF-8 ตัวอักษรจะเพี้ยน)
 
 **App Store Connect**
@@ -426,7 +426,7 @@ v1.4 (เซียมซี) ไม่ได้ปล่อยแยก รว�
 5. ☐ ไล่ดูโหมดอังกฤษบน emulator ทั้ง 5 ธีมและจอแคบ: ไม่มีอักษรไทยหลง ไม่มีข้อความถูกตัด · ติดตั้งใหม่ → เห็นหน้าเลือกภาษา · อัปเดตจาก 1.3 → ไม่เห็น ได้ไทย · เปลี่ยนภาษาในตั้งค่า → ทุกหน้า widget และ push เปลี่ยนตาม · ลิงก์ privacy/terms เปิดหน้าภาษาที่ถูก (หน้าเว็บอังกฤษลิงก์ไป `/en/delete-account`)
 6. ☐ หน้าจอไทยทุกหน้าเหมือนก่อนเปลี่ยน (เทียบ screenshot ก่อน/หลัง: หน้าแรก เสี่ยงทาย คำทำนาย เซียมซี บันทึก ตั้งค่า paywall)
 7. ☐ Widget บนเครื่องจริง: วางได้ทั้งสองขนาด ข้ามเที่ยงคืนแล้วเปลี่ยน แตะแล้วเปิดหน้ากวาประจำวันถูก
-8. ☐ QA หน้าที่เรียก backend บน emulator: ลงทะเบียน App Check debug token ของ emulator ใน Firebase Console → App Check → Apps → Android → Manage debug tokens ก่อน (token อยู่ใน logcat ตอนเปิดแอป debug ครั้งแรก) ไม่งั้นทุก request ถูกปฏิเสธ
+8. ☐ QA หน้าที่เรียก backend บน emulator: ใช้ App Check debug token ที่ลงทะเบียนแล้ว คือ `APPCHECK_DEBUG_TOKEN` ใน `local.properties` (ลงทะเบียนครั้งเดียวใน Firebase Console → App Check → Apps → Android → Manage debug tokens แล้วติดตั้งใหม่กี่ครั้งก็ไม่ต้องลงทะเบียนอีก) ถ้าไม่มี token นี้ ทุก request ถูกปฏิเสธ
 
 ### B. Store listing
 **ไทย** (`docs/store/listing-th.md`)
@@ -562,7 +562,26 @@ popup เด้งครั้งเดียวต่อ `id` บนหน้�
 
 ### H. หมายเหตุก่อนปล่อย (คำตัดสินระหว่างพัฒนา)
 - **iOS ยังไม่ได้ compile:** Swift bridge ที่แก้ใน 2.0 (notifications `setDailySubscribed` ที่รับชื่อ topic เป็น string, analytics `setUserProperty`, `trialDays`) ยังไม่เคย build ใน Xcode · ก่อนปล่อย iOS ต้อง build และทดสอบใน Xcode ก่อน (หัวข้อ 9) · Android ปล่อยก่อนตามเดิม
-- **App Check debug token:** ต้องลงทะเบียน token ของ emulator ก่อน QA หน้าที่เรียก backend (ข้อ A.8)
+- **App Check debug token:** ต้องมี token ประจำที่ลงทะเบียนแล้วใน `local.properties` ก่อน QA หน้าที่เรียก backend (ข้อ A.8)
 - **Server ก่อนแอป:** `feature/v2.0-server` ต้อง merge และ deploy functions + hosting ก่อนแอป 2.0 ขึ้น (ข้อ C.1)
 - **ปิดภาษาอังกฤษบนเครื่องใหม่:** สวิตช์ซ่อนหน้าเลือกภาษาไม่ได้จนกว่าจะได้ status แรกหลัง onboarding (ข้อ F.3)
 - การ deploy Firebase และการอัปโหลดขึ้น Play เป็นงานของเจ้าของแอป ในคู่มือนี้เขียนเป็นขั้นตอนไว้เท่านั้น
+
+---
+
+## 15. เปิดโยนไม้ปัว (เฟส 1 ของ roadmap หน้า Home)
+
+ฟีเจอร์: การ์ด "โยนไม้ปัว" บน Home → หน้าใส่คำถาม (ไม่บังคับ) แล้วโยนไม้ปัวหนึ่งครั้ง ได้ ศักดิ์ / หัวเราะ / ไม่ พร้อมความหมาย · ไม่ใช้ AI ไม่กินโควตา ไม่มีโฆษณา · ทุกครั้งที่โยนบันทึกลงบันทึกชะตา (แท็บ "ทั้งหมด") · แชร์เป็นการ์ดได้โดยไม่มีคำถาม · สเปก: `docs/specs/2026-12-11-home-features-roadmap.md` ข้อ 6
+
+**ค่าใช้จ่ายเพิ่ม:** ไม่มี (ไม่เรียก AI และไม่เรียกเซิร์ฟเวอร์ตอนโยน)
+
+1. ☐ Deploy functions (`puaEnabled` ใหม่ใน `config/runtime` และใน status) · ค่าเริ่มต้นเป็น `false` deploy ก่อนแอปได้เลยโดยไม่มีใครเห็น
+2. ☐ ออกแอปเวอร์ชันที่มีโยนไม้ปัว (Android + iOS) · ฐานข้อมูลบันทึกชะตาเป็น v8 (เพิ่มคอลัมน์ `puaResult` และ `puaSaks`) ลองอัปเกรดทับเวอร์ชันเก่าบนเครื่องจริงว่าบันทึกเดิมยังอยู่
+3. ☐ ทดสอบบนเครื่อง: เปิดสวิตช์ใน Firestore emulator → การ์ดขึ้นบน Home (ภาษาไทยเท่านั้น) → โยนด้วยการแตะ / ปุ่ม / เขย่า (เครื่องจริง) → ผลสามแบบ → โยนอีกครั้ง / ถามคำถามใหม่ → บันทึกชะตา (แถว รายละเอียด "เกิดขึ้นจริงไหม" ปุ่ม "โยนอีก") → แชร์ (การ์ดต้องไม่มีคำถาม) → ฟอนต์ใหญ่ 1.3 และ TalkBack
+4. ☐ ตั้ง `config/runtime.puaEnabled = true` หลังแอปเวอร์ชันนี้ขึ้น store แล้ว · ปิดได้ทันทีโดยตั้งกลับเป็น `false`
+5. ☐ ดูใน Firebase Analytics: `feature_tile_tapped` (`feature_id = pua`), `pua_toss` (`result`, `toss`, `has_question`, `repeat`), `pua_rite` (`outcome` = confirmed/laugh/no, `saks`, `repeat`), `pua_to_iching` (`outcome`, `has_question`) ซึ่งเป็นตัวชี้ว่าไม้ปัวพาคนไปถามอี้จิงได้แค่ไหน, `pua_share` (`result`, `confirmed`)
+
+**หมายเหตุ**
+- ผู้ใช้ภาษาอังกฤษยังไม่เห็นการ์ด (ข้อความอังกฤษมีแล้วใน L10n sheet รอตรวจ) · จะเปิดให้ภาษาอังกฤษ แก้ `puaTileShown` ใน `HomeViewModel.kt`
+- ผลโยนเก็บในเครื่องเท่านั้น (ไม่ซิงก์ขึ้นเซิร์ฟเวอร์เหมือนอี้จิง/เซียมซี) ย้ายเครื่องหรือลบแอปแล้วหาย
+- ภาพการ์ดบน Home ยังเป็นภาพวาดด้วยโค้ด (ตรา 筊 + ไม้ปัวคู่) รอภาพ 3D สี่เหลี่ยมจัตุรัส แล้วแทนที่ `PuaTileArt` ใน `HomeScreen.kt`

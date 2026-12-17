@@ -17,7 +17,6 @@ interface YearStrings {
     val share: String
     val askHermit: String
     val readScripture: String
-    val footnote: String
 }
 
 object ThYearStrings : YearStrings {
@@ -36,7 +35,6 @@ object ThYearStrings : YearStrings {
     override val share = "แชร์การ์ดปีใหม่"
     override val askHermit = "ถามนักพรตเรื่องปีนี้"
     override val readScripture = "อ่านตัวบทคัมภีร์ของกวานี้"
-    override val footnote = "ข้อความประจำปีเขียนไว้ล่วงหน้าจากความหมายของกวา ใช้เพื่อการสะท้อนคิด"
 }
 
 object EnYearStrings : YearStrings {
@@ -55,5 +53,4 @@ object EnYearStrings : YearStrings {
     override val share = "Share your new-year card"
     override val askHermit = "Ask the hermit about this year"
     override val readScripture = "Read this hexagram in the book"
-    override val footnote = "The yearly message is written in advance from the meaning of the hexagram. Use it for reflection."
 }

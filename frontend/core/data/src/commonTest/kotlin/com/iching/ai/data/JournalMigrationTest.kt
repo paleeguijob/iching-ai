@@ -5,6 +5,7 @@ import androidx.sqlite.SQLiteStatement
 import com.iching.ai.data.journal.MIGRATION_4_5
 import com.iching.ai.data.journal.MIGRATION_5_6
 import com.iching.ai.data.journal.MIGRATION_6_7
+import com.iching.ai.data.journal.MIGRATION_7_8
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -78,6 +79,18 @@ class JournalMigrationTest {
                 "CREATE INDEX IF NOT EXISTS `index_readings_createdAtMillis` ON `readings` (`createdAtMillis`)",
                 "CREATE INDEX IF NOT EXISTS `index_readings_serverId` ON `readings` (`serverId`)",
             ),
+            connection.executed,
+        )
+    }
+
+    @Test
+    fun migration7To8AddsTheMoonBlockColumn() {
+        val connection = RecordingConnection()
+        MIGRATION_7_8.migrate(connection)
+        assertEquals(7, MIGRATION_7_8.startVersion)
+        assertEquals(8, MIGRATION_7_8.endVersion)
+        assertEquals(
+            listOf("ALTER TABLE readings ADD COLUMN puaResult TEXT", "ALTER TABLE readings ADD COLUMN puaSaks INTEGER"),
             connection.executed,
         )
     }

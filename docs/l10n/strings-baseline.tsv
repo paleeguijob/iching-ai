@@ -378,7 +378,61 @@ prayer.prayedSiamsi	อธิษฐานแล้ว เริ่มเขย�
 prayer.title	ตั้งจิตอธิษฐาน	Make your prayer
 prayer.iching(text)	PrayerText(lines=[[PrayerPart(text=ข้าพเจ้า , blank=false), PrayerPart(text=(ชื่อ นามสกุล), blank=true)], [PrayerPart(text=ขอคารวะฟ้าและดิน, blank=false)], [PrayerPart(text=ผู้รู้แจ้งในความเปลี่ยนแปลงทั้งปวง, blank=false)], [PrayerPart(text=ข้าพเจ้าตั้งจิตถามเรื่อง “‹x›”, blank=false)], [PrayerPart(text=ขอเหรียญทั้งสามที่จะโยนหกครั้งนี้, blank=false)], [PrayerPart(text=ชี้ทางแก่ข้าพเจ้าด้วยเถิด, blank=false)]])	PrayerText(lines=[[PrayerPart(text=I, , blank=false), PrayerPart(text=(your name), blank=true), PrayerPart(text=,, blank=false)], [PrayerPart(text=bow to Heaven and Earth, who know every change., blank=false)], [PrayerPart(text=I ask: “‹x›”, blank=false)], [PrayerPart(text=May these three coins, tossed six times, show me the way., blank=false)]])
 prayer.siamsi(text)	PrayerText(lines=[[PrayerPart(text=ข้าพเจ้า , blank=false), PrayerPart(text=(ชื่อ นามสกุล), blank=true)], [PrayerPart(text=ขอน้อมจิตอธิษฐาน, blank=false)], [PrayerPart(text=ต่อสิ่งศักดิ์สิทธิ์ทั้งหลาย, blank=false)], [PrayerPart(text=ข้าพเจ้ามีเรื่องค้างคาใจ, blank=false)], [PrayerPart(text=คือเรื่อง , blank=false), PrayerPart(text=(นึกถึงเรื่องนั้น), blank=true)], [PrayerPart(text=ขอ‹x›, blank=false)], [PrayerPart(text=ที่จะเสี่ยงต่อไปนี้, blank=false)], [PrayerPart(text=ชี้ทางที่ถูกที่ควรแก่ข้าพเจ้าด้วยเถิด, blank=false)]])	PrayerText(lines=[[PrayerPart(text=I, , blank=false), PrayerPart(text=(your name), blank=true), PrayerPart(text=,, blank=false)], [PrayerPart(text=pray with an open heart to all that is sacred., blank=false)], [PrayerPart(text=Something weighs on my mind: , blank=false), PrayerPart(text=(think of it now), blank=true), PrayerPart(text=., blank=false)], [PrayerPart(text=May the ‹x› I am about to draw show me the right path., blank=false)]])
-reading.aiDisclaimer	เนื้อหาคำทำนายสร้างโดย AI อ้างอิงคัมภีร์อี้จิง · เพื่อความบันเทิงและการสะท้อนคิด ไม่ใช่คำแนะนำทางการแพทย์ กฎหมาย หรือการเงิน	This reading is written by AI from the I Ching text · for reflection and entertainment, not medical, legal or financial advice
+pua.faces(SAK)	คว่ำหนึ่ง หงายหนึ่ง	One down, one up
+pua.faces(LAUGH)	หงายทั้งคู่	Both face up
+pua.faces(NO)	คว่ำทั้งคู่	Both face down
+pua.askIChing	ถามอี้จิงต่อ	Ask the I Ching
+pua.askIChingNote	อยากรู้ว่าควรทำอย่างไรต่อ ให้อี้จิงช่วยชี้ทาง	Want to know what to do next? Let the I Ching show the way.
+pua.cardBody	ตั้งคำถามที่ตอบได้ว่าใช่หรือไม่ แล้วโยนไม้ปัวถามเทพ ต้องได้ศักดิ์ครบสามครั้งติดกัน จึงนับว่าเทพตอบรับ	Ask a question that has a yes-or-no answer, then toss the moon blocks to ask the gods. Only three sacred tosses in a row mean yes.
+pua.cardTagline	ถามเทพ ใช่หรือไม่	Ask a yes-or-no question
+pua.intro	ตั้งคำถามที่ตอบได้ว่าใช่หรือไม่ แล้วโยนไม้ปัวถามเทพ ต้องได้ศักดิ์ครบสามครั้งติดกัน จึงนับว่าเทพตอบรับ	Ask a question that has a yes-or-no answer, then toss the moon blocks to ask the gods. Only three sacred tosses in a row mean yes.
+pua.journalAction	โยนอีก	Toss again
+pua.newQuestion	ถามคำถามใหม่	Ask a new question
+pua.questionHint	พิมพ์คำถาม หรืออธิษฐานในใจก็ได้	Type your question, or pray in silence
+pua.saved	บันทึกลงบันทึกชะตาแล้ว	Saved to your journal
+pua.share	แชร์ผล	Share the result
+pua.shareBrand	อี้จิง AI · ไม้ปัว	I Ching AI · Moon blocks
+pua.silentPrayer	อธิษฐานในใจ	A silent prayer
+pua.title	โยนไม้ปัว	Moon blocks
+pua.toss	โยนไม้ปัว	Toss the blocks
+pua.tossOn	โยนต่อ	Toss again
+pua.tossPrompt	แตะไม้ปัว หรือเขย่าโทรศัพท์เพื่อโยน	Tap the blocks or shake your phone to toss
+pua.headline(sak)	ศักดิ์ · ครั้งที่ ๑ จาก ๓	Sacred · 1 of 3
+pua.headline(sak-sak)	ศักดิ์ · ครั้งที่ ๒ จาก ๓	Sacred · 2 of 3
+pua.headline(sak-sak-sak)	ศักดิ์ครบสาม · เทพตอบรับ	Three sacred · the gods agree
+pua.headline(laugh)	หัวเราะ · ยังไม่ตอบ	Laughing · no answer yet
+pua.headline(sak-sak-laugh)	หัวเราะ · ยังไม่ตอบ	Laughing · no answer yet
+pua.headline(no)	ไม่ · เทพไม่รับ	No · the gods decline
+pua.headline(sak-no)	ไม่ · เทพไม่รับ	No · the gods decline
+pua.journalMeaning(sak)	โยนไม่ครบสามครั้ง	Stopped before 3 tosses.
+pua.journalMeaning(sak-sak)	โยนไม่ครบสามครั้ง	Stopped before 3 tosses.
+pua.journalMeaning(sak-sak-sak)	ใช่ หรือทำได้	Yes, or go ahead.
+pua.journalMeaning(laugh)	คำถามยังไม่ชัด ลองถามใหม่ให้ชัดขึ้น	The question is not clear yet. Ask it again more clearly.
+pua.journalMeaning(sak-sak-laugh)	คำถามยังไม่ชัด ลองถามใหม่ให้ชัดขึ้น	The question is not clear yet. Ask it again more clearly.
+pua.journalMeaning(no)	ไม่ใช่ หรือยังไม่ควรในตอนนี้	No, or not for now.
+pua.journalMeaning(sak-no)	ไม่ใช่ หรือยังไม่ควรในตอนนี้	No, or not for now.
+pua.journalTitle(sak)	โยนไม้ปัว · ศักดิ์ ๑ ใน ๓	Moon blocks · 1 of 3 sacred
+pua.journalTitle(sak-sak)	โยนไม้ปัว · ศักดิ์ ๒ ใน ๓	Moon blocks · 2 of 3 sacred
+pua.journalTitle(sak-sak-sak)	โยนไม้ปัว · ศักดิ์ครบสาม	Moon blocks · Three sacred
+pua.journalTitle(laugh)	โยนไม้ปัว · หัวเราะ	Moon blocks · Laughing
+pua.journalTitle(sak-sak-laugh)	โยนไม้ปัว · หัวเราะ	Moon blocks · Laughing
+pua.journalTitle(no)	โยนไม้ปัว · ไม่	Moon blocks · No
+pua.journalTitle(sak-no)	โยนไม้ปัว · ไม่	Moon blocks · No
+pua.meaning(sak)	โยนต่ออีก ๒ ครั้ง ถ้าได้ศักดิ์ทุกครั้ง จึงนับว่าเทพตอบรับ	Toss 2 more times. If every toss is sacred, the gods agree.
+pua.meaning(sak-sak)	โยนต่ออีก ๑ ครั้ง ถ้าได้ศักดิ์ทุกครั้ง จึงนับว่าเทพตอบรับ	Toss 1 more time. If every toss is sacred, the gods agree.
+pua.meaning(sak-sak-sak)	ใช่ หรือทำได้	Yes, or go ahead.
+pua.meaning(laugh)	คำถามยังไม่ชัด ลองถามใหม่ให้ชัดขึ้น	The question is not clear yet. Ask it again more clearly.
+pua.meaning(sak-sak-laugh)	คำถามยังไม่ชัด ลองถามใหม่ให้ชัดขึ้น	The question is not clear yet. Ask it again more clearly.
+pua.meaning(no)	ไม่ใช่ หรือยังไม่ควรในตอนนี้	No, or not for now.
+pua.meaning(sak-no)	ไม่ใช่ หรือยังไม่ควรในตอนนี้	No, or not for now.
+pua.riteNote(sak)	∅	∅
+pua.riteNote(sak-sak)	∅	∅
+pua.riteNote(sak-sak-sak)	∅	∅
+pua.riteNote(laugh)	∅	∅
+pua.riteNote(sak-sak-laugh)	ได้ศักดิ์ ๒ ครั้งก่อนหน้า แต่ยังไม่ครบสามครั้ง จึงยังไม่นับ	2 sacred tosses came first, but not 3, so they do not count.
+pua.riteNote(no)	∅	∅
+pua.riteNote(sak-no)	ได้ศักดิ์ ๑ ครั้งก่อนหน้า แต่ยังไม่ครบสามครั้ง จึงยังไม่นับ	1 sacred toss came first, but not 3, so it does not count.
+reading.aiDisclaimer	ตีความโดย AI จากคัมภีร์อี้จิง	Interpreted by AI from the I Ching
 reading.allLinesChange	เส้นทั้งหกแปร	All six lines changing
 reading.changesInto	เปลี่ยนเป็น	Changes into
 reading.hermitStudying	นักพรตกำลังพินิจคัมภีร์...	The hermit is studying the book...
@@ -388,7 +442,6 @@ reading.primaryLabel	ตอนนี้ (กวาหลัก)	Primary hexagram
 reading.relatingLabel	แนวโน้ม (กวาแปร)	Relating hexagram
 reading.reportAction	รายงานคำตอบไม่เหมาะสม	Report an inappropriate answer
 reading.reported	รายงานแล้ว	Reported
-reading.scriptureDisclaimer	ตัวบทจากคัมภีร์อี้จิง · เพื่อความบันเทิงและการสะท้อนคิด ไม่ใช่คำแนะนำทางการแพทย์ กฎหมาย หรือการเงิน	Text from the I Ching · for reflection and entertainment, not medical, legal or financial advice
 reading.scriptureTitle	ตัวบทคัมภีร์ดั้งเดิม	Original scripture
 reading.sheetHermit	คำชี้แนะจากนักพรต	The hermit's guidance
 reading.sheetScripture	ตัวบทจากคัมภีร์	Text from the book
@@ -493,7 +546,6 @@ settings.until(1795158300000)	ถึง ๒๐ พฤศจิกายน ๒�
 settings.version(text)	เวอร์ชัน ‹x›	Version ‹x›
 settings.yearRow(1)	กวาประจำปี ๕๔๔	Year hexagram 1
 settings.yearRow(3)	กวาประจำปี ๕๔๖	Year hexagram 3
-share.aiLabel	เนื้อหาสร้างโดย AI · เพื่อการสะท้อนคิด	AI-generated content · for reflection
 share.brand	อี้จิง	I Ching
 share.brandSiamsi	อี้จิง AI · เซียมซี	I Ching AI · Siam Si
 share.close	ปิด	Close
@@ -518,7 +570,7 @@ share.number(3)	๓	3
 share.sourceLine(text)	ตำรา ‹x›	Source: ‹x›
 share.trigramPair(text, text)	‹x›เหนือ‹x›	‹x› over ‹x›
 share.yearCardHeader(text)	กวาประจำปี‹x›	Hexagram for the ‹x›
-siamsi.aiLabel	คำแปลสร้างโดย AI จากใบเซียมซี · เซียมซีเพื่อการไตร่ตรองและความบันเทิง โปรดใช้วิจารณญาณ ไม่ใช่คำแนะนำทางการแพทย์ กฎหมาย หรือการเงิน	Interpretation generated by AI from the slip · Siam Si slips are for reflection and entertainment. Please use your own judgment. Not medical, legal or financial advice.
+siamsi.aiLabel	ตีความโดย AI จากใบเซียมซี	Interpreted by AI from the slip
 siamsi.askHermit	ให้นักพรตแปลความหมายใบนี้ให้ท่าน	Ask the hermit to interpret this slip for you
 siamsi.askMore	ถามต่อ	Ask more
 siamsi.blockDown	คว่ำ	Down
@@ -557,7 +609,6 @@ siamsi.pickCaption	ตั้งจิตถึงเรื่องที่อ�
 siamsi.pickFirst	เลือกตำราก่อนเริ่มเสี่ยง	Choose a set to begin
 siamsi.prayInHeart	อธิษฐานในใจ	Hold your question in mind
 siamsi.puaRules	ศักดิ์ = ยืนยัน · หัวเราะ / ไม่ = เขย่าใหม่ (ไม่นับโควตา)\nรอบที่ ๓ ยืนยันใบสุดท้ายให้อัตโนมัติ	Sacred = confirmed · Laughing / No = shake again (not counted against your quota)\nOn the 3rd round the last slip is confirmed automatically
-siamsi.reflection	เซียมซีเพื่อการไตร่ตรองและความบันเทิง โปรดใช้วิจารณญาณ	Siam Si slips are for reflection and entertainment. Please use your own judgment.
 siamsi.setSheetSubtitle	กลอนจากตำราดั้งเดิม · คำแปลโดยทีมอี้จิง AI	Verses from the original book · translated by the I Ching AI team
 siamsi.shakeAgain	เขย่าใหม่	Shake again
 siamsi.shakeHint	เขย่าโทรศัพท์ หรือแตะที่กระบอก	Shake your phone, or tap the cylinder
@@ -600,7 +651,6 @@ siamsi.stickTitle(1)	ไม้เซียมซีที่ ๑	Siam Si stick 1
 siamsi.stickTitle(3)	ไม้เซียมซีที่ ๓	Siam Si stick 3
 widget.empty	แตะเพื่อดูกวาประจำวัน	Tap to see today's hexagram
 year.askHermit	ถามนักพรตเรื่องปีนี้	Ask the hermit about this year
-year.footnote	ข้อความประจำปีเขียนไว้ล่วงหน้าจากความหมายของกวา ใช้เพื่อการสะท้อนคิด	The yearly message is written in advance from the meaning of the hexagram. Use it for reflection.
 year.inactive	ช่วงเสี่ยงทายกวาประจำปีสิ้นสุดแล้ว	The year hexagram period has ended.
 year.loading	กำลังตั้งจิต...	Settling your mind...
 year.love	ความรัก	Love

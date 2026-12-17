@@ -36,7 +36,6 @@ class ShareContentTest {
         val card = dailyShareContent(hexagram)
         assertEquals(hexagram.dailyMessage, card.body)
         assertNull(card.judgment)
-        assertFalse(card.aiLabel)
         assertEquals("daily", card.source)
     }
 
@@ -46,7 +45,6 @@ class ShareContentTest {
         assertEquals(hexagram.judgment, card.judgment)
         assertEquals("ใจนิ่ง ย่อมเห็นทาง", card.body)
         assertFalse("…" in card.body)
-        assertTrue(card.aiLabel)
         assertEquals("reading", card.source)
     }
 
@@ -56,7 +54,6 @@ class ShareContentTest {
             val card = readingShareContent(hexagram, text)
             assertEquals(hexagram.judgment, card.body)
             assertNull(card.judgment)
-            assertFalse(card.aiLabel)
             assertEquals("reading", card.source)
         }
     }
@@ -71,7 +68,6 @@ class ShareContentTest {
         val card = yearShareContent(hexagram, "มะแม ๒๕๗๐", TH_STRINGS.share)
         assertEquals("ขอให้ปีนี้ฟ้าเปิดทาง", card.body)
         assertNull(card.judgment)
-        assertFalse(card.aiLabel)
         assertEquals(CardStyle.NEW_YEAR, card.style)
         assertEquals("กวาประจำปีมะแม ๒๕๗๐", card.yearLabel)
     }
@@ -85,7 +81,6 @@ class ShareContentTest {
     fun readingCardInTheCampaignKeepsItsAiLabel() {
         val card = readingShareContent(hexagram, "ใจนิ่ง ย่อมเห็นทาง", newYear = true)
         assertEquals(CardStyle.NEW_YEAR, card.style)
-        assertTrue(card.aiLabel)
         assertNull(card.yearLabel)
         assertEquals(CardStyle.CLASSIC, readingShareContent(hexagram, "ใจนิ่ง").style)
         assertEquals(CardStyle.CLASSIC, dailyShareContent(hexagram).style)

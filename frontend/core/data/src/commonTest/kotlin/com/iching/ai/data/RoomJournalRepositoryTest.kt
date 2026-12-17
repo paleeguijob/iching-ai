@@ -15,6 +15,7 @@ import com.iching.ai.domain.model.Reading
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
+import com.iching.ai.domain.siamsi.PuaResult
 import com.iching.ai.domain.siamsi.SiamSiPick
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -147,5 +148,33 @@ class RoomJournalRepositoryTest {
         assertEquals(SiamSiPick("guanyin100", 17), savedSlip.siamsi)
         assertEquals(emptyList(), savedSlip.lines)
         assertEquals(null, savedCast.siamsi)
+    }
+
+    @Test
+    fun aMoonBlockTossKeepsItsResultAndNothingElse() {
+        val toss = Reading(
+            question = "ไปสัมภาษณ์พรุ่งนี้ดีไหม", createdAtMillis = 5, lines = emptyList(), primaryId = 0, relatingId = null,
+            interpretation = "", source = InterpretationSource.SCRIPTURE, pua = PuaResult.LAUGH,
+        )
+        val entity = toss.toEntity()
+        assertEquals("LAUGH", entity.puaResult)
+        val back = entity.toDomain()
+        assertEquals(PuaResult.LAUGH, back.pua)
+        assertEquals(null, back.siamsi)
+        assertEquals(null, serverReading("y").toEntity().toDomain().pua)
+        // A value from a newer app the mapper does not know reads as no toss rather than crashing the journal.
+        assertEquals(null, entity.copy(puaResult = "SPIN").toDomain().pua)
+    }
+
+    @Test
+    fun aMoonBlockRiteKeepsItsSaks() {
+        val rite = Reading(
+            question = "", createdAtMillis = 5, lines = emptyList(), primaryId = 0, relatingId = null,
+            interpretation = "", source = InterpretationSource.SCRIPTURE, pua = PuaResult.SAK, puaSaks = 3,
+        )
+        assertEquals(3, rite.toEntity().puaSaks)
+        assertEquals(3, rite.toEntity().toDomain().puaSaks)
+        // Other readings leave the column empty.
+        assertEquals(null, serverReading("y").toEntity().puaSaks)
     }
 }
