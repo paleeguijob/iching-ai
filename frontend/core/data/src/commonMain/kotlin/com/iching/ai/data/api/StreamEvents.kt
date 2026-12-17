@@ -27,6 +27,8 @@ internal fun failureReason(code: String) = when (code) {
     "campaign_inactive" -> FailureReason.CAMPAIGN_INACTIVE
     "no_year_hexagram" -> FailureReason.NO_YEAR_HEXAGRAM
     "feedback_limit" -> FailureReason.FEEDBACK_LIMIT
+    "expired" -> FailureReason.EXPIRED
+    "wish_disabled" -> FailureReason.WISH_DISABLED
     else -> FailureReason.UNKNOWN
 }
 

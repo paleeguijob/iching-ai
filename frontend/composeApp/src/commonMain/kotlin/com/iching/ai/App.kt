@@ -224,6 +224,7 @@ private fun MainNavigation() {
         PosterLink.YEAR -> navigator.navigate(YearRoute)
         PosterLink.LIBRARY -> navigator.openTab(LibraryRoute)
         PosterLink.JOURNAL -> navigator.openTab(JournalRoute)
+        PosterLink.WISH -> Unit // the wish rite's route arrives with its screens
     }
 
     val pendingDaily by PendingNavigation.daily.collectAsStateWithLifecycle()

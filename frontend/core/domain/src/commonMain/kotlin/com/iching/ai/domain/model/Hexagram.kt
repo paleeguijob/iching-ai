@@ -95,6 +95,8 @@ data class Reading(
     val pua: PuaResult? = null,
     /** Saks the moon-block rite had: 3 means the gods agreed; fewer with [pua] SAK means it was left unfinished. */
     val puaSaks: Int = 0,
+    /** Set on a wish-rite reading; its [question] is the wish, blank when it was made in silence. */
+    val wish: com.iching.ai.domain.wish.WishInfo? = null,
 ) {
     val changingPositions: List<Int>
         get() = lines.mapIndexedNotNull { index, line -> if (line.isChanging) index + 1 else null }

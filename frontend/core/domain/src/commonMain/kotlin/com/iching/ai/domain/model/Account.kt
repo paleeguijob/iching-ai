@@ -12,7 +12,7 @@ data class Account(
 
 /** Where tapping a poster goes; only screens the app knows. A link this version does not know means no poster. */
 enum class PosterLink {
-    PAYWALL, DAILY, YEAR, LIBRARY, JOURNAL;
+    PAYWALL, DAILY, YEAR, LIBRARY, JOURNAL, WISH;
 
     companion object {
         fun fromWire(s: String): PosterLink? = entries.firstOrNull { it.name.lowercase() == s }
@@ -90,6 +90,8 @@ data class AccountStatus(
     val englishEnabled: Boolean = true,
     /** Version of the English hexagram texts the server serves. */
     val hexagramsEnVersion: Int = 1,
+    /** The wish rite: the server's switch, the festival running and its price. */
+    val wish: com.iching.ai.domain.wish.WishStatusInfo = com.iching.ai.domain.wish.WishStatusInfo(),
 ) {
     /** Readings that reset tomorrow; [coins] are kept apart because they never expire. */
     val readingsLeftToday: Int get() = (readingsLeft - coins).coerceAtLeast(0)

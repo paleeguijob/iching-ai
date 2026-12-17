@@ -27,8 +27,9 @@ private class FakeDao : ReadingDao {
     override suspend fun get(id: Long) = rows.firstOrNull { it.id == id }
     override suspend fun serverIds() = rows.mapNotNull { it.serverId }
     override suspend fun upsert(entity: ReadingEntity): Long {
-        rows += entity
-        return rows.size.toLong()
+        val id = if (entity.id == 0L) rows.size + 1L else entity.id
+        rows += entity.copy(id = id)
+        return id
     }
     override suspend fun upsertAll(entities: List<ReadingEntity>) {
         rows += entities
@@ -176,5 +177,17 @@ class RoomJournalRepositoryTest {
         assertEquals(3, rite.toEntity().toDomain().puaSaks)
         // Other readings leave the column empty.
         assertEquals(null, serverReading("y").toEntity().puaSaks)
+    }
+
+    @Test
+    fun aWishIsSavedAndReadBackWhole() = runTest {
+        val repo = RoomJournalRepository(FakeDao())
+        val wish = com.iching.ai.domain.wish.WishInfo(
+            com.iching.ai.domain.wish.WishCategory.FAMILY, com.iching.ai.domain.wish.WishVow.OTHER, "สร้างศาลา", 2, "cny2570",
+            com.iching.ai.domain.wish.WishStatus.READ, 30L, 6L, null, null,
+        )
+        val id = repo.save(serverReading("w1").copy(wish = wish))
+        assertEquals(wish, repo.get(id)!!.wish)
+        assertEquals(null, repo.get(repo.save(serverReading("plain")))!!.wish)
     }
 }

@@ -194,6 +194,34 @@ class FakeApi : OracleApi {
         streaksSent += streak
         return serverStreak.mergedWith(streak).also { serverStreak = it }
     }
+    /** What POST /wish/cast answers; null fails with [wishCastFailure] or NETWORK. */
+    var wishCastResult: com.iching.ai.domain.wish.WishCastResult? = null
+    var wishCastFailure: FailureReason? = null
+    val wishCasts = mutableListOf<Pair<com.iching.ai.domain.wish.WishCategory, String>>()
+    override suspend fun castWish(
+        category: com.iching.ai.domain.wish.WishCategory,
+        wish: String,
+        vow: com.iching.ai.domain.wish.WishVow?,
+        vowText: String?,
+        puaTosses: Int,
+    ): com.iching.ai.domain.wish.WishCastResult {
+        wishCasts += category to wish
+        wishCastFailure?.let { throw ApiException(it, "failed") }
+        return wishCastResult ?: throw ApiException(FailureReason.NETWORK, "offline")
+    }
+    /** Events the next wish reading streams, and the readings asked for. */
+    var wishReadEvents: List<DivinationEvent> = emptyList()
+    val wishReads = mutableListOf<String>()
+    override fun readWish(readingId: String): Flow<DivinationEvent> {
+        wishReads += readingId
+        return wishReadEvents.asFlow()
+    }
+    var wishStatusFailure: FailureReason? = null
+    val wishStatuses = mutableListOf<Triple<String, com.iching.ai.domain.wish.WishStatus, Long?>>()
+    override suspend fun saveWishStatus(readingId: String, status: com.iching.ai.domain.wish.WishStatus, remindAtMillis: Long?) {
+        wishStatusFailure?.let { throw ApiException(it, "failed") }
+        wishStatuses += Triple(readingId, status, remindAtMillis)
+    }
     var readingsFailure: FailureReason? = null
     override suspend fun readings(): List<Reading> {
         readingsFailure?.let { throw ApiException(it, "failed") }
