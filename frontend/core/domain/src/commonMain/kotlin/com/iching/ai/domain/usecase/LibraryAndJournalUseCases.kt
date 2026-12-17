@@ -137,7 +137,8 @@ class FilterJournalUseCase {
     operator fun invoke(readings: List<Reading>, days: Int?, nowMillis: Long): Pair<List<Reading>, Int> {
         if (days == null) return readings to 0
         val cutoff = nowMillis - days * 24L * 60 * 60 * 1000
-        val (visible, hidden) = readings.partition { it.createdAtMillis >= cutoff }
+        // A wish waits months to come true and was paid for, so it stays in a free journal past the cut (spec 8.5).
+        val (visible, hidden) = readings.partition { it.createdAtMillis >= cutoff || it.wish != null }
         return visible to hidden.size
     }
 }

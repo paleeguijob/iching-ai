@@ -36,3 +36,13 @@ class WishShareContentTest {
         assertEquals(EnWishStrings.shareBlessing, c.blessing)
     }
 }
+
+class WishFulfilledShareContentTest {
+    @Test
+    fun saysTheCategoryAndTheDays() {
+        val c = wishFulfilledShareContent(WishCategory.STUDY, days = 45, strings = ThWishStrings)
+        assertEquals("การเรียน · สอบ", c.category)
+        assertEquals("ขอ–สมหวัง ๔๕ วัน", c.days)
+        assertEquals(listOf(ThWishStrings.fulfilledShareLabel, "การเรียน · สอบ", "ขอ–สมหวัง ๔๕ วัน", ThWishStrings.shareBrand), c.texts())
+    }
+}

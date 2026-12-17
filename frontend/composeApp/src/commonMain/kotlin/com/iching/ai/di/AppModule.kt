@@ -41,6 +41,8 @@ import com.iching.ai.feature.siamsi.SiamSiHomeViewModel
 import com.iching.ai.feature.siamsi.SiamSiViewModel
 import com.iching.ai.feature.siamsi.PuaViewModel
 import com.iching.ai.domain.repository.JournalRepository
+import com.iching.ai.domain.wish.SaveWishStatusUseCase
+import com.iching.ai.feature.wish.FulfilledViewModel
 import com.iching.ai.feature.wish.WishViewModel
 import com.iching.ai.feature.year.YearViewModel
 import com.iching.ai.platform.NativeBridges
@@ -77,6 +79,7 @@ val domainModule = module {
     factoryOf(::SaveReadingUseCase)
     factory { DeleteReadingUseCase(get(), get<OracleApi>()::deleteReading) }
     factory { SaveOutcomeUseCase(get(), get<OracleApi>()::saveOutcome) }
+    factory { SaveWishStatusUseCase(get(), get<OracleApi>()::saveWishStatus) }
     factory { FilterJournalUseCase() }
     factoryOf(::ObserveSettingsUseCase)
     factoryOf(::UpdateSettingsUseCase)
@@ -234,10 +237,22 @@ val presentationModule = module {
             save = journal::save,
             now = { Clock.System.now().toEpochMilliseconds() },
             hexagram = { id -> getHexagram(id) },
+            load = journal::get,
         )
     }
     viewModelOf(::JournalViewModel)
-    viewModel { params -> JournalEntryViewModel(params.get(), get(), get(), get(), get(), get(), get(), get<AppSession>()::log) }
+    viewModel { params -> JournalEntryViewModel(params.get(), get(), get(), get(), get(), get(), get(), get<AppSession>()::log, get<SaveWishStatusUseCase>()) }
+    viewModel { params ->
+        val journal = get<JournalRepository>()
+        val save = get<SaveWishStatusUseCase>()
+        FulfilledViewModel(
+            journalId = params.get(),
+            load = journal::get,
+            saveStatus = { id, change -> save(id, change) },
+            log = get<AppSession>()::log,
+            now = { Clock.System.now().toEpochMilliseconds() },
+        )
+    }
     viewModelOf(::SettingsViewModel)
     viewModelOf(::PaywallViewModel)
 }

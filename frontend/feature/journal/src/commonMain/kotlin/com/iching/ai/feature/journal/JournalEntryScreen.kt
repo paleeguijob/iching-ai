@@ -1,5 +1,11 @@
 package com.iching.ai.feature.journal
 
+import androidx.navigation3.runtime.NavKey
+import com.iching.ai.domain.wish.WishInfo
+import com.iching.ai.domain.wish.WishStatus
+import com.iching.ai.navigation.WishFulfilledRoute
+import com.iching.ai.oracle.WishReadingSections
+import kotlin.time.Clock
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
 import com.iching.ai.ui.components.ZenCard
@@ -77,6 +83,7 @@ import com.iching.ai.ui.components.WarmTopBar
 import com.iching.ai.ui.components.ZenDialog
 import com.iching.ai.ui.components.ZenPrimaryButton
 import com.iching.ai.ui.components.ZenSecondaryButton
+import com.iching.ai.ui.components.ZenTextButton
 import com.iching.ai.ui.components.cachedIllustration
 import com.iching.ai.ui.components.loadIllustration
 import com.iching.ai.ui.icons.AppIcons
@@ -101,6 +108,8 @@ fun JournalEntryScreen(
     onOpenHexagram: (Int) -> Unit,
     onAskHermit: (Reading) -> Unit,
     onInterpretSiamSi: (SiamSiRoute) -> Unit,
+    /** Back to screen 8 for a wish not yet read, or on to screen 11 for one that came true. */
+    onWish: (NavKey) -> Unit = {},
 ) {
     val entry by viewModel.entry.collectAsStateWithLifecycle()
     val strings = LocalStrings.current
@@ -118,6 +127,10 @@ fun JournalEntryScreen(
             val e = entry ?: return@Column
             e.pua?.let { toss ->
                 PuaJournalDetail(e.reading, toss, viewModel::setOutcome, viewModel::logEvent)
+                return@Column
+            }
+            e.wish?.let { wish ->
+                WishJournalDetail(e, wish, viewModel, onOpenHexagram, onWish)
                 return@Column
             }
             val slip = e.siamsi
@@ -185,6 +198,111 @@ fun JournalEntryScreen(
             destructive = true,
             dismissLabel = strings.common.cancel,
             onDismissRequest = { confirmDelete = false },
+        )
+    }
+}
+
+/**
+ * A wish: when, the wish (or a silent one), its category and cast, the sage's reading, and what became of it.
+ * The buttons follow the wish's state; one not yet read goes back to the sage within the seven days.
+ */
+@Composable
+private fun WishJournalDetail(
+    e: JournalEntry,
+    wish: WishInfo,
+    viewModel: JournalEntryViewModel,
+    onOpenHexagram: (Int) -> Unit,
+    onWish: (NavKey) -> Unit,
+) {
+    val strings = LocalStrings.current
+    val w = strings.wish
+    val lang = LocalAppLanguage.current
+    val reading = e.reading
+    val snoozed by viewModel.snoozed.collectAsStateWithLifecycle()
+    var confirmWithdraw by rememberSaveable { mutableStateOf(false) }
+    val now = Clock.System.now().toEpochMilliseconds()
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .navigationBarsPadding()
+            .padding(horizontal = 20.dp, vertical = 8.dp),
+    ) {
+        Text(
+            "${formatShortDate(reading.createdAtMillis, lang)} · ${w.category(wish.category)}",
+            style = MaterialTheme.typography.bodySmall,
+            color = ZenColors.InkFaint,
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            if (reading.question.isBlank()) w.silentWishTitle else "“${reading.question}”",
+            style = MaterialTheme.typography.titleMedium,
+            color = ZenColors.InkBlack,
+        )
+        wish.vow?.let {
+            Spacer(Modifier.height(4.dp))
+            Text(w.vowPromise(wish.vowText ?: w.vow(it)), style = MaterialTheme.typography.bodySmall, color = ZenColors.InkSoft)
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(wishStatusLabel(e, now, w), style = MaterialTheme.typography.labelLarge, color = ZenColors.CinnabarRed)
+        e.primary?.let { primary ->
+            Spacer(Modifier.height(16.dp))
+            CastSummary(
+                question = "",
+                lines = reading.lines,
+                primary = primary,
+                relating = e.relating,
+                createdAtMillis = reading.createdAtMillis,
+                onHexagramClick = onOpenHexagram,
+            )
+        }
+        Spacer(Modifier.height(20.dp))
+        when (wish.status) {
+            WishStatus.CAST -> {
+                val action = journalAction(e, now)
+                if (action is JournalAction.HearSage) {
+                    ZenPrimaryButton(w.actionHearSage, onClick = { onWish(action.route) }, modifier = Modifier.fillMaxWidth())
+                } else {
+                    Text(w.statusExpired, style = MaterialTheme.typography.bodyMedium, color = ZenColors.InkSoft)
+                }
+            }
+            else -> {
+                WishReadingSections(reading.interpretation)
+                AiContentLabel(source = InterpretationSource.AI, onReport = null, label = w.aiNote)
+            }
+        }
+        when (wish.status) {
+            WishStatus.READ -> {
+                Spacer(Modifier.height(24.dp))
+                SectionLabel(w.outcomeTitle, color = ZenColors.CinnabarRed)
+                Spacer(Modifier.height(10.dp))
+                ZenPrimaryButton(w.cameTrue, onClick = { viewModel.wishFulfilled { onWish(WishFulfilledRoute(reading.id)) } }, modifier = Modifier.fillMaxWidth())
+                Spacer(Modifier.height(8.dp))
+                ZenSecondaryButton(w.notYet, onClick = viewModel::wishNotYet, modifier = Modifier.fillMaxWidth())
+                if (snoozed) {
+                    Text(w.notYetDone, style = MaterialTheme.typography.bodySmall, color = ZenColors.BambooDeep, modifier = Modifier.padding(top = 6.dp))
+                }
+                ZenTextButton(w.withdraw, onClick = { confirmWithdraw = true }, modifier = Modifier.fillMaxWidth())
+            }
+            WishStatus.FULFILLED -> {
+                Spacer(Modifier.height(24.dp))
+                ZenPrimaryButton(w.giveThanks, onClick = { onWish(WishFulfilledRoute(reading.id)) }, modifier = Modifier.fillMaxWidth())
+            }
+            else -> Unit
+        }
+        Spacer(Modifier.height(40.dp))
+    }
+    if (confirmWithdraw) {
+        ZenDialog(
+            title = w.withdrawTitle,
+            body = w.withdrawBody,
+            confirmLabel = w.withdraw,
+            onConfirm = {
+                confirmWithdraw = false
+                viewModel.wishWithdrawn()
+            },
+            dismissLabel = strings.common.cancel,
+            onDismissRequest = { confirmWithdraw = false },
         )
     }
 }

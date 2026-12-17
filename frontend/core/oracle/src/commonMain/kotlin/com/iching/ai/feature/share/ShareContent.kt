@@ -157,3 +157,11 @@ fun wishShareContent(
         brand = strings.shareBrand,
     )
 }
+
+/** The "came true" card of screen 11: the category and the days it took. Never the wish. */
+data class WishFulfilledShareContent(val label: String, val category: String, val days: String, val brand: String) {
+    fun texts(): List<String> = listOf(label, category, days, brand)
+}
+
+fun wishFulfilledShareContent(category: com.iching.ai.domain.wish.WishCategory, days: Int, strings: com.iching.ai.ui.strings.WishStrings) =
+    WishFulfilledShareContent(strings.fulfilledShareLabel, strings.category(category), strings.fulfilledShareDays(days), strings.shareBrand)

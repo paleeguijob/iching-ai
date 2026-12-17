@@ -225,7 +225,7 @@ private fun MainNavigation() {
         PosterLink.YEAR -> navigator.navigate(YearRoute)
         PosterLink.LIBRARY -> navigator.openTab(LibraryRoute)
         PosterLink.JOURNAL -> navigator.openTab(JournalRoute)
-        PosterLink.WISH -> navigator.navigate(WishRoute, singleTop = true)
+        PosterLink.WISH -> navigator.navigate(WishRoute(), singleTop = true)
     }
 
     val pendingDaily by PendingNavigation.daily.collectAsStateWithLifecycle()

@@ -93,6 +93,8 @@ class WishViewModel(
     private val save: suspend (Reading) -> Long = { 0L },
     private val now: () -> Long = { 0L },
     private val hexagram: suspend (Int) -> Hexagram? = { null },
+    /** Reads a wish back from the journal, for [resume]. */
+    private val load: suspend (Long) -> Reading? = { null },
 ) : ViewModel() {
     private val _rite = MutableStateFlow(WishRite())
     val rite: StateFlow<WishRite> = _rite.asStateFlow()
@@ -194,6 +196,7 @@ class WishViewModel(
         _landing.value = null
         _rite.update { it.toss(result) }
         log("wish_pua", mapOf("result" to result.name.lowercase(), "toss" to _rite.value.tosses.size.toString()))
+        if (_rite.value.step == RiteStep.ACCEPTED) step("pua", skipped = false)
     }
 
     /** The free cast, once the gods accepted the wish; a second call while it runs does nothing. */
@@ -202,6 +205,7 @@ class WishViewModel(
         if (r.step != RiteStep.ACCEPTED) return
         _rite.value = r.startCast()
         _castError.value = null
+        step("accepted", skipped = false)
         viewModelScope.launch {
             try {
                 when (val res = api.castWish(r.category!!, r.wish, r.vow, r.vowText, r.tosses.size)) {
@@ -209,6 +213,7 @@ class WishViewModel(
                         keep(r, res.cast)
                         _castHexagram.value = runCatching { hexagram(res.cast.primaryId) }.getOrNull()
                         _cast.value = res.cast
+                        step("cast", skipped = false)
                         launch { _coinPrice.value = runCatching { products().firstOrNull { it.kind == ProductKind.COINS }?.price }.getOrNull() }
                         _rite.update { it.copy(step = RiteStep.PAY) }
                     }
@@ -225,6 +230,39 @@ class WishViewModel(
     }
 
     // ---------- screen 8: the cast and the pay card ----------
+
+    private var resumed = false
+
+    /**
+     * Opens a wish kept in the journal where it was left: the pay card on its own cast when it was not read
+     * (the server still knows the cast for seven days), its reading when it was. Once per ViewModel.
+     */
+    fun resume(journalId: Long) {
+        if (resumed) return
+        resumed = true
+        viewModelScope.launch {
+            val row = load(journalId) ?: return@launch
+            val wish = row.wish ?: return@launch
+            val serverId = row.serverId ?: return@launch
+            journal = row
+            _rite.value = WishRite(
+                step = RiteStep.PAY,
+                category = wish.category,
+                wish = row.question,
+                vow = wish.vow,
+                vowText = wish.vowText,
+                tosses = List(wish.puaTosses) { PuaResult.SAK },
+            )
+            val c = WishCast(serverId, row.lines, row.primaryId, row.relatingId, wish.festivalId)
+            _toss.value = WishToss(tosses = List(LINES) { CoinToss(facesFor(c, it)) })
+            if (wish.status != WishStatus.CAST) {
+                _reading.value = WishReadingUi(text = row.interpretation, done = true, reminderMonths = null)
+            }
+            _castHexagram.value = runCatching { hexagram(row.primaryId) }.getOrNull()
+            _cast.value = c
+            _coinPrice.value = runCatching { products().firstOrNull { it.kind == ProductKind.COINS }?.price }.getOrNull()
+        }
+    }
 
     /** The wish goes into the journal as soon as it is cast, so a seeker who stops here can come back to it. */
     private suspend fun keep(r: WishRite, cast: WishCast) {

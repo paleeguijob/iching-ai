@@ -47,7 +47,7 @@ internal fun WishPayCard(
             Text(strings.payIncludes, style = MaterialTheme.typography.bodySmall, color = ZenColors.BambooDeep)
             failure?.let {
                 Text(
-                    strings.readFailed,
+                    if (it == FailureReason.EXPIRED) strings.statusExpired else strings.readFailed,
                     style = MaterialTheme.typography.bodySmall,
                     color = ZenColors.CinnabarRed,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
@@ -57,7 +57,7 @@ internal fun WishPayCard(
             ZenPrimaryButton(
                 strings.payButton(pay, units, coinPrice),
                 onClick = if (needCoins) onBuyCoins else onRead,
-                enabled = pay != WishPayState.AiOff && !buying,
+                enabled = pay != WishPayState.AiOff && !buying && failure != FailureReason.EXPIRED,
                 color = if (needCoins) ZenColors.InkBlack else ZenColors.CinnabarRed,
                 modifier = Modifier.fillMaxWidth(),
             )

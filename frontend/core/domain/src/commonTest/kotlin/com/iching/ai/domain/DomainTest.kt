@@ -53,12 +53,12 @@ private object FakeHexagrams : HexagramRepository {
     override suspend fun byPattern(pattern: String) = all.first { it.pattern == pattern }
 }
 
-private fun fakeReading(id: Long, serverId: String?) = Reading(
+internal fun fakeReading(id: Long, serverId: String?) = Reading(
     id = id, question = "q", createdAtMillis = 0, lines = List(6) { YOUNG_YANG }, primaryId = 1, relatingId = null,
     interpretation = "text", source = InterpretationSource.AI, serverId = serverId,
 )
 
-private class FakeJournal(vararg initial: Reading) : JournalRepository {
+internal class FakeJournal(vararg initial: Reading) : JournalRepository {
     val readings = initial.toMutableList()
     val pending = mutableListOf<String>()
     override fun observeAll(): Flow<List<Reading>> = flowOf(readings)

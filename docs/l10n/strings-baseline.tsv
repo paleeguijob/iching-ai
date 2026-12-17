@@ -687,10 +687,15 @@ wish.count(1, 3)	๑/๓	1/3
 wish.count(3, 1)	๓/๑	3/1
 wish.count(3, 3)	๓/๓	3/3
 wish.festivalOfferings(text)	ของไหว้‹x›	Festival offerings
+wish.fulfilledShareDays(1)	ขอ–สมหวัง ๑ วัน	Wished and fulfilled within a day
+wish.fulfilledShareDays(3)	ขอ–สมหวัง ๓ วัน	Wished to fulfilled: 3 days
 wish.acceptedBody	ไม้ปัวตกศักดิ์ คำขอของท่านถูกรับไว้ ขั้นสุดท้าย เสี่ยงกวาเพื่อดูว่าฟ้าดินชี้ทางให้คำขอนี้อย่างไร	The blocks fell sak, and your wish is received. One last step: cast a hexagram to see the path heaven and earth show for it.
 wish.acceptedTitle	เทพรับคำขอของท่านแล้ว	The gods have accepted your wish
+wish.actionHearSage	ฟังนักพรต	Hear the sage
 wish.aiNote	ตีความโดย AI จากคัมภีร์อี้จิง	Interpreted by AI from the I Ching
 wish.altarLabel	โต๊ะบูชา	The altar
+wish.backToJournal	กลับบันทึกชะตา	Back to the journal
+wish.cameTrue	สมหวังแล้ว	It came true
 wish.cardTagline	จุดธูป ตั้งคำขอต่อฟ้าดิน ให้นักพรตอ่านทางของคำขอ	Light incense, offer a wish, hear the sage read its path
 wish.castFailed	เสี่ยงกวาไม่สำเร็จ ลองอีกครั้ง	The cast did not go through. Please try again.
 wish.castSix	เสี่ยงกวา ๖ ครั้ง	Cast six times
@@ -700,17 +705,25 @@ wish.chooseBody	นักพรตจะนำท่านไหว้ฟ้า�
 wish.chooseDuration	ใช้เวลาราว ๓ นาที	About 3 minutes
 wish.chooseTitle	ท่านมาขอพรเรื่องใด	What do you wish for?
 wish.editWish	แก้คำขอ	Edit my wish
+wish.filterWish	คำขอ	Wishes
+wish.fulfilledShareLabel	คำขอสมหวังแล้ว	A wish came true
+wish.giveThanks	แก้บน	Give thanks
 wish.goOn	ไปต่อ	Continue
 wish.incenseBody	แตะธูปทีละดอก หายใจช้า ๆ ตั้งจิตให้สงบ	Tap each stick in turn. Breathe slowly and let your mind settle.
 wish.incenseTitle	จุดธูป ๓ ดอก	Light three sticks
 wish.judgment	ตัวบท	Judgment
 wish.keepSlip	เก็บใบคำขอ	Keep my wish slip
 wish.leaveUnpaid	คำขอเก็บไว้ในบันทึกชะตา กลับมาฟังนักพรตได้ภายใน ๗ วัน	Your wish is kept in the journal. You can hear the sage within 7 days.
+wish.lightThanks	จุดธูปขอบคุณ	Light incense in thanks
 wish.newBadge	ใหม่	New
+wish.noVow	ท่านมิได้ให้คำมั่นไว้ ขอบคุณเทพด้วยใจก็พอ	You made no promise. Thanks from the heart are enough.
+wish.notYet	ยังไม่สมหวัง	Not yet
+wish.notYetDone	จะถามอีกครั้งในอีก ๑ เดือน	We'll ask again in a month
 wish.offerWish	ถวายคำขอ	Offer my wish
 wish.offeringsBody	แตะของด้านล่างเพื่อวาง ครบแล้วไปจุดธูป	Tap each offering below to place it, then light the incense.
 wish.offeringsTitle	จัดของไหว้บนโต๊ะ	Set the altar
 wish.or	หรือ	or
+wish.outcomeTitle	คำขอนี้เป็นอย่างไรบ้าง	How is this wish going?
 wish.payIncludes	✓ ทางของคำขอ · ✓ จังหวะเวลา · ✓ สิ่งที่ควรทำ ๓ ข้อ · ✓ สิ่งที่ต้องระวัง · ✓ ใบคำขอเก็บไว้ดู	✓ The path · ✓ Timing · ✓ Three things to do · ✓ What to watch for · ✓ Your wish slip kept
 wish.payTeaser	คำขอนี้จะเป็นอย่างไร ทางที่ฟ้าเปิดให้ ช่วงเวลาที่ควรลงมือ สิ่งที่ต้องระวัง และสิ่งที่ควรทำ ๓ ข้อ…	How this wish may unfold: the path heaven opens, when to act, what to watch for, and three things to do…
 wish.payTitle	นักพรตอ่านคำขอของท่าน	The sage reads your wish
@@ -736,13 +749,24 @@ wish.sectionTiming	จังหวะเวลา	Timing
 wish.share	แชร์	Share
 wish.shareBlessing	ขอให้ทางของคำขอนี้เปิดกว้าง	May the path of this wish open wide
 wish.shareBrand	ไหว้ขอพร · อี้จิง AI	Make a wish · I Ching AI
+wish.shareFulfilled	แชร์ สมหวังแล้ว	Share: it came true
 wish.shareLabel	คำขอที่เทพรับ	A wish the gods accepted
 wish.silentWish	อธิษฐานในใจ	Wish in silence
 wish.silentWishNote	ไม่ต้องพิมพ์	no need to write
+wish.silentWishTitle	คำขอที่อธิษฐานในใจ	A wish made in silence
 wish.skipOfferings	ข้ามไปจุดธูป	Skip to the incense
 wish.smokeLabel	ควันธูป	Incense smoke
 wish.start	เริ่มไหว้	Begin
+wish.statusAsk	สมหวังแล้ว?	Has it come true?
+wish.statusExpired	หมดเวลาฟังนักพรต	Too late to hear the sage
+wish.statusFulfilled	สมหวังแล้ว · รอแก้บน	Came true · thanks to give
+wish.statusThanked	แก้บนแล้ว	Thanks given
+wish.statusUnpaid	ยังไม่ได้ฟังนักพรต	Not yet heard from the sage
+wish.statusWaiting	รอสมหวัง	Waiting to come true
+wish.statusWithdrawn	ไม่ขอแล้ว	Withdrawn
 wish.steps	๑ จัดของไหว้ · ๒ จุดธูป · ๓ ตั้งคำขอ · ๔ ถามเทพด้วยไม้ปัว · ๕ เสี่ยงกวา	1 Offerings · 2 Incense · 3 Your wish · 4 Moon blocks · 5 Cast
+wish.thanksDone	แก้บนแล้ว ขอให้สิ่งดีงามอยู่กับท่าน	Thanks given. May good things stay with you.
+wish.thanksTitle	คำขอสมหวังแล้ว	Your wish came true
 wish.title	ไหว้ขอพร	Make a wish
 wish.tossAgain	โยนอีกครั้ง	Toss again
 wish.tossPrompt	แตะเหรียญเพื่อเสี่ยงกวา ทีละครั้ง จนครบหกเส้น	Tap the coins to cast, one line at a time, until all six are cast
@@ -752,6 +776,9 @@ wish.vowTitle	หากสมหวัง ข้าพเจ้าจะ…	If i
 wish.wishBody	บอกให้ชัดว่าขออะไร ภายในเมื่อไร	Say clearly what you wish for, and by when.
 wish.wishHint	พิมพ์คำขอของท่าน	Write your wish
 wish.wishTitle	กล่าวคำขอของท่าน	Speak your wish
+wish.withdraw	ไม่ขอแล้ว	Withdraw
+wish.withdrawBody	คำขอยังอยู่ในบันทึกชะตา แต่จะไม่เตือนอีก	It stays in your journal, but there will be no more reminders.
+wish.withdrawTitle	ไม่ขอคำขอนี้แล้ว?	Withdraw this wish?
 wish.incenseNext(1)	แตะธูปดอกที่ ๑	Tap stick 1
 wish.incenseNext(3)	แตะธูปดอกที่ ๓	Tap stick 3
 wish.incenseStick(1, false)	ธูปดอกที่ ๑ ยังไม่จุด	Incense stick 1, not lit
@@ -824,11 +851,14 @@ wish.stepOf(1, 1)	๑/๑	1/1
 wish.stepOf(1, 3)	๑/๓	1/3
 wish.stepOf(3, 1)	๓/๑	3/1
 wish.stepOf(3, 3)	๓/๓	3/3
+wish.thanksDays(1)	ขอไว้ ๑ วันจึงสมหวัง	It came true within a day
+wish.thanksDays(3)	ขอไว้ ๓ วันจึงสมหวัง	It came true after 3 days
 wish.vow(MERIT)	ทำบุญ	Make merit
 wish.vow(RELEASE)	ปล่อยปลา	Release fish
 wish.vow(ORANGES)	ถวายส้ม	Offer oranges
 wish.vow(HELP)	ช่วยเหลือผู้อื่น	Help others
 wish.vow(OTHER)	อื่น ๆ	Something else
+wish.vowPromise(text)	คำมั่นที่ท่านให้ไว้: ‹x›	Your promise: ‹x›
 year.askHermit	ถามนักพรตเรื่องปีนี้	Ask the hermit about this year
 year.inactive	ช่วงเสี่ยงทายกวาประจำปีสิ้นสุดแล้ว	The year hexagram period has ended.
 year.loading	กำลังตั้งจิต...	Settling your mind...

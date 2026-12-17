@@ -122,8 +122,11 @@ fun WishScreen(
     onPremium: () -> Unit,
     /** "เก็บใบคำขอ": the rite is over and the wish is in the journal. */
     onKeep: () -> Unit,
+    /** A wish from the journal, opened where it was left. */
+    journalId: Long? = null,
 ) {
     val strings = LocalStrings.current.wish
+    LaunchedEffect(journalId) { journalId?.let(viewModel::resume) }
     val rite by viewModel.rite.collectAsStateWithLifecycle()
     val cast by viewModel.cast.collectAsStateWithLifecycle()
     val pay by viewModel.payState.collectAsStateWithLifecycle()

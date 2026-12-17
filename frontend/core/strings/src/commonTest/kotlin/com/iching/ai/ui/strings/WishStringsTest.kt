@@ -21,7 +21,11 @@ internal fun wishSamples(s: WishStrings): List<String> = listOf(
     s.leaveUnpaid, s.readingTitle, s.readingMeta(WishCategory.MONEY, 37, "DATE"), s.reading, s.readFailed, s.retry, s.sectionPath,
     s.sectionTiming, s.sectionActions, s.actionNumber(3), s.sectionCaution, s.referencePrefix, s.aiNote, s.remindTitle, s.remindMonths(1),
     s.remindMonths(3), s.remindNone, s.reminderSet(1), s.reminderSet(null), s.keepSlip, s.share, s.shareLabel, s.shareBlessing,
-    s.shareBrand,
+    s.shareBrand, s.filterWish, s.silentWishTitle, s.statusUnpaid, s.statusExpired, s.statusWaiting, s.statusAsk,
+    s.statusFulfilled, s.statusThanked, s.statusWithdrawn, s.actionHearSage, s.outcomeTitle, s.cameTrue, s.notYet,
+    s.notYetDone, s.withdraw, s.withdrawTitle, s.withdrawBody, s.giveThanks, s.thanksTitle, s.thanksDays(1), s.thanksDays(45),
+    s.vowPromise("VOW"), s.noVow, s.lightThanks, s.thanksDone, s.shareFulfilled, s.backToJournal, s.fulfilledShareLabel,
+    s.fulfilledShareDays(1), s.fulfilledShareDays(45),
 ) + listOf(WishPayState.PremiumDaily(3), WishPayState.PremiumMixed, WishPayState.Coins(7), WishPayState.NeedCoins(1), WishPayState.AiOff).flatMap {
     listOf(s.choosePrice(it, 2), s.payButton(it, 2, "PRICE"), s.payButton(it, 2, null), s.payNote(it, 2))
 } + WishCategory.entries.map(s::category) + WishVow.entries.map(s::vow) + Offering.entries.flatMap {

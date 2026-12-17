@@ -165,6 +165,7 @@ class WishViewModelTest {
                 "wish_step" to mapOf("step" to "wish", "skipped" to "false"),
                 "wish_pua" to mapOf("result" to "no", "toss" to "1"),
                 "wish_pua" to mapOf("result" to "sak", "toss" to "2"),
+                "wish_step" to mapOf("step" to "pua", "skipped" to "false"),
             ),
             logged,
         )
@@ -216,6 +217,7 @@ class WishViewModelTest {
         },
         now = { 1_000L },
         hexagram = { id -> hex(id) },
+        load = { id -> saved[id] },
     )
 
     private fun WishViewModel.toPay() {
@@ -372,5 +374,52 @@ class WishViewModelTest {
         scheduler.advanceUntilIdle()
         assertEquals(listOf("w1" to "wrong"), api.reports)
         assertTrue(vm.reading.value.reported)
+    }
+
+    @Test
+    fun anUnpaidWishFromTheJournalOpensOnThePayCardWithItsCast() {
+        val row = Reading(
+            id = 7, question = "ขอให้หายป่วย", createdAtMillis = 5, lines = cast.lines, primaryId = 1, relatingId = null,
+            interpretation = "", source = com.iching.ai.domain.model.InterpretationSource.SCRIPTURE, serverId = "w9",
+            wish = com.iching.ai.domain.wish.WishInfo(WishCategory.HEALTH, WishVow.MERIT, null, 2, null, WishStatus.CAST, null, null, null, null),
+        )
+        saved[7] = row
+        api.wishReadEvents = listOf(DivinationEvent.Delta("ก"), DivinationEvent.Done(null, null))
+        val vm = paying()
+        vm.resume(7)
+        scheduler.advanceUntilIdle()
+        assertEquals(RiteStep.PAY, vm.rite.value.step)
+        assertEquals(WishCategory.HEALTH, vm.rite.value.category)
+        assertEquals("ขอให้หายป่วย", vm.rite.value.wish)
+        assertEquals("w9", vm.cast.value?.readingId)
+        assertTrue(vm.toss.value.done)
+        assertEquals(hex(1), vm.castHexagram.value)
+        vm.read()
+        scheduler.advanceUntilIdle()
+        assertEquals(listOf("w9"), api.wishReads)
+        assertTrue(api.wishCasts.isEmpty())
+        assertEquals(WishStatus.READ, saved[7]!!.wish!!.status)
+    }
+
+    @Test
+    fun aReadWishFromTheJournalOpensOnItsReading() {
+        saved[3] = Reading(
+            id = 3, question = "", createdAtMillis = 5, lines = cast.lines, primaryId = 1, relatingId = null,
+            interpretation = "คำอ่าน", source = com.iching.ai.domain.model.InterpretationSource.AI, serverId = "w3",
+            wish = com.iching.ai.domain.wish.WishInfo(WishCategory.LOVE, null, null, 1, null, WishStatus.READ, 9, 4, null, null),
+        )
+        val vm = paying()
+        vm.resume(3)
+        scheduler.advanceUntilIdle()
+        assertTrue(vm.reading.value.done)
+        assertEquals("คำอ่าน", vm.reading.value.text)
+    }
+
+    @Test
+    fun theLastStepsAreCountedToo() {
+        val vm = paying()
+        vm.toPay()
+        val steps = logged.filter { it.first == "wish_step" }.map { it.second["step"] }
+        assertEquals(listOf("offerings", "incense", "wish", "pua", "accepted", "cast"), steps)
     }
 }

@@ -132,6 +132,40 @@ interface WishStrings {
     /** Under the hexagram when the model's one line is missing or might give the wish away. */
     val shareBlessing: String
     val shareBrand: String
+
+    // ---- screen 10: the journal ----
+    val filterWish: String
+    /** The row's title for a wish made in silence. */
+    val silentWishTitle: String
+    val statusUnpaid: String
+    val statusExpired: String
+    val statusWaiting: String
+    val statusAsk: String
+    val statusFulfilled: String
+    val statusThanked: String
+    val statusWithdrawn: String
+    val actionHearSage: String
+    val outcomeTitle: String
+    val cameTrue: String
+    val notYet: String
+    val notYetDone: String
+    val withdraw: String
+    val withdrawTitle: String
+    val withdrawBody: String
+    val giveThanks: String
+
+    // ---- screen 11: thanks ----
+    val thanksTitle: String
+    /** "ขอไว้ ๔๕ วันจึงสมหวัง". */
+    fun thanksDays(days: Int): String
+    fun vowPromise(vow: String): String
+    val noVow: String
+    val lightThanks: String
+    val thanksDone: String
+    val shareFulfilled: String
+    val backToJournal: String
+    val fulfilledShareLabel: String
+    fun fulfilledShareDays(days: Int): String
 }
 
 
@@ -281,6 +315,36 @@ object ThWishStrings : WishStrings {
     override val shareLabel = "คำขอที่เทพรับ"
     override val shareBlessing = "ขอให้ทางของคำขอนี้เปิดกว้าง"
     override val shareBrand = "ไหว้ขอพร · อี้จิง AI"
+
+    override val filterWish = "คำขอ"
+    override val silentWishTitle = "คำขอที่อธิษฐานในใจ"
+    override val statusUnpaid = "ยังไม่ได้ฟังนักพรต"
+    override val statusExpired = "หมดเวลาฟังนักพรต"
+    override val statusWaiting = "รอสมหวัง"
+    override val statusAsk = "สมหวังแล้ว?"
+    override val statusFulfilled = "สมหวังแล้ว · รอแก้บน"
+    override val statusThanked = "แก้บนแล้ว"
+    override val statusWithdrawn = "ไม่ขอแล้ว"
+    override val actionHearSage = "ฟังนักพรต"
+    override val outcomeTitle = "คำขอนี้เป็นอย่างไรบ้าง"
+    override val cameTrue = "สมหวังแล้ว"
+    override val notYet = "ยังไม่สมหวัง"
+    override val notYetDone = "จะถามอีกครั้งในอีก ๑ เดือน"
+    override val withdraw = "ไม่ขอแล้ว"
+    override val withdrawTitle = "ไม่ขอคำขอนี้แล้ว?"
+    override val withdrawBody = "คำขอยังอยู่ในบันทึกชะตา แต่จะไม่เตือนอีก"
+    override val giveThanks = "แก้บน"
+
+    override val thanksTitle = "คำขอสมหวังแล้ว"
+    override fun thanksDays(days: Int) = "ขอไว้ ${n(days)} วันจึงสมหวัง"
+    override fun vowPromise(vow: String) = "คำมั่นที่ท่านให้ไว้: $vow"
+    override val noVow = "ท่านมิได้ให้คำมั่นไว้ ขอบคุณเทพด้วยใจก็พอ"
+    override val lightThanks = "จุดธูปขอบคุณ"
+    override val thanksDone = "แก้บนแล้ว ขอให้สิ่งดีงามอยู่กับท่าน"
+    override val shareFulfilled = "แชร์ สมหวังแล้ว"
+    override val backToJournal = "กลับบันทึกชะตา"
+    override val fulfilledShareLabel = "คำขอสมหวังแล้ว"
+    override fun fulfilledShareDays(days: Int) = "ขอ–สมหวัง ${n(days)} วัน"
 }
 
 object EnWishStrings : WishStrings {
@@ -426,4 +490,34 @@ object EnWishStrings : WishStrings {
     override val shareLabel = "A wish the gods accepted"
     override val shareBlessing = "May the path of this wish open wide"
     override val shareBrand = "Make a wish · I Ching AI"
+
+    override val filterWish = "Wishes"
+    override val silentWishTitle = "A wish made in silence"
+    override val statusUnpaid = "Not yet heard from the sage"
+    override val statusExpired = "Too late to hear the sage"
+    override val statusWaiting = "Waiting to come true"
+    override val statusAsk = "Has it come true?"
+    override val statusFulfilled = "Came true · thanks to give"
+    override val statusThanked = "Thanks given"
+    override val statusWithdrawn = "Withdrawn"
+    override val actionHearSage = "Hear the sage"
+    override val outcomeTitle = "How is this wish going?"
+    override val cameTrue = "It came true"
+    override val notYet = "Not yet"
+    override val notYetDone = "We'll ask again in a month"
+    override val withdraw = "Withdraw"
+    override val withdrawTitle = "Withdraw this wish?"
+    override val withdrawBody = "It stays in your journal, but there will be no more reminders."
+    override val giveThanks = "Give thanks"
+
+    override val thanksTitle = "Your wish came true"
+    override fun thanksDays(days: Int) = if (days == 1) "It came true within a day" else "It came true after $days days"
+    override fun vowPromise(vow: String) = "Your promise: $vow"
+    override val noVow = "You made no promise. Thanks from the heart are enough."
+    override val lightThanks = "Light incense in thanks"
+    override val thanksDone = "Thanks given. May good things stay with you."
+    override val shareFulfilled = "Share: it came true"
+    override val backToJournal = "Back to the journal"
+    override val fulfilledShareLabel = "A wish came true"
+    override fun fulfilledShareDays(days: Int) = if (days == 1) "Wished and fulfilled within a day" else "Wished to fulfilled: $days days"
 }

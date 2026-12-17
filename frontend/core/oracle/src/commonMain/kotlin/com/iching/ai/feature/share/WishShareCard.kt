@@ -77,3 +77,43 @@ fun WishShareCard(content: WishShareContent, modifier: Modifier = Modifier) {
         )
     }
 }
+
+/** Everything the "came true" card draws from files. */
+internal fun wishFulfilledCardArt(): List<String> = listOf(WISH_GROUND.path, ArtPaths.SAGE_THANKS)
+
+/** The "came true" card: the thanking sage, the category large, and the days from wish to fulfilment. */
+@Composable
+fun WishFulfilledShareCard(content: WishFulfilledShareContent, modifier: Modifier = Modifier) {
+    val bg = WISH_GROUND
+    Box(modifier.fillMaxSize()) {
+        rememberArt(bg.path)?.let {
+            Image(it, contentDescription = null, contentScale = ContentScale.Crop, filterQuality = FilterQuality.High, modifier = Modifier.fillMaxSize())
+        }
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 28.dp).padding(top = 32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(content.label, style = MaterialTheme.typography.titleMedium, color = bg.inkSoft)
+            Text(content.category, fontSize = 40.sp, lineHeight = 48.sp, fontWeight = FontWeight.Bold, color = bg.accent, textAlign = TextAlign.Center)
+            Text(
+                content.days,
+                style = MaterialTheme.typography.titleMedium,
+                color = bg.ink,
+                modifier = Modifier.background(bg.pill, RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 6.dp),
+            )
+            rememberArt(ArtPaths.SAGE_THANKS)?.let {
+                Image(it, contentDescription = null, filterQuality = FilterQuality.High, modifier = Modifier.size(200.dp))
+            }
+        }
+        BrandFoot(
+            seal = "願",
+            brand = content.brand,
+            pill = bg.pill,
+            ink = bg.pillInk,
+            sealColor = bg.seal,
+            sealGlyph = bg.sealGlyph,
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
+    }
+}

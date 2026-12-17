@@ -40,6 +40,7 @@ import com.iching.ai.feature.share.yearShareContent
 import com.iching.ai.feature.siamsi.SiamSiHomeViewModel
 import com.iching.ai.feature.siamsi.SiamSiPickScreen
 import com.iching.ai.feature.siamsi.PuaScreen
+import com.iching.ai.feature.wish.FulfilledScreen
 import com.iching.ai.feature.wish.WishScreen
 import com.iching.ai.feature.siamsi.SiamSiScreen
 import com.iching.ai.feature.year.YearHexagramScreen
@@ -60,6 +61,7 @@ import com.iching.ai.navigation.LocalInDetailPane
 import com.iching.ai.navigation.Navigator
 import com.iching.ai.navigation.PaywallRoute
 import com.iching.ai.navigation.PuaRoute
+import com.iching.ai.navigation.WishFulfilledRoute
 import com.iching.ai.navigation.WishRoute
 import com.iching.ai.navigation.SettingsRoute
 import com.iching.ai.navigation.SiamSiPickRoute
@@ -158,6 +160,9 @@ private fun EntryProviderScope<NavKey>.askingScreens(
             onAskIChing = { question -> navigator.navigate(IChingRoute(question)) },
         )
     }
+    screen<WishFulfilledRoute> { route ->
+        FulfilledScreen(viewModel = koinViewModel { parametersOf(route.journalId) }, onDone = { navigator.pop(route) })
+    }
     screen<WishRoute> { route ->
         val session = koinInject<AppSession>()
         val status by session.status.collectAsStateWithLifecycle()
@@ -171,6 +176,7 @@ private fun EntryProviderScope<NavKey>.askingScreens(
                 navigator.pop(route)
                 navigator.navigate(JournalRoute, singleTop = true)
             },
+            journalId = route.journalId,
         )
     }
     // Both pages share Home's view models, which live as long as MainNavigation does: one poster popup,
@@ -321,6 +327,7 @@ private fun EntryProviderScope<NavKey>.journalScreens(navigator: Navigator) {
                     is JournalAction.DrawAgain -> navigator.navigate(action.route)
                     is JournalAction.Interpret -> navigator.navigate(action.route)
                     is JournalAction.TossAgain -> navigator.navigate(action.route)
+                    is JournalAction.HearSage -> navigator.navigate(action.route)
                 }
             },
             onStartIching = { navigator.navigate(IChingRoute()) },
@@ -343,6 +350,7 @@ private fun EntryProviderScope<NavKey>.journalScreens(navigator: Navigator) {
                         },
                         onInterpretSiamSi = { navigator.navigate(it) },
                         onAskHermit = { navigator.navigate(DivinationRoute(it.question, it.category?.wire, resumeId = it.id)) },
+                        onWish = { navigator.navigate(it) },
                     )
                 }
             },
@@ -359,6 +367,7 @@ private fun EntryProviderScope<NavKey>.journalScreens(navigator: Navigator) {
                 // Replaces the entry: once the hermit has spoken, back leads to the refreshed journal.
                 navigator.replaceTop(DivinationRoute(reading.question, reading.category?.wire, resumeId = reading.id))
             },
+            onWish = { navigator.navigate(it) },
         )
     }
 }

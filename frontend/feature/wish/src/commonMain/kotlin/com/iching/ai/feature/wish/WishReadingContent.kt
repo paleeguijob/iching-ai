@@ -15,15 +15,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import com.iching.ai.domain.model.InterpretationSource
-import com.iching.ai.domain.wish.WishSections
-import com.iching.ai.domain.wish.parseWishSections
 import com.iching.ai.oracle.AiContentLabel
 import com.iching.ai.oracle.ReportDialog
+import com.iching.ai.oracle.WishReadingSections
 import com.iching.ai.ui.components.SectionLabel
-import com.iching.ai.ui.components.TypewriterText
 import com.iching.ai.ui.components.ZenCard
 import com.iching.ai.ui.components.ZenChip
 import com.iching.ai.ui.components.ZenPrimaryButton
@@ -62,15 +59,13 @@ internal fun WishReadingContent(
             )
         }
         Text(meta, style = MaterialTheme.typography.labelMedium, color = ZenColors.InkFaint, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-        val sections = if (ui.done) parseWishSections(ui.text) else null
         when {
             ui.failure != null && ui.text.isEmpty() -> ZenCard {
                 Text(strings.readFailed, style = MaterialTheme.typography.bodyMedium, color = ZenColors.CinnabarRed)
                 ZenSecondaryButton(strings.retry, onClick = onRetry, modifier = Modifier.fillMaxWidth().padding(top = ZenSpacing.sm))
             }
-            sections != null -> Sections(sections)
             ui.text.isEmpty() -> ZenCard { Text(strings.reading, style = MaterialTheme.typography.bodyMedium, color = ZenColors.InkFaint) }
-            else -> ZenCard { TypewriterText(ui.text, animate = ui.streaming, style = MaterialTheme.typography.bodyLarge) }
+            else -> WishReadingSections(ui.text, animate = !ui.done)
         }
         if (ui.done) {
             AiContentLabel(
@@ -99,28 +94,3 @@ internal fun WishReadingContent(
         })
     }
 }
-
-@Composable
-private fun Sections(s: WishSections) {
-    val strings = LocalStrings.current.wish
-    listOf(strings.sectionPath to s.path, strings.sectionTiming to s.timing).forEach { (title, body) -> SectionCard(title) { Body(body) } }
-    SectionCard(strings.sectionActions) {
-        s.actions.forEachIndexed { i, action -> Body("${strings.actionNumber(i + 1)}  $action") }
-    }
-    SectionCard(strings.sectionCaution) { Body(s.caution) }
-    Text(
-        strings.referencePrefix + s.reference,
-        style = MaterialTheme.typography.labelMedium,
-        color = ZenColors.InkSoft,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = ZenSpacing.xs),
-    )
-}
-
-@Composable
-private fun SectionCard(title: String, content: @Composable () -> Unit) = ZenCard {
-    Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = ZenColors.CinnabarRed)
-    Column(Modifier.padding(top = ZenSpacing.xs), verticalArrangement = Arrangement.spacedBy(ZenSpacing.xs)) { content() }
-}
-
-@Composable
-private fun Body(text: String) = Text(text, style = MaterialTheme.typography.bodyLarge, color = ZenColors.InkBlack)

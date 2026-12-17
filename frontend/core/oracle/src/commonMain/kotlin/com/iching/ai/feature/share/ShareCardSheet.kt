@@ -122,6 +122,15 @@ fun WishShareSheet(content: WishShareContent, log: (String, Map<String, String>)
     }
 }
 
+/** The "came true" card; counted as `wish_share` with kind = fulfilled. */
+@Composable
+fun WishFulfilledShareSheet(content: WishFulfilledShareContent, log: (String, Map<String, String>) -> Unit, onDismiss: () -> Unit) {
+    DisposableEffect(Unit) { onDispose { forgetIllustration(WISH_GROUND.path) } }
+    ShareImageSheet(art = wishFulfilledCardArt(), onShared = { log("wish_share", mapOf("kind" to "fulfilled")) }, onDismiss = onDismiss) {
+        WishFulfilledShareCard(content)
+    }
+}
+
 /** Previews a card with Close and Share; [onShared] runs once the system share sheet took the pixels. */
 @Composable
 private fun ShareImageSheet(
