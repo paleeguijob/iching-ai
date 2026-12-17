@@ -10,6 +10,7 @@ import {
   buildFollowUpPrompt,
   buildReadingPrompt,
   buildSiamSiPrompt,
+  buildWishPrompt,
   CARDS_RULES_EN,
   FOLLOW_UP_RULES_EN,
   PERSONA,
@@ -21,6 +22,7 @@ import {
   SIAMSI_RULES,
   SIAMSI_RULES_EN,
   siamsiContext,
+  WISH_SECTIONS,
 } from "../src/core/prompt";
 import { findStick, loadSiamSiSets } from "../src/core/siamsi";
 import {
@@ -1391,5 +1393,44 @@ describe("wish quota", () => {
     assert.deepEqual(s.wish, { enabled: true, festival: { id: "cny2570", nameTh: "ตรุษจีน" }, unitsNeeded: 2 });
     const off = status(user({}), null, DEFAULT_CONFIG, now);
     assert.deepEqual(off.wish, { enabled: false, festival: null, unitsNeeded: 2 });
+  });
+});
+
+describe("wish prompt", () => {
+  const cast = resolveLines(scripture, [9, 7, 8, 7, 8, 7]);
+
+  it("asks for the five markers in order, then the summary", () => {
+    const p = buildWishPrompt("ขอให้ได้งานใหม่", cast, { category: "money", vow: "merit", vowText: null }, "ตรุษจีน");
+    const at = WISH_SECTIONS.map((m) => p.systemInstruction.indexOf(`[${m}]`));
+    assert.ok(at.every((i, k) => i >= 0 && (k === 0 || i > at[k - 1])), `markers out of order: ${at}`);
+    assert.match(p.userMessage, /ขอให้ได้งานใหม่/);
+    assert.match(p.userMessage, /การเงิน/);
+    assert.match(p.userMessage, /ทำบุญ/);
+    assert.match(p.userMessage, /ตรุษจีน/);
+    assert.ok(p.userMessage.includes("เส้นที่ หนึ่ง"), "carries the scripture of the changing line");
+    assert.ok(p.userMessage.includes(SUMMARY_MARKER), "asks for the share summary");
+  });
+
+  it("a silent wish is never guessed", () => {
+    const p = buildWishPrompt("   ", cast, { category: "love", vow: null, vowText: null }, null);
+    assert.match(p.userMessage, /อธิษฐานในใจ/);
+    assert.match(p.systemInstruction, /ห้ามเดาคำขอ/);
+    assert.doesNotMatch(p.userMessage, /เทศกาล/);
+  });
+
+  it("forbids promises and made-up scripture", () => {
+    const p = buildWishPrompt("x", cast, { category: "work", vow: null, vowText: null }, null);
+    assert.match(p.systemInstruction, /ห้ามสัญญา/);
+    assert.match(p.systemInstruction, /ห้ามแต่งตัวบท/);
+  });
+
+  it("names a vow the seeker wrote", () => {
+    const p = buildWishPrompt("x", cast, { category: "family", vow: "other", vowText: "สร้างศาลา" }, null);
+    assert.match(p.userMessage, /สร้างศาลา/);
+    assert.match(p.userMessage, /ครอบครัว/);
+  });
+
+  it("names the study category", () => {
+    assert.match(buildWishPrompt("x", cast, { category: "study", vow: null, vowText: null }, null).userMessage, /การเรียน/);
   });
 });

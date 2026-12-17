@@ -39,6 +39,24 @@ export class HttpError extends Error {
 
 // ---------- storage ----------
 
+export type WishCategory = "work" | "money" | "love" | "health" | "family" | "study";
+export type WishVow = "merit" | "release" | "oranges" | "help" | "other";
+export type WishStatus = "cast" | "read" | "fulfilled" | "thanked" | "withdrawn";
+
+/** What a wish-rite reading carries beyond a cast: the wish itself lives in [StoredReading.question]. */
+export interface WishInfo {
+  category: WishCategory;
+  vow: WishVow | null;
+  vowText: string | null;
+  puaTosses: number;
+  festivalId: string | null;
+  status: WishStatus;
+  remindAt: number | null;
+  readAt: number | null;
+  fulfilledAt: number | null;
+  thankedAt: number | null;
+}
+
 export interface StoredReading {
   id: string;
   question: string;
@@ -56,9 +74,10 @@ export interface StoredReading {
   model: string | null;
   tokensIn: number;
   tokensOut: number;
-  charge: Charge | null;
+  /** A wish reading takes two units, kept as a list. */
+  charge: Charge | Charge[] | null;
   /** The connection dropped mid-reading: [charge] was kept, and [resumes] free retries have been used. */
-  interrupted: { charge: Charge; resumes: number } | null;
+  interrupted: { charge: Charge | Charge[]; resumes: number } | null;
   followUps: (FollowUpTurn & { at: number })[];
   followUpCount: number;
   outcome: "yes" | "no" | "partly" | null;
@@ -68,6 +87,8 @@ export interface StoredReading {
   siamsi?: { set: string; stick: number } | null;
   /** Language the reading was made in; readings from before 2.0 have none and are Thai. */
   lang?: Lang;
+  /** Set on a wish-rite reading. */
+  wish?: WishInfo | null;
 }
 
 /** The one hexagram an account keeps for a campaign year; cast once on the server, never recast. */

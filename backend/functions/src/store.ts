@@ -60,6 +60,7 @@ export function firestoreStore(db: Firestore): Store {
     outcomeNote: d.outcomeNote ?? null,
     createdAt: d.createdAt ?? 0,
     siamsi: d.siamsi ?? null,
+    wish: d.wish ?? null,
   });
 
   // Firestore cannot store nested arrays, so each toss is wrapped as {c: [3, 2, 3]}.

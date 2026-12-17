@@ -92,7 +92,9 @@ export function createApi(deps: Deps) {
     prompt: Prompt,
     lang: Lang,
   ) {
-    const resuming = reading.interrupted && reading.interrupted.resumes < MAX_FREE_RESUMES ? reading.interrupted : null;
+    // A wish reading keeps a list of charges and never comes through here.
+    const kept = reading.interrupted;
+    const resuming = kept && !Array.isArray(kept.charge) && kept.resumes < MAX_FREE_RESUMES ? { charge: kept.charge, resumes: kept.resumes } : null;
     const decision = await deps.store.quotaTx<ChargeDecision>(uid, deviceHash, (user, device) => {
       const d = resuming ? resumeReading(user, resuming.charge, cfg, deps.now()) : chargeReading(user, device, cfg, deps.now());
       return d.ok ? { user: d.user, device: d.device, result: d } : { result: d };
