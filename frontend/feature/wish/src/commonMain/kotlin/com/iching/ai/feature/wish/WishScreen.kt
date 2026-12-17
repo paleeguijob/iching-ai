@@ -70,6 +70,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.iching.ai.domain.siamsi.PuaResult
 import com.iching.ai.domain.wish.Festival
+import com.iching.ai.domain.wish.WishPayState
 import com.iching.ai.domain.wish.MAX_VOW_CHARS
 import com.iching.ai.domain.wish.Offering
 import com.iching.ai.domain.wish.RiteStep
@@ -118,11 +119,14 @@ fun WishScreen(
     units: Int,
     festival: Festival?,
     onBack: () -> Unit,
-    payStep: @Composable (WishCast) -> Unit,
+    onPremium: () -> Unit,
+    /** "เก็บใบคำขอ": the rite is over and the wish is in the journal. */
+    onKeep: () -> Unit,
 ) {
     val strings = LocalStrings.current.wish
     val rite by viewModel.rite.collectAsStateWithLifecycle()
     val cast by viewModel.cast.collectAsStateWithLifecycle()
+    val pay by viewModel.payState.collectAsStateWithLifecycle()
     // The moon blocks' sak stays on screen until the seeker goes on to the gods' yes.
     var blessed by rememberSaveable { mutableStateOf(false) }
     val page = when {
@@ -141,13 +145,13 @@ fun WishScreen(
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 AnimatedContent(page, transitionSpec = { fadeIn(tween(400)) togetherWith fadeOut(tween(250)) }) { step ->
                     when (step) {
-                        RiteStep.CHOOSE -> ChooseStep(units, onStart = viewModel::choose)
+                        RiteStep.CHOOSE -> ChooseStep(units, pay, onStart = viewModel::choose)
                         RiteStep.OFFERINGS -> OfferingsStep(rite, viewModel.tray, festival, onPlace = viewModel::place, onSkip = viewModel::skipOfferings)
                         RiteStep.INCENSE -> IncenseStep(rite, onLight = { viewModel.light() }, onPlant = viewModel::plant)
                         RiteStep.WISH -> WishStep(viewModel, rite)
                         RiteStep.PUA -> PuaStep(viewModel, rite, onGoOn = { blessed = true })
                         RiteStep.ACCEPTED, RiteStep.CAST -> AcceptedStep(viewModel, rite)
-                        RiteStep.PAY -> cast?.let { payStep(it) }
+                        RiteStep.PAY -> cast?.let { WishCastStep(viewModel, it, units, onPremium = onPremium, onKeep = onKeep) }
                     }
                 }
                 // From the wish on, a little smoke stays in the corner: the seeker is still before the altar.
@@ -165,7 +169,7 @@ fun WishScreen(
 
 /** The scrolling body of a step, with its buttons kept at the foot above the keyboard. */
 @Composable
-private fun StepPage(foot: @Composable ColumnScope.() -> Unit, body: @Composable ColumnScope.() -> Unit) {
+internal fun StepPage(foot: @Composable ColumnScope.() -> Unit, body: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize()) {
         Column(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
@@ -183,7 +187,7 @@ private fun StepPage(foot: @Composable ColumnScope.() -> Unit, body: @Composable
 }
 
 @Composable
-private fun Heading(title: String, body: String? = null) {
+internal fun Heading(title: String, body: String? = null) {
     Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold), color = ZenColors.InkBlack)
     if (body != null) {
         Spacer(Modifier.height(ZenSpacing.xs))
@@ -195,13 +199,13 @@ private fun Heading(title: String, body: String? = null) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ChooseStep(units: Int, onStart: (WishCategory) -> Unit) {
+private fun ChooseStep(units: Int, pay: WishPayState, onStart: (WishCategory) -> Unit) {
     val strings = LocalStrings.current.wish
     var picked by rememberSaveable { mutableStateOf<String?>(null) }
     val category = picked?.let { WishCategory.fromWire(it) }
     StepPage(foot = {
         Text(
-            "${strings.priceFree} ${strings.priceCoins(units)}",
+            "${strings.priceFree} · ${strings.choosePrice(pay, units)}",
             style = MaterialTheme.typography.bodySmall,
             color = ZenColors.InkSoft,
             textAlign = TextAlign.Center,

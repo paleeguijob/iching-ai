@@ -1,5 +1,6 @@
 package com.iching.ai.domain.wish
 
+import com.iching.ai.domain.model.CoinFace
 import com.iching.ai.domain.model.LineType
 
 /** What a wish is about; [wire] is the API value. */
@@ -44,7 +45,15 @@ data class WishInfo(
 )
 
 /** The free cast of a wish rite, before the sage reads it. */
-data class WishCast(val readingId: String, val lines: List<LineType>, val primaryId: Int, val relatingId: Int?, val festivalId: String?)
+data class WishCast(
+    val readingId: String,
+    val lines: List<LineType>,
+    val primaryId: Int,
+    val relatingId: Int?,
+    val festivalId: String?,
+    /** The coins of each toss as the server threw them, so the app animates exactly these; empty from an older server. */
+    val coins: List<List<CoinFace>> = emptyList(),
+)
 
 sealed interface WishCastResult {
     data class Cast(val cast: WishCast) : WishCastResult

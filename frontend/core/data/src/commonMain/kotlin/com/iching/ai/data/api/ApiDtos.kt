@@ -94,6 +94,7 @@ internal data class WishInfoDto(
 internal data class WishCastDto(
     val readingId: String? = null,
     val lines: List<Int> = emptyList(),
+    val coins: List<List<Int>> = emptyList(),
     val primaryId: Int = 0,
     val relatingId: Int? = null,
     val festivalId: String? = null,

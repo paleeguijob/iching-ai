@@ -220,7 +220,7 @@ class HttpOracleApi(
         val dto = json.decodeFromString(WishCastDto.serializer(), call(HttpMethod.Post, "/wish/cast", body))
         dto.safety?.let { return WishCastResult.Safety(it.topic, it.message) }
         val id = dto.readingId ?: throw ApiException(FailureReason.UNKNOWN, "wish cast without a reading")
-        return WishCastResult.Cast(WishCast(id, dto.lines.map(LineType::fromValue), dto.primaryId, dto.relatingId, dto.festivalId))
+        return WishCastResult.Cast(WishCast(id, dto.lines.map(LineType::fromValue), dto.primaryId, dto.relatingId, dto.festivalId, dto.coins.map { toss -> toss.map(::coinFace) }))
     }
 
     override fun readWish(readingId: String): Flow<DivinationEvent> =

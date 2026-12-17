@@ -2,6 +2,7 @@ package com.iching.ai.ui.strings
 
 import com.iching.ai.domain.siamsi.PuaResult
 import com.iching.ai.domain.wish.Offering
+import com.iching.ai.domain.wish.WishPayState
 import com.iching.ai.domain.wish.WishCategory
 import com.iching.ai.domain.wish.WishVow
 import kotlin.test.Test
@@ -15,8 +16,15 @@ internal fun wishSamples(s: WishStrings): List<String> = listOf(
     s.incenseTitle, s.incenseBody, s.incenseNext(3), s.plant, s.wishTitle, s.wishBody, s.wishHint, s.count(42, 300),
     s.vowTitle, s.vowOptional, s.vowOtherHint, s.or, s.silentWish, s.silentWishNote, s.offerWish, s.puaTitle, s.puaPrompt,
     s.puaToss, s.editWish, s.tossAgain, s.goOn, s.acceptedTitle, s.acceptedBody, s.castSix, s.casting, s.castFailed,
-    s.smokeLabel, s.altarLabel,
-) + WishCategory.entries.map(s::category) + WishVow.entries.map(s::vow) + Offering.entries.flatMap {
+    s.smokeLabel, s.altarLabel, s.tossPrompt, s.castTitle, s.castHeading(37, WishCategory.FAMILY), s.castSub("家人", listOf(5)),
+    s.castSub("家人", emptyList()), s.judgment, s.readMore, s.readLess, s.payTitle, s.payTeaser, s.payIncludes, s.premiumOption,
+    s.leaveUnpaid, s.readingTitle, s.readingMeta(WishCategory.MONEY, 37, "DATE"), s.reading, s.readFailed, s.retry, s.sectionPath,
+    s.sectionTiming, s.sectionActions, s.actionNumber(3), s.sectionCaution, s.referencePrefix, s.aiNote, s.remindTitle, s.remindMonths(1),
+    s.remindMonths(3), s.remindNone, s.reminderSet(1), s.reminderSet(null), s.keepSlip, s.share, s.shareLabel, s.shareBlessing,
+    s.shareBrand,
+) + listOf(WishPayState.PremiumDaily(3), WishPayState.PremiumMixed, WishPayState.Coins(7), WishPayState.NeedCoins(1), WishPayState.AiOff).flatMap {
+    listOf(s.choosePrice(it, 2), s.payButton(it, 2, "PRICE"), s.payButton(it, 2, null), s.payNote(it, 2))
+} + WishCategory.entries.map(s::category) + WishVow.entries.map(s::vow) + Offering.entries.flatMap {
     listOf(s.offering(it), s.offeringState(it, placed = true), s.offeringState(it, placed = false))
 } + (1..3).flatMap { listOf(s.incenseStick(it, lit = true), s.incenseStick(it, lit = false)) } +
     PuaResult.entries.flatMap { listOf(s.puaHeadline(it), s.puaMeaning(it)) }

@@ -2,7 +2,18 @@ package com.iching.ai.feature.wish
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.iching.ai.domain.model.AccountStatus
+import com.iching.ai.domain.model.CoinFace
+import com.iching.ai.domain.model.CoinToss
+import com.iching.ai.domain.model.Hexagram
+import com.iching.ai.domain.model.InterpretationSource
+import com.iching.ai.domain.model.LineType
+import com.iching.ai.domain.model.ProductKind
+import com.iching.ai.domain.model.Reading
+import com.iching.ai.domain.model.StoreProduct
 import com.iching.ai.domain.repository.ApiException
+import com.iching.ai.domain.repository.DivinationEvent
+import com.iching.ai.domain.repository.LimitReason
 import com.iching.ai.domain.repository.FailureReason
 import com.iching.ai.domain.repository.OracleApi
 import com.iching.ai.domain.siamsi.PuaResult
@@ -13,15 +24,56 @@ import com.iching.ai.domain.wish.RiteStep
 import com.iching.ai.domain.wish.WishCast
 import com.iching.ai.domain.wish.WishCastResult
 import com.iching.ai.domain.wish.WishCategory
+import com.iching.ai.domain.wish.WishInfo
+import com.iching.ai.domain.wish.WishPayState
+import com.iching.ai.domain.wish.WishStatus
+import com.iching.ai.domain.wish.wire
+import com.iching.ai.domain.wish.wishPayState
+import com.iching.ai.oracle.reportInterpretation
+import com.iching.ai.session.PurchaseResult
 import com.iching.ai.domain.wish.WishRite
 import com.iching.ai.domain.wish.WishVow
 import com.iching.ai.domain.wish.offeringsFor
 import kotlin.random.Random
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+/** The six lines of a wish's cast as they are tossed on screen 8; the server already decided them. */
+data class WishToss(
+    val tosses: List<CoinToss> = emptyList(),
+    val currentToss: CoinToss? = null,
+    val tossKey: Int = 0,
+    val isTossing: Boolean = false,
+) {
+    val done: Boolean get() = tosses.size == LINES
+}
+
+/** The sage's reading on screen 9, as it streams. */
+data class WishReadingUi(
+    val text: String = "",
+    val streaming: Boolean = false,
+    val done: Boolean = false,
+    val failure: FailureReason? = null,
+    /** The model's one line for the share card; null when it wrote none. */
+    val shareSummary: String? = null,
+    /** The months of the reminder the seeker chose; null for none. */
+    val reminderMonths: Int? = DEFAULT_REMINDER_MONTHS,
+    val reported: Boolean = false,
+)
+
+private const val LINES = 6
+private const val TOSS_ANIMATION_MILLIS = 900L
+private const val MONTH_MILLIS = 30L * 86_400_000L
+/** Screen 9 starts on "๑ เดือน" (spec 4.9). */
+const val DEFAULT_REMINDER_MONTHS = 1
 
 /**
  * The wish rite up to the free cast. Analytics see the category, the festival and each step, never the wish or
@@ -32,6 +84,15 @@ class WishViewModel(
     private val festival: () -> Festival?,
     private val log: (String, Map<String, String>) -> Unit,
     private val random: Random = Random,
+    /** The account as the session last heard it; the pay card follows it. */
+    private val status: StateFlow<AccountStatus> = MutableStateFlow(AccountStatus.UNKNOWN_FREE),
+    private val updateStatus: (AccountStatus?) -> Unit = {},
+    private val products: suspend () -> List<StoreProduct> = { emptyList() },
+    private val purchase: suspend (StoreProduct) -> PurchaseResult = { PurchaseResult.Cancelled },
+    /** Saves the wish in the journal and answers its id. */
+    private val save: suspend (Reading) -> Long = { 0L },
+    private val now: () -> Long = { 0L },
+    private val hexagram: suspend (Int) -> Hexagram? = { null },
 ) : ViewModel() {
     private val _rite = MutableStateFlow(WishRite())
     val rite: StateFlow<WishRite> = _rite.asStateFlow()
@@ -49,6 +110,31 @@ class WishViewModel(
     /** The blocks in the air: decided before they fall, applied when they land. */
     private val _landing = MutableStateFlow<PuaResult?>(null)
     val landing: StateFlow<PuaResult?> = _landing.asStateFlow()
+
+    private val _toss = MutableStateFlow(WishToss())
+    val toss: StateFlow<WishToss> = _toss.asStateFlow()
+
+    val payState: StateFlow<WishPayState> =
+        status.map(::wishPayState).stateIn(viewModelScope, SharingStarted.Eagerly, wishPayState(status.value))
+
+    private val _reading = MutableStateFlow(WishReadingUi())
+    val reading: StateFlow<WishReadingUi> = _reading.asStateFlow()
+
+    /** A coin purchase is with the store. */
+    private val _buying = MutableStateFlow(false)
+    val buying: StateFlow<Boolean> = _buying.asStateFlow()
+
+    /** The primary hexagram of the cast, for its name and judgment on screen 8. */
+    private val _castHexagram = MutableStateFlow<Hexagram?>(null)
+    val castHexagram: StateFlow<Hexagram?> = _castHexagram.asStateFlow()
+
+    /** The store's price of ten coins; null until the store answers, and the button then says no price. */
+    private val _coinPrice = MutableStateFlow<String?>(null)
+    val coinPrice: StateFlow<String?> = _coinPrice.asStateFlow()
+
+    /** The wish as kept in the journal, once cast. */
+    private var journal: Reading? = null
+    private var paywallLogged = false
 
     /** Kept from the rite's start, so a festival that ends mid-rite does not change the tray under the seeker. */
     private var festivalAtStart: Festival? = festival()
@@ -120,7 +206,10 @@ class WishViewModel(
             try {
                 when (val res = api.castWish(r.category!!, r.wish, r.vow, r.vowText, r.tosses.size)) {
                     is WishCastResult.Cast -> {
+                        keep(r, res.cast)
+                        _castHexagram.value = runCatching { hexagram(res.cast.primaryId) }.getOrNull()
                         _cast.value = res.cast
+                        launch { _coinPrice.value = runCatching { products().firstOrNull { it.kind == ProductKind.COINS }?.price }.getOrNull() }
                         _rite.update { it.copy(step = RiteStep.PAY) }
                     }
                     is WishCastResult.Safety -> {
@@ -134,4 +223,196 @@ class WishViewModel(
             }
         }
     }
+
+    // ---------- screen 8: the cast and the pay card ----------
+
+    /** The wish goes into the journal as soon as it is cast, so a seeker who stops here can come back to it. */
+    private suspend fun keep(r: WishRite, cast: WishCast) {
+        val row = Reading(
+            question = r.wish,
+            createdAtMillis = now(),
+            lines = cast.lines,
+            primaryId = cast.primaryId,
+            relatingId = cast.relatingId,
+            interpretation = "",
+            source = InterpretationSource.SCRIPTURE,
+            serverId = cast.readingId,
+            wish = WishInfo(
+                category = r.category!!,
+                vow = r.vow,
+                vowText = r.vowText,
+                puaTosses = r.tosses.size,
+                festivalId = cast.festivalId,
+                status = WishStatus.CAST,
+                remindAtMillis = null,
+                readAtMillis = null,
+                fulfilledAtMillis = null,
+                thankedAtMillis = null,
+            ),
+        )
+        journal = row.copy(id = save(row))
+    }
+
+    private suspend fun persist(change: (Reading) -> Reading) {
+        val row = journal ?: return
+        val next = change(row)
+        journal = next
+        save(next)
+    }
+
+    /** Animates the next of the six lines the server cast; nothing while one is in the air or all six are down. */
+    fun tossLine() {
+        val c = _cast.value ?: return
+        val t = _toss.value
+        if (t.isTossing || t.done) return
+        val toss = CoinToss(facesFor(c, t.tosses.size))
+        _toss.value = t.copy(currentToss = toss, tossKey = t.tossKey + 1, isTossing = true)
+        viewModelScope.launch {
+            delay(TOSS_ANIMATION_MILLIS)
+            _toss.update { it.copy(tosses = it.tosses + toss, isTossing = false) }
+        }
+    }
+
+    /** Tosses whatever lines are left at once. */
+    fun tossRemaining() {
+        val c = _cast.value ?: return
+        if (_toss.value.isTossing) return
+        _toss.update { t -> t.copy(tosses = List(LINES) { CoinToss(facesFor(c, it)) }, currentToss = null) }
+    }
+
+    /** Counted once per cast, when the pay card first shows. */
+    fun paywallShown() {
+        if (paywallLogged) return
+        paywallLogged = true
+        log("wish_paywall_shown", mapOf("state" to wishPayState(status.value).wire))
+    }
+
+    // ---------- screen 9: the sage's reading ----------
+
+    /** Asks the sage; a second call while one streams, or once it is read, does nothing. */
+    fun read() {
+        val c = _cast.value ?: return
+        val r = _reading.value
+        if (r.streaming || r.done) return
+        // From the account itself: [payState] trails it by a dispatch, and a purchase just changed it.
+        val pay = wishPayState(status.value)
+        if (pay is WishPayState.NeedCoins || pay == WishPayState.AiOff) return
+        _reading.update { it.copy(text = "", streaming = true, failure = null) }
+        val text = StringBuilder()
+        viewModelScope.launch {
+            try {
+                api.readWish(c.readingId).collect { event -> onReadEvent(event, text, pay) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: ApiException) {
+                _reading.update { it.copy(text = "", streaming = false, failure = e.reason) }
+            } catch (e: Exception) {
+                _reading.update { it.copy(text = "", streaming = false, failure = FailureReason.NETWORK) }
+            }
+            if (_reading.value.streaming) _reading.update { it.copy(streaming = false) }
+        }
+    }
+
+    private suspend fun onReadEvent(event: DivinationEvent, text: StringBuilder, pay: WishPayState) {
+        when (event) {
+            is DivinationEvent.Delta -> {
+                text.append(event.text)
+                _reading.update { it.copy(text = text.toString()) }
+            }
+            is DivinationEvent.Done -> {
+                updateStatus(event.status)
+                val words = text.toString().trim()
+                _reading.update { it.copy(text = words, streaming = false, done = true, shareSummary = event.shareSummary) }
+                val at = now()
+                val remindAt = at + DEFAULT_REMINDER_MONTHS * MONTH_MILLIS
+                persist {
+                    it.copy(interpretation = words, source = InterpretationSource.AI, wish = it.wish?.copy(status = WishStatus.READ, readAtMillis = at, remindAtMillis = remindAt))
+                }
+                // The reminder starts on "๑ เดือน" (spec 4.9) whether or not the seeker touches it.
+                _cast.value?.let { c -> runCatching { api.saveWishStatus(c.readingId, WishStatus.READ, remindAt) } }
+                log(
+                    "wish_read",
+                    mapOf(
+                        "charge" to chargeOf(pay),
+                        "festival" to (_cast.value?.festivalId ?: "none"),
+                        "silent" to _rite.value.wish.isBlank().toString(),
+                    ),
+                )
+            }
+            is DivinationEvent.Limited -> {
+                updateStatus(event.status)
+                val failure = when (event.reason) {
+                    LimitReason.QUOTA, LimitReason.AI_DISABLED -> null
+                    LimitReason.RATE_LIMITED, LimitReason.FOLLOW_UP_LIMIT -> FailureReason.RATE_LIMITED
+                }
+                _reading.update { it.copy(text = "", streaming = false, failure = failure) }
+            }
+            is DivinationEvent.Failed -> _reading.update { it.copy(text = "", streaming = false, failure = event.reason) }
+            is DivinationEvent.Safety -> _reading.update { it.copy(text = event.message, streaming = false) }
+            is DivinationEvent.Created, is DivinationEvent.Cast -> Unit
+        }
+    }
+
+    private fun chargeOf(pay: WishPayState) = when (pay) {
+        is WishPayState.PremiumDaily -> "daily"
+        WishPayState.PremiumMixed -> "mixed"
+        else -> "coins"
+    }
+
+    /** Buys ten coins from the store, then reads at once when they are enough: the seeker tapped to hear the sage. */
+    fun buyCoins() {
+        if (_buying.value) return
+        _buying.value = true
+        log("quota_upsell_tap", mapOf("source" to "wish"))
+        viewModelScope.launch {
+            try {
+                val pack = products().firstOrNull { it.kind == ProductKind.COINS } ?: return@launch
+                val result = purchase(pack)
+                if (result is PurchaseResult.Success) {
+                    updateStatus(result.status)
+                    log("wish_coins_purchase", mapOf("coins" to result.coinsAdded.toString()))
+                    if (wishPayState(result.status) !is WishPayState.NeedCoins) read()
+                }
+            } finally {
+                _buying.value = false
+            }
+        }
+    }
+
+    /** Sets or clears the reminder, on the server and in the journal; the device alarm follows in the screen. */
+    fun setReminder(months: Int?) {
+        val c = _cast.value ?: return
+        val at = months?.let { now() + it * MONTH_MILLIS }
+        _reading.update { it.copy(reminderMonths = months) }
+        viewModelScope.launch {
+            persist { it.copy(wish = it.wish?.copy(remindAtMillis = at)) }
+            runCatching { api.saveWishStatus(c.readingId, WishStatus.READ, at) }
+            log("wish_reminder_set", mapOf("months" to (months?.toString() ?: "none")))
+        }
+    }
+
+    /** For the share sheet, which counts its own share. */
+    internal fun track(name: String, params: Map<String, String>) = log(name, params)
+
+    /** When the gods accepted the wish, for screen 9's line under it. */
+    val castAtMillis: Long get() = journal?.createdAtMillis ?: now()
+
+    /** Reports the sage's reading once. */
+    fun report(reason: String) {
+        val c = _cast.value ?: return
+        if (_reading.value.reported) return
+        viewModelScope.launch {
+            val ok = reportInterpretation(api, c.readingId, reason, log, mapOf("placement" to "wish"))
+            if (ok) _reading.update { it.copy(reported = true) }
+        }
+    }
+
+    /** Server coins as faces; a cast without coins falls back to faces that give the same line. */
+    private fun facesFor(cast: WishCast, index: Int): List<CoinFace> =
+        cast.coins.getOrNull(index)?.takeIf { it.size == 3 } ?: when (cast.lines[index]) {
+            LineType.OLD_YIN -> listOf(CoinFace.TAILS, CoinFace.TAILS, CoinFace.TAILS)
+            LineType.YOUNG_YANG -> listOf(CoinFace.HEADS, CoinFace.TAILS, CoinFace.TAILS)
+            LineType.YOUNG_YIN -> listOf(CoinFace.HEADS, CoinFace.HEADS, CoinFace.TAILS)
+            LineType.OLD_YANG -> listOf(CoinFace.HEADS, CoinFace.HEADS, CoinFace.HEADS)
+        }
 }

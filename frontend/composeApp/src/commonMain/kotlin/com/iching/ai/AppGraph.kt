@@ -166,7 +166,11 @@ private fun EntryProviderScope<NavKey>.askingScreens(
             units = status.wish.unitsNeeded,
             festival = status.wish.festival,
             onBack = { navigator.pop(route) },
-            payStep = {}, // the cast and the sage's reading come with their screens
+            onPremium = { navigator.navigate(PaywallRoute) },
+            onKeep = {
+                navigator.pop(route)
+                navigator.navigate(JournalRoute, singleTop = true)
+            },
         )
     }
     // Both pages share Home's view models, which live as long as MainNavigation does: one poster popup,

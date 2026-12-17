@@ -3,6 +3,7 @@ package com.iching.ai.ui.strings
 import com.iching.ai.domain.model.AppLanguage
 import com.iching.ai.domain.siamsi.PuaResult
 import com.iching.ai.domain.wish.Offering
+import com.iching.ai.domain.wish.WishPayState
 import com.iching.ai.domain.wish.WishCategory
 import com.iching.ai.domain.wish.WishVow
 
@@ -23,9 +24,11 @@ interface WishStrings {
     fun category(c: WishCategory): String
     /** The rite's five steps on one line. */
     val steps: String
-    /** "ไหว้ได้ฟรีทุกขั้น · ฟังนักพรตอ่านคำขอ", followed by [priceCoins]. */
+    /** "ไหว้ได้ฟรีทุกขั้น", followed by [choosePrice]. */
     val priceFree: String
     fun priceCoins(units: Int): String
+    /** What the sage's reading would cost this seeker, on screen 2 (spec 5.3). */
+    fun choosePrice(pay: WishPayState, units: Int): String
     val start: String
     /** The step counter at the top right: "๑/๕". */
     fun stepOf(step: Int, of: Int): String
@@ -83,7 +86,54 @@ interface WishStrings {
     val castSix: String
     val casting: String
     val castFailed: String
+
+    // ---- screen 8: the cast and the pay card ----
+    val tossPrompt: String
+    val castTitle: String
+    /** "กวาที่ ๓๗ · ครอบครัว". */
+    fun castHeading(number: Int, category: WishCategory): String
+    /** "家人 · เส้นแปรที่ ๕"; no changing line leaves just the Chinese name. */
+    fun castSub(nameCn: String, changing: List<Int>): String
+    val judgment: String
+    val readMore: String
+    val readLess: String
+    val payTitle: String
+    val payTeaser: String
+    val payIncludes: String
+    fun payButton(pay: WishPayState, units: Int, coinPrice: String?): String
+    fun payNote(pay: WishPayState, units: Int): String
+    val premiumOption: String
+    val leaveUnpaid: String
+
+    // ---- screen 9: the reading ----
+    val readingTitle: String
+    /** "การเงิน · กวาที่ ๓๗ · เทพรับ ๑๗ ธ.ค. ๒๕๖๙". */
+    fun readingMeta(category: WishCategory, number: Int, acceptedOn: String): String
+    val reading: String
+    val readFailed: String
+    val retry: String
+    val sectionPath: String
+    val sectionTiming: String
+    val sectionActions: String
+    /** "๑" before the first thing to do. */
+    fun actionNumber(i: Int): String
+    val sectionCaution: String
+    val referencePrefix: String
+    val aiNote: String
+    val remindTitle: String
+    fun remindMonths(months: Int): String
+    val remindNone: String
+    fun reminderSet(months: Int?): String
+    val keepSlip: String
+    val share: String
+
+    // ---- the share card ----
+    val shareLabel: String
+    /** Under the hexagram when the model's one line is missing or might give the wish away. */
+    val shareBlessing: String
+    val shareBrand: String
 }
+
 
 object ThWishStrings : WishStrings {
     private val lang = AppLanguage.TH
@@ -105,8 +155,15 @@ object ThWishStrings : WishStrings {
         WishCategory.STUDY -> "การเรียน · สอบ"
     }
     override val steps = "๑ จัดของไหว้ · ๒ จุดธูป · ๓ ตั้งคำขอ · ๔ ถามเทพด้วยไม้ปัว · ๕ เสี่ยงกวา"
-    override val priceFree = "ไหว้ได้ฟรีทุกขั้น · ฟังนักพรตอ่านคำขอ"
+    override val priceFree = "ไหว้ได้ฟรีทุกขั้น"
     override fun priceCoins(units: Int) = "${n(units)} เหรียญ"
+    override fun choosePrice(pay: WishPayState, units: Int) = when (pay) {
+        is WishPayState.PremiumDaily -> "ฟังนักพรตอ่านคำขอ · Premium ใช้ ${n(units)} ครั้งของวันนี้"
+        WishPayState.PremiumMixed -> "ฟังนักพรตอ่านคำขอ · ใช้สิทธิ์ ๑ ครั้ง และเหรียญ ๑"
+        is WishPayState.Coins -> "ฟังนักพรตอ่านคำขอ ${priceCoins(units)}"
+        is WishPayState.NeedCoins -> "ฟังนักพรตอ่านคำขอ ${priceCoins(units)} (พิธีนี้ใช้โฆษณาแทนไม่ได้)"
+        WishPayState.AiOff -> "นักพรตพักชั่วคราว ไหว้และอ่านตัวบทได้ตามปกติ"
+    }
     override val start = "เริ่มไหว้"
     override fun stepOf(step: Int, of: Int) = "${n(step)}/${n(of)}"
 
@@ -173,6 +230,57 @@ object ThWishStrings : WishStrings {
     override val castSix = "เสี่ยงกวา ๖ ครั้ง"
     override val casting = "กำลังเสี่ยงกวา…"
     override val castFailed = "เสี่ยงกวาไม่สำเร็จ ลองอีกครั้ง"
+
+    override val tossPrompt = "แตะเหรียญเพื่อเสี่ยงกวา ทีละครั้ง จนครบหกเส้น"
+    override val castTitle = "กวาของคำขอ"
+    override fun castHeading(number: Int, category: WishCategory) = "กวาที่ ${n(number)} · ${category(category)}"
+    override fun castSub(nameCn: String, changing: List<Int>) =
+        if (changing.isEmpty()) nameCn else "$nameCn · เส้นแปรที่ ${changing.joinToString(" ") { n(it) }}"
+    override val judgment = "ตัวบท"
+    override val readMore = "อ่านต่อ"
+    override val readLess = "ย่อลง"
+    override val payTitle = "นักพรตอ่านคำขอของท่าน"
+    override val payTeaser = "คำขอนี้จะเป็นอย่างไร ทางที่ฟ้าเปิดให้ ช่วงเวลาที่ควรลงมือ สิ่งที่ต้องระวัง และสิ่งที่ควรทำ ๓ ข้อ…"
+    override val payIncludes = "✓ ทางของคำขอ · ✓ จังหวะเวลา · ✓ สิ่งที่ควรทำ ๓ ข้อ · ✓ สิ่งที่ต้องระวัง · ✓ ใบคำขอเก็บไว้ดู"
+    override fun payButton(pay: WishPayState, units: Int, coinPrice: String?) = when (pay) {
+        is WishPayState.PremiumDaily, WishPayState.PremiumMixed -> "ฟังนักพรต"
+        is WishPayState.Coins -> "ฟังนักพรต · ${priceCoins(units)}"
+        is WishPayState.NeedCoins -> if (coinPrice != null) "ซื้อ ๑๐ เหรียญ · $coinPrice" else "ซื้อ ๑๐ เหรียญ"
+        WishPayState.AiOff -> "นักพรตพักชั่วคราว"
+    }
+    override fun payNote(pay: WishPayState, units: Int) = when (pay) {
+        is WishPayState.PremiumDaily -> "Premium · วันนี้เหลือ ${n(pay.left)} ครั้ง ใช้ ${n(units)}"
+        WishPayState.PremiumMixed -> "ใช้สิทธิ์วันนี้ ๑ และเหรียญ ๑"
+        is WishPayState.Coins -> "มี ${n(pay.have)} เหรียญ · ใช้ ${n(units)} เหลือ ${n(pay.have - units)}"
+        is WishPayState.NeedCoins -> "มี ${n(pay.have)} เหรียญ · ต้องใช้ ${n(units)} (พิธีนี้ใช้โฆษณาแทนไม่ได้)"
+        WishPayState.AiOff -> "ไหว้และอ่านตัวบทได้ตามปกติ"
+    }
+    override val premiumOption = "หรือสมัคร Premium"
+    override val leaveUnpaid = "คำขอเก็บไว้ในบันทึกชะตา กลับมาฟังนักพรตได้ภายใน ๗ วัน"
+
+    override val readingTitle = "คำขอของท่าน"
+    override fun readingMeta(category: WishCategory, number: Int, acceptedOn: String) =
+        "${category(category)} · กวาที่ ${n(number)} · เทพรับ $acceptedOn"
+    override val reading = "นักพรตกำลังอ่านคำขอ…"
+    override val readFailed = "นักพรตอ่านไม่สำเร็จ ยังไม่ได้ใช้เหรียญหรือสิทธิ์ ลองอีกครั้ง"
+    override val retry = "ลองอีกครั้ง"
+    override val sectionPath = "ทางของคำขอ"
+    override val sectionTiming = "จังหวะเวลา"
+    override val sectionActions = "สิ่งที่ท่านควรทำ"
+    override fun actionNumber(i: Int) = n(i)
+    override val sectionCaution = "สิ่งที่ต้องระวัง"
+    override val referencePrefix = "อ้างอิงคัมภีร์: "
+    override val aiNote = "ตีความโดย AI จากคัมภีร์อี้จิง"
+    override val remindTitle = "เตือนให้กลับมาดู"
+    override fun remindMonths(months: Int) = "${n(months)} เดือน"
+    override val remindNone = "ไม่ต้องเตือน"
+    override fun reminderSet(months: Int?) = if (months == null) "ไม่ตั้งเตือน" else "จะเตือนในอีก ${n(months)} เดือน"
+    override val keepSlip = "เก็บใบคำขอ"
+    override val share = "แชร์"
+
+    override val shareLabel = "คำขอที่เทพรับ"
+    override val shareBlessing = "ขอให้ทางของคำขอนี้เปิดกว้าง"
+    override val shareBrand = "ไหว้ขอพร · อี้จิง AI"
 }
 
 object EnWishStrings : WishStrings {
@@ -192,8 +300,15 @@ object EnWishStrings : WishStrings {
         WishCategory.STUDY -> "Study · exams"
     }
     override val steps = "1 Offerings · 2 Incense · 3 Your wish · 4 Moon blocks · 5 Cast"
-    override val priceFree = "Every step is free · the sage's reading costs"
+    override val priceFree = "Every step is free"
     override fun priceCoins(units: Int) = if (units == 1) "1 coin" else "$units coins"
+    override fun choosePrice(pay: WishPayState, units: Int) = when (pay) {
+        is WishPayState.PremiumDaily -> "The sage's reading · Premium uses $units of today's readings"
+        WishPayState.PremiumMixed -> "The sage's reading · 1 of today's readings and 1 coin"
+        is WishPayState.Coins -> "The sage's reading costs ${priceCoins(units)}"
+        is WishPayState.NeedCoins -> "The sage's reading costs ${priceCoins(units)} (ads cannot pay for this rite)"
+        WishPayState.AiOff -> "The sage is resting for now; the rite and the scripture are open as usual"
+    }
     override val start = "Begin"
     override fun stepOf(step: Int, of: Int) = "$step/$of"
 
@@ -260,4 +375,55 @@ object EnWishStrings : WishStrings {
     override val castSix = "Cast six times"
     override val casting = "Casting…"
     override val castFailed = "The cast did not go through. Please try again."
+
+    override val tossPrompt = "Tap the coins to cast, one line at a time, until all six are cast"
+    override val castTitle = "The hexagram of your wish"
+    override fun castHeading(number: Int, category: WishCategory) = "Hexagram $number · ${category(category)}"
+    override fun castSub(nameCn: String, changing: List<Int>) =
+        if (changing.isEmpty()) nameCn else "$nameCn · changing line ${changing.joinToString(", ")}"
+    override val judgment = "Judgment"
+    override val readMore = "Read more"
+    override val readLess = "Show less"
+    override val payTitle = "The sage reads your wish"
+    override val payTeaser = "How this wish may unfold: the path heaven opens, when to act, what to watch for, and three things to do…"
+    override val payIncludes = "✓ The path · ✓ Timing · ✓ Three things to do · ✓ What to watch for · ✓ Your wish slip kept"
+    override fun payButton(pay: WishPayState, units: Int, coinPrice: String?) = when (pay) {
+        is WishPayState.PremiumDaily, WishPayState.PremiumMixed -> "Hear the sage"
+        is WishPayState.Coins -> "Hear the sage · ${priceCoins(units)}"
+        is WishPayState.NeedCoins -> if (coinPrice != null) "Buy 10 coins · $coinPrice" else "Buy 10 coins"
+        WishPayState.AiOff -> "The sage is resting"
+    }
+    override fun payNote(pay: WishPayState, units: Int) = when (pay) {
+        is WishPayState.PremiumDaily -> "Premium · ${pay.left} left today, uses $units"
+        WishPayState.PremiumMixed -> "Uses 1 of today's readings and 1 coin"
+        is WishPayState.Coins -> "You have ${pay.have} coins · uses $units, leaves ${pay.have - units}"
+        is WishPayState.NeedCoins -> "You have ${pay.have} coins · needs $units (ads cannot pay for this rite)"
+        WishPayState.AiOff -> "The rite and the scripture are open as usual"
+    }
+    override val premiumOption = "Or go Premium"
+    override val leaveUnpaid = "Your wish is kept in the journal. You can hear the sage within 7 days."
+
+    override val readingTitle = "Your wish"
+    override fun readingMeta(category: WishCategory, number: Int, acceptedOn: String) =
+        "${category(category)} · Hexagram $number · accepted $acceptedOn"
+    override val reading = "The sage is reading your wish…"
+    override val readFailed = "The sage could not read it. Nothing was charged. Please try again."
+    override val retry = "Try again"
+    override val sectionPath = "The path of your wish"
+    override val sectionTiming = "Timing"
+    override val sectionActions = "What to do"
+    override fun actionNumber(i: Int) = "$i."
+    override val sectionCaution = "What to watch for"
+    override val referencePrefix = "Scripture: "
+    override val aiNote = "Interpreted by AI from the I Ching"
+    override val remindTitle = "Remind me to look again"
+    override fun remindMonths(months: Int) = if (months == 1) "1 month" else "$months months"
+    override val remindNone = "No reminder"
+    override fun reminderSet(months: Int?) = if (months == null) "No reminder set" else "We'll remind you in ${remindMonths(months)}"
+    override val keepSlip = "Keep my wish slip"
+    override val share = "Share"
+
+    override val shareLabel = "A wish the gods accepted"
+    override val shareBlessing = "May the path of this wish open wide"
+    override val shareBrand = "Make a wish · I Ching AI"
 }

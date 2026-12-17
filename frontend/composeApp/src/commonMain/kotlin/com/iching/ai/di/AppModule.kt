@@ -40,6 +40,7 @@ import com.iching.ai.feature.siamsi.SiamSiDrawGate
 import com.iching.ai.feature.siamsi.SiamSiHomeViewModel
 import com.iching.ai.feature.siamsi.SiamSiViewModel
 import com.iching.ai.feature.siamsi.PuaViewModel
+import com.iching.ai.domain.repository.JournalRepository
 import com.iching.ai.feature.wish.WishViewModel
 import com.iching.ai.feature.year.YearViewModel
 import com.iching.ai.platform.NativeBridges
@@ -219,7 +220,21 @@ val presentationModule = module {
     }
     viewModel {
         val session = get<AppSession>()
-        WishViewModel(api = get(), festival = { session.status.value.wish.festival }, log = session::log, random = secureRandom())
+        val journal = get<JournalRepository>()
+        val getHexagram = get<GetHexagramUseCase>()
+        WishViewModel(
+            api = get(),
+            festival = { session.status.value.wish.festival },
+            log = session::log,
+            random = secureRandom(),
+            status = session.status,
+            updateStatus = session::updateStatus,
+            products = session::products,
+            purchase = session::purchase,
+            save = journal::save,
+            now = { Clock.System.now().toEpochMilliseconds() },
+            hexagram = { id -> getHexagram(id) },
+        )
     }
     viewModelOf(::JournalViewModel)
     viewModel { params -> JournalEntryViewModel(params.get(), get(), get(), get(), get(), get(), get(), get<AppSession>()::log) }

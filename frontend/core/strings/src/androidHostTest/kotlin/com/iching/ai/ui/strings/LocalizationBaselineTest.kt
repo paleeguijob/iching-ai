@@ -89,6 +89,15 @@ class LocalizationBaselineTest {
         // The hermit writes these three headings; any other is shown as written.
         type == ReadingSection::class.java -> listOf("ดวงเด่น", "ควรระวัง", "คำแนะนำ").map { ReadingSection(it, "") }
         type == PuaRite::class.java -> PUA_RITES
+        // A list parameter is the changing lines of a wish's cast: none, or two of them.
+        type == List::class.java -> listOf(emptyList<Int>(), listOf(2, 5))
+        type == com.iching.ai.domain.wish.WishPayState::class.java -> listOf(
+            com.iching.ai.domain.wish.WishPayState.PremiumDaily(3),
+            com.iching.ai.domain.wish.WishPayState.PremiumMixed,
+            com.iching.ai.domain.wish.WishPayState.Coins(7),
+            com.iching.ai.domain.wish.WishPayState.NeedCoins(1),
+            com.iching.ai.domain.wish.WishPayState.AiOff,
+        )
         type.isEnum -> type.enumConstants.toList()
         else -> fail("No sample for ${type.name}; add one to LocalizationBaselineTest.valuesFor")
     }
@@ -99,6 +108,7 @@ class LocalizationBaselineTest {
         is ReadingSection -> value.label
         is PuaRite -> value.tosses.joinToString("-") { it.name.lowercase() }
         is String -> "text"
+        is List<*> -> "[" + value.joinToString(",") + "]"
         else -> value.toString()
     }
 

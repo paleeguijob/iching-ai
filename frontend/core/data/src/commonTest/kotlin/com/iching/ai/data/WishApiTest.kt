@@ -89,13 +89,15 @@ class WishApiTest {
 
     @Test
     fun castingSendsTheWishAndReturnsTheCast() = runTest {
-        val res = api { """{"readingId":"w9","lines":[7,8,9,6,7,8],"coins":[],"primaryId":12,"relatingId":null,"festivalId":"cny2570"}""" }
+        val res = api { """{"readingId":"w9","lines":[7,8,9,6,7,8],"coins":[[3,2,2],[2,2,2],[3,3,3],[2,2,2],[3,2,2],[3,3,2]],"primaryId":12,"relatingId":null,"festivalId":"cny2570"}""" }
             .castWish(WishCategory.MONEY, "ขอให้ได้งาน", WishVow.MERIT, null, 2)
         val cast = assertIs<WishCastResult.Cast>(res).cast
         assertEquals("w9", cast.readingId)
         assertEquals(12, cast.primaryId)
         assertEquals(LineType.fromValue(9), cast.lines[2])
         assertEquals("cny2570", cast.festivalId)
+        assertEquals(6, cast.coins.size)
+        assertEquals(com.iching.ai.domain.model.CoinFace.HEADS, cast.coins[2][0])
         assertEquals("/api/wish/cast", seen[0].url.encodedPath)
         val b = sentBody()
         assertEquals("money", b["category"]!!.jsonPrimitive.content)

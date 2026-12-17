@@ -113,6 +113,15 @@ fun PuaShareSheet(content: PuaShareContent, log: (String, Map<String, String>) -
     }
 }
 
+/** The wish card in the same preview; counted as `wish_share` with kind = reading. */
+@Composable
+fun WishShareSheet(content: WishShareContent, log: (String, Map<String, String>) -> Unit, onDismiss: () -> Unit) {
+    DisposableEffect(Unit) { onDispose { forgetIllustration(WISH_GROUND.path) } }
+    ShareImageSheet(art = wishCardArt(), onShared = { log("wish_share", mapOf("kind" to "reading")) }, onDismiss = onDismiss) {
+        WishShareCard(content)
+    }
+}
+
 /** Previews a card with Close and Share; [onShared] runs once the system share sheet took the pixels. */
 @Composable
 private fun ShareImageSheet(

@@ -1,6 +1,16 @@
 package com.iching.ai.feature.wish
 
+import com.iching.ai.domain.model.AccountStatus
 import com.iching.ai.domain.model.LineType
+import com.iching.ai.domain.model.ProductKind
+import com.iching.ai.domain.model.Reading
+import com.iching.ai.domain.model.StoreProduct
+import com.iching.ai.domain.repository.DivinationEvent
+import com.iching.ai.domain.repository.LimitReason
+import com.iching.ai.domain.wish.WishPayState
+import com.iching.ai.domain.wish.WishStatus
+import com.iching.ai.session.PurchaseResult
+import kotlinx.coroutines.flow.MutableStateFlow
 import com.iching.ai.domain.repository.FailureReason
 import com.iching.ai.domain.siamsi.PuaResult
 import com.iching.ai.domain.wish.Festival
@@ -172,5 +182,195 @@ class WishViewModelTest {
         assertEquals("wish_step" to mapOf("step" to "offerings", "skipped" to "true"), logged[1])
         assertEquals("wish_step" to mapOf("step" to "wish", "skipped" to "true"), logged[3])
         assertEquals(Offering.entries.take(4), vm.tray)
+    }
+
+    // ---------- screen 8–9: cast, pay, read ----------
+
+    private val status = MutableStateFlow(AccountStatus.UNKNOWN_FREE.copy(coins = 5))
+    private val saved = linkedMapOf<Long, Reading>()
+    private var purchases = 0
+    private val coinPack = StoreProduct("coins10", "coins10", ProductKind.COINS, "10 coins", "฿29", null, null, null, 29_000_000)
+
+    private fun hex(id: Int) = com.iching.ai.domain.model.Hexagram(
+        id = id, nameCn = "乾", pinyin = "qián", nameTh = "เฉียน", pattern = "111111", keywords = emptyList(),
+        judgment = "ตัวบท", image = "", description = "", lines = List(6) { "" },
+    )
+
+    private fun paying(vararg tosses: Int = intArrayOf(0)) = WishViewModel(
+        api,
+        festival = { null },
+        log = { n, p -> logged += n to p },
+        random = Scripted(*tosses),
+        status = status,
+        updateStatus = { it?.let { s -> status.value = s } },
+        products = { listOf(coinPack) },
+        purchase = {
+            purchases++
+            status.value = status.value.copy(coins = status.value.coins + 10)
+            PurchaseResult.Success(status.value, 10)
+        },
+        save = { r ->
+            val id = if (r.id == 0L) saved.size + 1L else r.id
+            saved[id] = r.copy(id = id)
+            id
+        },
+        now = { 1_000L },
+        hexagram = { id -> hex(id) },
+    )
+
+    private fun WishViewModel.toPay() {
+        api.wishCastResult = WishCastResult.Cast(this@WishViewModelTest.cast)
+        toPua()
+        tossAndLand()
+        castNow()
+        scheduler.advanceUntilIdle()
+    }
+
+    @Test
+    fun theCastIsKeptInTheJournalBeforeItIsPaidFor() {
+        val vm = paying()
+        vm.toPay()
+        val row = saved.values.single()
+        assertEquals("w1", row.serverId)
+        assertEquals("ขอให้ได้งานใหม่", row.question)
+        assertEquals(WishStatus.CAST, row.wish!!.status)
+        assertEquals(WishCategory.MONEY, row.wish!!.category)
+        assertEquals(1, row.wish!!.puaTosses)
+        assertEquals(cast.lines, row.lines)
+    }
+
+    @Test
+    fun tossingTheSixLinesShowsThePayCard() {
+        val vm = paying()
+        vm.toPay()
+        repeat(6) {
+            vm.tossLine()
+            scheduler.advanceUntilIdle()
+        }
+        assertTrue(vm.toss.value.done)
+        assertEquals(cast.lines, vm.toss.value.tosses.map { it.line })
+        vm.tossLine()
+        scheduler.advanceUntilIdle()
+        assertEquals(6, vm.toss.value.tosses.size)
+    }
+
+    @Test
+    fun readStreamsAndMarksTheWishRead() {
+        api.wishReadEvents = listOf(
+            DivinationEvent.Created("w1"),
+            DivinationEvent.Delta("[ทางของคำขอ] ก"),
+            DivinationEvent.Done(status.value.copy(coins = 3), "ทางเปิด"),
+        )
+        val vm = paying()
+        vm.toPay()
+        vm.read()
+        scheduler.advanceUntilIdle()
+        assertEquals(listOf("w1"), api.wishReads)
+        assertEquals("[ทางของคำขอ] ก", vm.reading.value.text)
+        assertTrue(vm.reading.value.done)
+        assertEquals("ทางเปิด", vm.reading.value.shareSummary)
+        assertEquals(3, status.value.coins)
+        val row = saved.values.single()
+        assertEquals("[ทางของคำขอ] ก", row.interpretation)
+        assertEquals(WishStatus.READ, row.wish!!.status)
+        assertEquals(1_000L, row.wish!!.readAtMillis)
+        assertEquals("wish_read" to mapOf("charge" to "coins", "festival" to "none", "silent" to "false"), logged.last { it.first == "wish_read" })
+    }
+
+    @Test
+    fun aSecondReadWhileStreamingDoesNothing() {
+        api.wishReadEvents = listOf(DivinationEvent.Delta("ก"))
+        val vm = paying()
+        vm.toPay()
+        vm.read()
+        vm.read()
+        scheduler.advanceUntilIdle()
+        assertEquals(1, api.wishReads.size)
+    }
+
+    @Test
+    fun quotaLimitedTakesNothingAndAsksForCoins() {
+        status.value = status.value.copy(coins = 1)
+        api.wishReadEvents = listOf(DivinationEvent.Limited(LimitReason.QUOTA, null, status.value))
+        val vm = paying()
+        vm.toPay()
+        vm.read()
+        scheduler.advanceUntilIdle()
+        assertEquals(WishPayState.NeedCoins(1), vm.payState.value)
+        assertTrue(!vm.reading.value.done)
+        assertEquals(WishStatus.CAST, saved.values.single().wish!!.status)
+    }
+
+    @Test
+    fun purchaseThenReadUsesSameCast() {
+        status.value = status.value.copy(coins = 1)
+        api.wishReadEvents = listOf(DivinationEvent.Delta("ก"), DivinationEvent.Done(null, null))
+        val vm = paying()
+        vm.toPay()
+        assertEquals(WishPayState.NeedCoins(1), vm.payState.value)
+        vm.buyCoins()
+        scheduler.advanceUntilIdle()
+        assertEquals(1, purchases)
+        assertEquals(1, api.wishCasts.size)
+        assertEquals(listOf("w1"), api.wishReads)
+        assertTrue(vm.reading.value.done)
+        assertTrue(logged.any { it.first == "wish_coins_purchase" })
+    }
+
+    @Test
+    fun aFailedReadSaysSoAndCanBeTriedAgain() {
+        api.wishReadEvents = listOf(DivinationEvent.Failed(FailureReason.MODEL_BUSY))
+        val vm = paying()
+        vm.toPay()
+        vm.read()
+        scheduler.advanceUntilIdle()
+        assertEquals(FailureReason.MODEL_BUSY, vm.reading.value.failure)
+        api.wishReadEvents = listOf(DivinationEvent.Delta("ก"), DivinationEvent.Done(null, null))
+        vm.read()
+        scheduler.advanceUntilIdle()
+        assertTrue(vm.reading.value.done)
+        assertNull(vm.reading.value.failure)
+    }
+
+    @Test
+    fun aReminderIsSavedOnTheServerAndInTheJournal() {
+        api.wishReadEvents = listOf(DivinationEvent.Delta("ก"), DivinationEvent.Done(null, null))
+        val vm = paying()
+        vm.toPay()
+        vm.read()
+        scheduler.advanceUntilIdle()
+        vm.setReminder(1)
+        scheduler.advanceUntilIdle()
+        val at = 1_000L + 30L * 86_400_000L
+        assertEquals(Triple("w1", WishStatus.READ, at as Long?), api.wishStatuses.last())
+        assertEquals(at, saved.values.single().wish!!.remindAtMillis)
+        assertEquals("wish_reminder_set" to mapOf("months" to "1"), logged.last())
+        vm.setReminder(null)
+        scheduler.advanceUntilIdle()
+        assertNull(saved.values.single().wish!!.remindAtMillis)
+        assertNull(api.wishStatuses.last().third)
+    }
+
+    @Test
+    fun thePayCardShowsTheStorePriceAndTheHexagram() {
+        val vm = paying()
+        vm.toPay()
+        assertEquals("฿29", vm.coinPrice.value)
+        assertEquals(hex(1), vm.castHexagram.value)
+    }
+
+    @Test
+    fun aReportGoesOnceForTheWish() {
+        api.wishReadEvents = listOf(DivinationEvent.Delta("ก"), DivinationEvent.Done(null, null))
+        val vm = paying()
+        vm.toPay()
+        vm.read()
+        scheduler.advanceUntilIdle()
+        vm.report("wrong")
+        scheduler.advanceUntilIdle()
+        vm.report("wrong")
+        scheduler.advanceUntilIdle()
+        assertEquals(listOf("w1" to "wrong"), api.reports)
+        assertTrue(vm.reading.value.reported)
     }
 }
