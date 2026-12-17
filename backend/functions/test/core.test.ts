@@ -1007,6 +1007,10 @@ describe("banners", () => {
     assert.equal(parseBanner(noLink)?.link, null);
   });
 
+  it("a banner can open the wish rite", () => {
+    assert.equal(parseBanner({ ...valid, link: "wish" })?.link, "wish");
+  });
+
   it("missing or bad field is no banner", () => {
     for (const key of ["id", "enabled", "startsAt", "endsAt", "image", "alt", "audience"]) {
       const raw: Record<string, unknown> = { ...valid };

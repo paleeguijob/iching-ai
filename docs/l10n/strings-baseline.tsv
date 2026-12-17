@@ -822,8 +822,8 @@ wish.payNote(PremiumMixed, 1)	ใช้สิทธิ์วันนี้ ๑ 
 wish.payNote(PremiumMixed, 3)	ใช้สิทธิ์วันนี้ ๑ และเหรียญ ๑	Uses 1 of today's readings and 1 coin
 wish.payNote(Coins(have=7), 1)	มี ๗ เหรียญ · ใช้ ๑ เหลือ ๖	You have 7 coins · uses 1, leaves 6
 wish.payNote(Coins(have=7), 3)	มี ๗ เหรียญ · ใช้ ๓ เหลือ ๔	You have 7 coins · uses 3, leaves 4
-wish.payNote(NeedCoins(have=1), 1)	มี ๑ เหรียญ · ต้องใช้ ๑ (พิธีนี้ใช้โฆษณาแทนไม่ได้)	You have 1 coins · needs 1 (ads cannot pay for this rite)
-wish.payNote(NeedCoins(have=1), 3)	มี ๑ เหรียญ · ต้องใช้ ๓ (พิธีนี้ใช้โฆษณาแทนไม่ได้)	You have 1 coins · needs 3 (ads cannot pay for this rite)
+wish.payNote(NeedCoins(have=1), 1)	มี ๑ เหรียญ · ต้องใช้ ๑ (พิธีนี้ใช้โฆษณาแทนไม่ได้)	You have 1 coin · needs 1 (ads cannot pay for this rite)
+wish.payNote(NeedCoins(have=1), 3)	มี ๑ เหรียญ · ต้องใช้ ๓ (พิธีนี้ใช้โฆษณาแทนไม่ได้)	You have 1 coin · needs 3 (ads cannot pay for this rite)
 wish.payNote(AiOff, 1)	ไหว้และอ่านตัวบทได้ตามปกติ	The rite and the scripture are open as usual
 wish.payNote(AiOff, 3)	ไหว้และอ่านตัวบทได้ตามปกติ	The rite and the scripture are open as usual
 wish.priceCoins(1)	๑ เหรียญ	1 coin
@@ -858,8 +858,8 @@ wish.reminderBody(HEALTH, 1)	ครบ ๑ เดือนของคำขอ�
 wish.reminderBody(HEALTH, 3)	ครบ ๓ เดือนของคำขอเรื่องสุขภาพแล้ว คำขอนี้สมหวังหรือยัง	It's been 3 months since your wish about health. Has it come true?
 wish.reminderBody(FAMILY, 1)	ครบ ๑ เดือนของคำขอเรื่องครอบครัวแล้ว คำขอนี้สมหวังหรือยัง	It's been a month since your wish about family. Has it come true?
 wish.reminderBody(FAMILY, 3)	ครบ ๓ เดือนของคำขอเรื่องครอบครัวแล้ว คำขอนี้สมหวังหรือยัง	It's been 3 months since your wish about family. Has it come true?
-wish.reminderBody(STUDY, 1)	ครบ ๑ เดือนของคำขอเรื่องการเรียน · สอบแล้ว คำขอนี้สมหวังหรือยัง	It's been a month since your wish about study · exams. Has it come true?
-wish.reminderBody(STUDY, 3)	ครบ ๓ เดือนของคำขอเรื่องการเรียน · สอบแล้ว คำขอนี้สมหวังหรือยัง	It's been 3 months since your wish about study · exams. Has it come true?
+wish.reminderBody(STUDY, 1)	ครบ ๑ เดือนของคำขอเรื่องการเรียน · สอบแล้ว คำขอนี้สมหวังหรือยัง	It's been a month since your wish about study and exams. Has it come true?
+wish.reminderBody(STUDY, 3)	ครบ ๓ เดือนของคำขอเรื่องการเรียน · สอบแล้ว คำขอนี้สมหวังหรือยัง	It's been 3 months since your wish about study and exams. Has it come true?
 wish.reminderSet(1)	จะเตือนในอีก ๑ เดือน	We'll remind you in 1 month
 wish.reminderSet(3)	จะเตือนในอีก ๓ เดือน	We'll remind you in 3 months
 wish.stepOf(1, 1)	๑/๑	1/1

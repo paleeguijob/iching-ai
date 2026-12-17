@@ -118,6 +118,7 @@ fun HomeScreen(
     onOpenYear: () -> Unit,
     onOpenPua: () -> Unit,
     onOpenLink: (PosterLink) -> Unit,
+    onOpenWish: () -> Unit = {},
 ) {
     val strings = LocalStrings.current.home
     val siamsiShown by siamsiEnabled.collectAsStateWithLifecycle()
@@ -154,6 +155,7 @@ fun HomeScreen(
     val bannerAfterRow by viewModel.bannerAfterRow.collectAsStateWithLifecycle()
     val yearTile by viewModel.yearTile.collectAsStateWithLifecycle()
     val puaShown by viewModel.puaTile.collectAsStateWithLifecycle()
+    val wishTile by viewModel.wishTile.collectAsStateWithLifecycle()
 
     // The year hexagram, once cast, speaks in place of today's.
     val spoken = year?.let { it to true } ?: daily?.let { it to false }
@@ -169,6 +171,8 @@ fun HomeScreen(
                 onOpenSiamSi = onOpenSiamSi,
                 onOpenYear = onOpenYear,
                 onOpenPua = onOpenPua,
+                wishTile = wishTile,
+                onOpenWish = onOpenWish,
             ),
             tilesAlpha = cardsAlpha,
             carouselAfterRow = bannerAfterRow,
@@ -337,6 +341,10 @@ internal class HomeFeature(
     val onClick: () -> Unit,
     /** A main way of asking (I Ching, Siam Si): a tall illustrated card in the top rows. Others get short cards. */
     val main: Boolean = false,
+    /** A card that always takes a whole row, after the short cards, so its art shows large (the wish rite). */
+    val wide: Boolean = false,
+    /** A small label beside the title, such as "ใหม่"; null for none. */
+    val badge: String? = null,
     val art: @Composable () -> Unit,
 )
 
@@ -354,6 +362,8 @@ internal fun homeFeatures(
     onOpenYear: () -> Unit,
     puaShown: Boolean = false,
     onOpenPua: () -> Unit = {},
+    wishTile: WishTile? = null,
+    onOpenWish: () -> Unit = {},
 ): List<HomeFeature> {
     val strings = LocalStrings.current.home
     return buildList {
@@ -385,8 +395,34 @@ internal fun homeFeatures(
             val pua = LocalStrings.current.pua
             add(HomeFeature("pua", pua.title, pua.cardTagline, "擲筊", "${pua.title}. ${pua.cardBody}", { onTapped("pua"); onOpenPua() }) { PuaTileArt() })
         }
+        if (wishTile != null) {
+            val wish = LocalStrings.current.wish
+            val badge = wish.newBadge.takeIf { wishTile.isNew }
+            add(
+                HomeFeature(
+                    "wish", wish.title, wish.cardTagline, "祈福",
+                    listOfNotNull(wish.title, badge, wish.cardTagline).joinToString(". "),
+                    { onTapped("wish"); onOpenWish() }, wide = true, badge = badge,
+                ) {
+                    Illustration(
+                        path = if (wishTile.festival) ArtPaths.HOME_WISH_FESTIVAL else ArtPaths.HOME_WISH,
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize(),
+                    ) { CinnabarSeal(text = "福", size = 56.dp, tilt = -8f) }
+                },
+            )
+        }
     }
 }
+
+/**
+ * The grid's rows: the main ways of asking two to a row, then the short cards two to a row, then each wide card on
+ * a row of its own. Kinds never share a row, so a lone I Ching or a lone short card keeps its usual look.
+ */
+internal fun featureRows(features: List<HomeFeature>): List<List<HomeFeature>> =
+    features.filter { it.main }.chunked(2) +
+        features.filter { !it.main && !it.wide }.chunked(2) +
+        features.filter { it.wide && !it.main }.map { listOf(it) }
 
 /** Stand-in for the moon-blocks tile's 3D art until its picture ships: the two red crescents, one down and one up. */
 @Composable
@@ -444,7 +480,7 @@ internal fun FeatureGrid(
     carousel: @Composable () -> Unit,
 ) {
     // Main and other tiles never share a row, so a lone I Ching (Siam Si off) still takes the full width.
-    val rows = features.filter { it.main }.chunked(2) + features.filterNot { it.main }.chunked(2)
+    val rows = featureRows(features)
     val slot = carouselAfterRow.coerceIn(0, rows.size)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         rows.forEachIndexed { index, row ->
@@ -461,14 +497,76 @@ internal fun FeatureGrid(
                     val cell = Modifier.weight(1f).fillMaxHeight()
                     if (f.main) {
                         MethodCard(f.title, f.tagline, f.hanzi, f.description, f.onClick, cell, f.art)
+                    } else if (f.wide) {
+                        WideCard(f, cell)
                     } else {
                         CompactCard(f, cell)
                     }
                 }
-                if (!loneShortCardFillsRow && !row.first().main && row.size == 1) Spacer(Modifier.weight(1f))
+                if (!loneShortCardFillsRow && !row.first().main && !row.first().wide && row.size == 1) Spacer(Modifier.weight(1f))
             }
         }
         if (slot == rows.size) carousel()
+    }
+}
+
+/**
+ * A feature worth a whole row (the wish rite): name, badge and two lines on the left, its art large on the right.
+ * The words wrap rather than cut off at large text; the card grows taller to fit.
+ */
+@Composable
+private fun WideCard(feature: HomeFeature, modifier: Modifier = Modifier) {
+    val palette = ZenColors.current
+    val shape = RoundedCornerShape(16.dp)
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) 0.97f else 1f, tween(140), label = "press")
+    Row(
+        modifier
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .shadow(10.dp, shape, ambientColor = palette.cardShadow, spotColor = palette.cardShadow)
+            .clip(shape)
+            .background(palette.card)
+            .clickable(interactionSource = interaction, indication = ripple(), role = Role.Button, onClick = feature.onClick)
+            .clearAndSetSemantics {
+                contentDescription = feature.description
+                role = Role.Button
+            }
+            .heightIn(min = 132.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(start = 16.dp, top = 16.dp, bottom = 16.dp, end = 4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(feature.title, style = MaterialTheme.typography.titleLarge, color = ZenColors.InkBlack, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
+                feature.badge?.let { badge ->
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        badge,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = palette.card,
+                        maxLines = 1,
+                        modifier = Modifier
+                            .background(ZenColors.CinnabarRed, RoundedCornerShape(50))
+                            .padding(horizontal = 8.dp, vertical = 2.dp),
+                    )
+                }
+            }
+            Spacer(Modifier.height(4.dp))
+            Text(feature.tagline, style = MaterialTheme.typography.bodySmall, color = ZenColors.InkSoft)
+            Spacer(Modifier.height(10.dp))
+            Text(
+                feature.hanzi,
+                style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 2.sp),
+                color = ZenColors.CinnabarRed,
+                modifier = Modifier
+                    .background(ZenColors.CinnabarRed.copy(alpha = if (palette.isDark) 0.18f else 0.1f), RoundedCornerShape(50))
+                    .padding(horizontal = 10.dp, vertical = 2.dp),
+            )
+        }
+        Box(Modifier.size(132.dp).offset(x = 4.dp, y = 6.dp)) { feature.art() }
     }
 }
 

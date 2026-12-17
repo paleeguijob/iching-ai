@@ -473,8 +473,8 @@ object EnWishStrings : WishStrings {
     override fun payNote(pay: WishPayState, units: Int) = when (pay) {
         is WishPayState.PremiumDaily -> "Premium · ${pay.left} left today, uses $units"
         WishPayState.PremiumMixed -> "Uses 1 of today's readings and 1 coin"
-        is WishPayState.Coins -> "You have ${pay.have} coins · uses $units, leaves ${pay.have - units}"
-        is WishPayState.NeedCoins -> "You have ${pay.have} coins · needs $units (ads cannot pay for this rite)"
+        is WishPayState.Coins -> "You have ${priceCoins(pay.have)} · uses $units, leaves ${pay.have - units}"
+        is WishPayState.NeedCoins -> "You have ${priceCoins(pay.have)} · needs $units (ads cannot pay for this rite)"
         WishPayState.AiOff -> "The rite and the scripture are open as usual"
     }
     override val premiumOption = "Or go Premium"
@@ -536,7 +536,7 @@ object EnWishStrings : WishStrings {
 
     override val reminderTitle = "Your wish"
     override fun reminderBody(category: WishCategory, months: Int) =
-        "It's been ${if (months == 1) "a month" else "$months months"} since your wish about ${category(category).lowercase()}. Has it come true?"
+        "It's been ${if (months == 1) "a month" else "$months months"} since your wish about ${category(category).lowercase().replace(" · ", " and ")}. Has it come true?"
     override val remindersSetting = "Wish reminders"
     override val remindersSettingSubtitle = "Asks whether a wish came true, at the time you chose"
 }

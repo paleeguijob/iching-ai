@@ -143,6 +143,10 @@ data class AppSettings(
     val siamsiLastEnabled: Boolean = false,
     /** Whether the server last said the moon blocks are on, so an offline launch still shows their tile. */
     val puaLastEnabled: Boolean = false,
+    /** What the server last said of the wish rite, so an offline launch shows its tile as before. */
+    val wishLastEnabled: Boolean = false,
+    /** When Home first showed the wish tile (0 = not yet); it wears "ใหม่" for thirty days from then. */
+    val wishTileFirstSeenMillis: Long = 0L,
     /** The seeker's chosen language; null until picked (or migrated for installs from before 2.0). */
     val language: AppLanguage? = null,
     /** Whether the server last said English is on, so an offline launch keeps the seeker's choice. */

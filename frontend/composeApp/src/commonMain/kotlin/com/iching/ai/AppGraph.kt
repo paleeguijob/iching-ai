@@ -150,6 +150,7 @@ private fun EntryProviderScope<NavKey>.askingScreens(
             onOpenDaily = { navigator.navigate(DailyRoute, singleTop = true) },
             onOpenYear = { navigator.navigate(YearRoute, singleTop = true) },
             onOpenPua = { navigator.navigate(PuaRoute, singleTop = true) },
+            onOpenWish = { navigator.navigate(WishRoute(), singleTop = true) },
             onOpenLink = openLink,
         )
     }
