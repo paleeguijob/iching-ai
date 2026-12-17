@@ -30,6 +30,13 @@ ADMOB_APP_ID_IN_APP[config=Release]=$(ADMOB_APP_ID_IOS)
 ADMOB_REWARDED_IN_APP=$(ADMOB_TEST_REWARDED_IOS)
 ADMOB_REWARDED_IN_APP[config=Release]=$(ADMOB_REWARDED_IOS)
 
+// App Check debug token (a UUID) shared by every Debug run on any simulator or iPhone, so a fresh install needs
+// no new registration. Put it in Secrets.xcconfig and register it once in Firebase console → App Check → Apps →
+// iOS → Manage debug tokens. Empty = a random token per install, as before. Release never carries it.
+APPCHECK_DEBUG_TOKEN=
+APPCHECK_DEBUG_TOKEN_IN_APP=$(APPCHECK_DEBUG_TOKEN)
+APPCHECK_DEBUG_TOKEN_IN_APP[config=Release]=
+
 // Optional, not committed: put real values in Secrets.xcconfig next to this file.
 #include? "Secrets.xcconfig"
 

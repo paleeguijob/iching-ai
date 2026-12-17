@@ -21,6 +21,14 @@ require(!revenueCatKey.startsWith("test_")) {
     "REVENUECAT_ANDROID_KEY must be the goog_ key; put the test_ key in REVENUECAT_ANDROID_TEST_KEY"
 }
 
+// App Check debug token shared by every debug install (emulators and phones), so a fresh install needs no new
+// registration. Register it once in Firebase console → App Check → Apps → Android → Manage debug tokens.
+// Empty = the debug provider makes a random token per install, as before. The SDK ignores it in a non-debuggable build.
+val appCheckDebugToken = prop("APPCHECK_DEBUG_TOKEN", "")
+require(appCheckDebugToken.isBlank() || appCheckDebugToken.matches(Regex("[0-9A-Fa-f-]{36}"))) {
+    "APPCHECK_DEBUG_TOKEN must be a UUID like the ones Firebase prints"
+}
+
 // Release signing: create keystore.properties at the root (storeFile, storePassword, keyAlias, keyPassword).
 val keystoreProps = Properties().apply {
     val file = rootProject.file("keystore.properties")
@@ -77,6 +85,7 @@ android {
     }
     buildFeatures {
         buildConfig = true
+        resValues = true
     }
     signingConfigs {
         if (keystoreProps.isNotEmpty()) {
@@ -99,6 +108,8 @@ android {
             // Debug always serves Google's test ads, so clicking our own ads can't get the AdMob account flagged.
             buildConfigField("String", "ADMOB_REWARDED_ANDROID", "\"$admobTestRewarded\"")
             manifestPlaceholders["admobAppId"] = admobTestAppId
+            // Debug only: release and benchmark keep the library's empty default, so the token never ships.
+            if (appCheckDebugToken.isNotBlank()) resValue("string", "firebase_app_check_debug_token", appCheckDebugToken)
         }
         getByName("release") {
             buildConfigField("String", "REVENUECAT_ANDROID_KEY", "\"$revenueCatKey\"")

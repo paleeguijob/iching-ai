@@ -214,6 +214,13 @@ private final class AppleSignInFlow: NSObject, ASAuthorizationControllerDelegate
 final class IchingAppCheckFactory: NSObject, AppCheckProviderFactory {
     func createProvider(with app: FirebaseApp) -> AppCheckProvider? {
         #if DEBUG
+        // One registered token for every Debug run (APPCHECK_DEBUG_TOKEN in Secrets.xcconfig). The SDK keeps its
+        // own token under this defaults key and reuses it; setting the env var from code comes too late (the SDK
+        // reads a copy of the environment). Empty = the SDK makes a random token, as before.
+        let token = (Bundle.main.object(forInfoDictionaryKey: "AppCheckDebugToken") as? String) ?? ""
+        if !token.isEmpty, !token.hasPrefix("$(") {
+            UserDefaults.standard.set(token, forKey: "GACAppCheckDebugToken")
+        }
         return AppCheckDebugProvider(app: app)
         #else
         if #available(iOS 14.0, *) {

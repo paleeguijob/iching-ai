@@ -85,8 +85,10 @@ class IChingApplication : Application() {
     }
 
     /**
-     * Debug builds use App Check's debug provider: the debug token is printed to Logcat on first
-     * run — register it in Firebase console → App Check → Apps → Manage debug tokens.
+     * Debug builds use App Check's debug provider. With APPCHECK_DEBUG_TOKEN in local.properties every
+     * install uses that one registered token (R.string.firebase_app_check_debug_token); without it the
+     * provider prints a new random token to Logcat — register it in Firebase console → App Check → Apps
+     * → Manage debug tokens.
      * Loaded by reflection because the debug artifact is a debugImplementation dependency.
      */
     private fun debugAppCheckFactory(): com.google.firebase.appcheck.AppCheckProviderFactory =

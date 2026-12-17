@@ -45,6 +45,8 @@
 	<string>$(APP_STORE_ID)</string>
 	<key>RevenueCatAPIKey</key>
 	<string>$(REVENUECAT_IOS_KEY)</string>
+	<key>AppCheckDebugToken</key>
+	<string>$(APPCHECK_DEBUG_TOKEN_IN_APP)</string>
 	<key>RevenueCatTestAPIKey</key>
 	<string>$(REVENUECAT_TEST_KEY_IN_APP)</string>
 	<key>AdMobRewardedUnitId</key>
