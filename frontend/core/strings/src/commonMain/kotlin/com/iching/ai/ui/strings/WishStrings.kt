@@ -173,6 +173,8 @@ interface WishStrings {
     fun reminderBody(category: WishCategory, months: Int): String
     val remindersSetting: String
     val remindersSettingSubtitle: String
+    /** In place of the reminder's confirmation when the app may not notify. */
+    val remindBlocked: String
 }
 
 
@@ -358,6 +360,7 @@ object ThWishStrings : WishStrings {
         "ครบ ${n(months)} เดือนของคำขอเรื่อง${category(category)}แล้ว คำขอนี้สมหวังหรือยัง"
     override val remindersSetting = "เตือนคำขอ"
     override val remindersSettingSubtitle = "ถามว่าคำขอสมหวังหรือยัง เมื่อถึงเวลาที่ท่านเลือกไว้"
+    override val remindBlocked = "เปิดการแจ้งเตือนของแอปในตั้งค่าเครื่อง แล้วเราจะเตือนท่านได้"
 }
 
 object EnWishStrings : WishStrings {
@@ -539,4 +542,5 @@ object EnWishStrings : WishStrings {
         "It's been ${if (months == 1) "a month" else "$months months"} since your wish about ${category(category).lowercase().replace(" · ", " and ")}. Has it come true?"
     override val remindersSetting = "Wish reminders"
     override val remindersSettingSubtitle = "Asks whether a wish came true, at the time you chose"
+    override val remindBlocked = "Turn on notifications for this app in Settings so we can remind you"
 }

@@ -14,6 +14,7 @@ import com.iching.ai.domain.repository.JournalRepository
 import com.iching.ai.domain.repository.OracleApi
 import com.iching.ai.domain.repository.SettingsRepository
 import com.iching.ai.platform.NativeBridges
+import com.iching.ai.platform.NativeException
 import com.iching.ai.platform.awaitNative
 import kotlin.time.Clock
 import kotlinx.coroutines.CancellationException
@@ -145,6 +146,18 @@ class AppSession(
     val appVersion: String get() = bridges.auth.appVersion()
     val dailyPushSupported: Boolean get() = bridges.notifications.isSupported()
     fun notificationsGranted(): Boolean = bridges.notifications.permissionGranted()
+
+    /** True when notifications may show, asking the system first if they were never allowed (a wish's reminder). */
+    suspend fun requestNotifications(): Boolean {
+        if (!bridges.notifications.isSupported()) return false
+        if (bridges.notifications.permissionGranted()) return true
+        val answer = try {
+            awaitNative { bridges.notifications.requestPermission(it) }
+        } catch (e: NativeException) {
+            "denied"
+        }
+        return answer == "granted"
+    }
     fun openNotificationSettings() = bridges.notifications.openSystemSettings()
 
     private val dailyPush = DailyPushSync(bridges, settings, scope, ::log)

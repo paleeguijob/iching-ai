@@ -77,7 +77,7 @@ export interface StoredReading {
   /** A wish reading takes two units, kept as a list. */
   charge: Charge | Charge[] | null;
   /** The connection dropped mid-reading: [charge] was kept, and [resumes] free retries have been used. */
-  interrupted: { charge: Charge | Charge[]; resumes: number } | null;
+  interrupted: { charge: Charge | Charge[]; resumes: number; stream?: string } | null;
   followUps: (FollowUpTurn & { at: number })[];
   followUpCount: number;
   outcome: "yes" | "no" | "partly" | null;
@@ -113,6 +113,11 @@ export interface Store {
   getReading(uid: string, id: string): Promise<StoredReading | null>;
   updateReading(uid: string, id: string, patch: Partial<Omit<StoredReading, "id">>): Promise<void>;
   deleteReading(uid: string, id: string): Promise<void>;
+  /**
+   * Atomically clears [interrupted] when stream [stream] still holds it and no reading was written; true when it did.
+   * Only then may that stream refund, so two streams on one charge never give it back twice.
+   */
+  releaseInterrupted(uid: string, id: string, stream: string): Promise<boolean>;
   /** Atomically bumps followUpCount when below [limit]; returns false when the limit is reached. */
   reserveFollowUp(uid: string, id: string, limit: number): Promise<boolean>;
   releaseFollowUp(uid: string, id: string): Promise<void>;

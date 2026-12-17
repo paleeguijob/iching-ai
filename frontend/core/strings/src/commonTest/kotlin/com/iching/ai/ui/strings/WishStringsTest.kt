@@ -25,7 +25,7 @@ internal fun wishSamples(s: WishStrings): List<String> = listOf(
     s.statusFulfilled, s.statusThanked, s.statusWithdrawn, s.actionHearSage, s.outcomeTitle, s.cameTrue, s.notYet,
     s.notYetDone, s.withdraw, s.withdrawTitle, s.withdrawBody, s.giveThanks, s.thanksTitle, s.thanksDays(1), s.thanksDays(45),
     s.vowPromise("VOW"), s.noVow, s.lightThanks, s.thanksDone, s.shareFulfilled, s.backToJournal, s.fulfilledShareLabel,
-    s.fulfilledShareDays(1), s.fulfilledShareDays(45), s.reminderTitle, s.remindersSetting, s.remindersSettingSubtitle,
+    s.fulfilledShareDays(1), s.fulfilledShareDays(45), s.reminderTitle, s.remindersSetting, s.remindersSettingSubtitle, s.remindBlocked,
 ) + WishCategory.entries.flatMap { listOf(s.reminderBody(it, 1), s.reminderBody(it, 3)) } + listOf(WishPayState.PremiumDaily(3), WishPayState.PremiumMixed, WishPayState.Coins(7), WishPayState.NeedCoins(1), WishPayState.AiOff).flatMap {
     listOf(s.choosePrice(it, 2), s.payButton(it, 2, "PRICE"), s.payButton(it, 2, null), s.payNote(it, 2))
 } + WishCategory.entries.map(s::category) + WishVow.entries.map(s::vow) + Offering.entries.flatMap {

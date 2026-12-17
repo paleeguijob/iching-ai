@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 /**
  * HTTP API for the app, written against small interfaces so it runs under Cloud Functions in
  * production and against in-memory fakes in tests. src/index.ts wires the Firebase versions.
@@ -145,7 +146,8 @@ export function createApi(deps: Deps) {
   ) {
     // Marked as interrupted before the model starts: a retry that arrives while this stream still runs
     // (the drop not noticed yet) resumes on this charge instead of paying again. Cleared on success or refund.
-    const inFlight = { charge: decision.charge, resumes };
+    // [stream] names this stream: only the one still holding the charge may give it back (see releaseInterrupted).
+    const inFlight = { charge: decision.charge, resumes, stream: randomUUID() };
     await deps.store.updateReading(uid, reading.id, { interrupted: inFlight });
 
     const abort = new AbortController();
@@ -193,8 +195,8 @@ export function createApi(deps: Deps) {
       if (sse.isClosed && text.trim().length > 0) {
         return; // [inFlight] stays: the next retry is free.
       }
-      await refund();
-      await deps.store.updateReading(uid, reading.id, { interrupted: null });
+      // Another stream took over this charge (or finished the reading): it settles the charge, not this one.
+      if (await deps.store.releaseInterrupted(uid, reading.id, inFlight.stream)) await refund();
       const code = e instanceof GeminiError ? e.code : "internal";
       deps.log.warn("reading_failed", { uid, code, detail: (e as Error).message });
       sse.send("error", { code, refunded: true });
@@ -213,7 +215,8 @@ export function createApi(deps: Deps) {
     if (existingId) {
       const found = await deps.store.getReading(uid, existingId);
       if (!found) throw new HttpError(404, "reading_not_found");
-      if (found.siamsi) throw new HttpError(409, "wrong_method");
+      // A wish is read only through /wish/read, at its own price.
+      if (found.siamsi || found.wish) throw new HttpError(409, "wrong_method");
       reading = found;
       lang = found.lang ?? "th";
       cast = castFromStored(deps.scripture.forLang(lang), found);
@@ -415,7 +418,8 @@ export function createApi(deps: Deps) {
     if (!reading) throw new HttpError(404, "reading_not_found");
     const wish = reading.wish;
     if (!wish) throw new HttpError(409, "wrong_method");
-    if (!reading.aiText && deps.now() - reading.createdAt > WISH_PAY_WINDOW_MS) throw new HttpError(410, "expired");
+    // A charge already taken (the stream dropped) is honoured however late the seeker comes back for it.
+    if (!reading.aiText && !reading.interrupted && deps.now() - reading.createdAt > WISH_PAY_WINDOW_MS) throw new HttpError(410, "expired");
 
     const sse = new Sse(res);
     sse.send("reading", { readingId: reading.id });

@@ -82,7 +82,7 @@ internal fun WishReadingContent(
                     }
                     ZenChip(strings.remindNone, selected = ui.reminderMonths == null, onClick = { onReminder(null) })
                 }
-                Text(strings.reminderSet(ui.reminderMonths), style = MaterialTheme.typography.labelSmall, color = ZenColors.InkFaint, modifier = Modifier.padding(top = ZenSpacing.xs))
+                Text(if (ui.reminderBlocked) strings.remindBlocked else strings.reminderSet(ui.reminderMonths), style = MaterialTheme.typography.labelSmall, color = ZenColors.InkFaint, modifier = Modifier.padding(top = ZenSpacing.xs))
             }
             ZenPrimaryButton(strings.keepSlip, onClick = onKeep, modifier = Modifier.fillMaxWidth())
         }

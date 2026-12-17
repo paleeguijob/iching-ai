@@ -260,6 +260,7 @@ val presentationModule = module {
             hexagram = { id -> getHexagram(id) },
             load = journal::get,
             remind = get<WishReminders>()::schedule,
+            notificationsAllowed = get<AppSession>()::requestNotifications,
         )
     }
     viewModelOf(::JournalViewModel)

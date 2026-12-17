@@ -89,6 +89,17 @@ class AppSessionPushTest {
     }
 
     @Test
+    fun aWishReminderAsksForNotificationsOnlyWhenNotYetAllowed() = runTest {
+        val session = session(MemorySettings(), backgroundScope)
+        notifications.grantOnRequest = false
+        assertEquals(false, session.requestNotifications())
+        notifications.grantOnRequest = true
+        assertEquals(true, session.requestNotifications())
+        notifications.grantOnRequest = false
+        assertEquals(true, session.requestNotifications(), "already allowed: no second ask")
+    }
+
+    @Test
     fun enablingSubscribesAndRemembers() = runTest {
         val settings = MemorySettings()
         val result = session(settings, backgroundScope).setDailyPush(true)

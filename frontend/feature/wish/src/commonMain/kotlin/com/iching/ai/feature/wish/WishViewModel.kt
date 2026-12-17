@@ -68,6 +68,8 @@ data class WishReadingUi(
     /** The months of the reminder the seeker chose; null for none. */
     val reminderMonths: Int? = DEFAULT_REMINDER_MONTHS,
     val reported: Boolean = false,
+    /** A reminder is set but the app may not notify: the seeker is told so in place of the confirmation. */
+    val reminderBlocked: Boolean = false,
 )
 
 private const val LINES = 6
@@ -97,6 +99,8 @@ class WishViewModel(
     private val load: suspend (Long) -> Reading? = { null },
     /** Sets the device's own reminder to match a saved wish. */
     private val remind: suspend (Reading) -> Unit = {},
+    /** Whether notifications may show, asking the system for them first if they were never allowed. */
+    private val notificationsAllowed: suspend () -> Boolean = { true },
 ) : ViewModel() {
     private val _rite = MutableStateFlow(WishRite())
     val rite: StateFlow<WishRite> = _rite.asStateFlow()
@@ -262,6 +266,7 @@ class WishViewModel(
             }
             _castHexagram.value = runCatching { hexagram(row.primaryId) }.getOrNull()
             _cast.value = c
+            if (wish.status == WishStatus.CAST && wishPayState(status.value) is WishPayState.NeedCoins) startRead(quiet = true)
             _coinPrice.value = runCatching { products().firstOrNull { it.kind == ProductKind.COINS }?.price }.getOrNull()
         }
     }
@@ -330,34 +335,41 @@ class WishViewModel(
     // ---------- screen 9: the sage's reading ----------
 
     /** Asks the sage; a second call while one streams, or once it is read, does nothing. */
-    fun read() {
+    fun read() = startRead(quiet = false)
+
+    /**
+     * [quiet]: a wish reopened with too few units may already be paid for (its stream dropped, and the server kept
+     * the charge). The server is asked once, out of sight: it reads for free if so, and otherwise answers "quota"
+     * and takes nothing, so the pay card stays as it was.
+     */
+    private fun startRead(quiet: Boolean) {
         val c = _cast.value ?: return
         val r = _reading.value
         if (r.streaming || r.done) return
         // From the account itself: [payState] trails it by a dispatch, and a purchase just changed it.
         val pay = wishPayState(status.value)
-        if (pay is WishPayState.NeedCoins || pay == WishPayState.AiOff) return
-        _reading.update { it.copy(text = "", streaming = true, failure = null) }
+        if (pay == WishPayState.AiOff || (pay is WishPayState.NeedCoins && !quiet)) return
+        if (!quiet) _reading.update { it.copy(text = "", streaming = true, failure = null) }
         val text = StringBuilder()
         viewModelScope.launch {
             try {
-                api.readWish(c.readingId).collect { event -> onReadEvent(event, text, pay) }
+                api.readWish(c.readingId).collect { event -> onReadEvent(event, text, pay, quiet) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ApiException) {
-                _reading.update { it.copy(text = "", streaming = false, failure = e.reason) }
+                if (!quiet) _reading.update { it.copy(text = "", streaming = false, failure = e.reason) }
             } catch (e: Exception) {
-                _reading.update { it.copy(text = "", streaming = false, failure = FailureReason.NETWORK) }
+                if (!quiet) _reading.update { it.copy(text = "", streaming = false, failure = FailureReason.NETWORK) }
             }
             if (_reading.value.streaming) _reading.update { it.copy(streaming = false) }
         }
     }
 
-    private suspend fun onReadEvent(event: DivinationEvent, text: StringBuilder, pay: WishPayState) {
+    private suspend fun onReadEvent(event: DivinationEvent, text: StringBuilder, pay: WishPayState, quiet: Boolean = false) {
         when (event) {
             is DivinationEvent.Delta -> {
                 text.append(event.text)
-                _reading.update { it.copy(text = text.toString()) }
+                _reading.update { it.copy(text = text.toString(), streaming = true) }
             }
             is DivinationEvent.Done -> {
                 updateStatus(event.status)
@@ -369,6 +381,7 @@ class WishViewModel(
                     it.copy(interpretation = words, source = InterpretationSource.AI, wish = it.wish?.copy(status = WishStatus.READ, readAtMillis = at, remindAtMillis = remindAt))
                 }
                 journal?.let { remind(it) }
+                checkNotifications(DEFAULT_REMINDER_MONTHS)
                 // The reminder starts on "๑ เดือน" (spec 4.9) whether or not the seeker touches it.
                 _cast.value?.let { c -> runCatching { api.saveWishStatus(c.readingId, WishStatus.READ, remindAt) } }
                 log(
@@ -386,9 +399,9 @@ class WishViewModel(
                     LimitReason.QUOTA, LimitReason.AI_DISABLED -> null
                     LimitReason.RATE_LIMITED, LimitReason.FOLLOW_UP_LIMIT -> FailureReason.RATE_LIMITED
                 }
-                _reading.update { it.copy(text = "", streaming = false, failure = failure) }
+                _reading.update { it.copy(text = "", streaming = false, failure = failure.takeUnless { quiet }) }
             }
-            is DivinationEvent.Failed -> _reading.update { it.copy(text = "", streaming = false, failure = event.reason) }
+            is DivinationEvent.Failed -> _reading.update { it.copy(text = "", streaming = false, failure = event.reason.takeUnless { quiet }) }
             is DivinationEvent.Safety -> _reading.update { it.copy(text = event.message, streaming = false) }
             is DivinationEvent.Created, is DivinationEvent.Cast -> Unit
         }
@@ -427,11 +440,21 @@ class WishViewModel(
         val at = months?.let { wishRemindAt(from, it) }
         _reading.update { it.copy(reminderMonths = months) }
         viewModelScope.launch {
+            checkNotifications(months)
             persist { it.copy(wish = it.wish?.copy(remindAtMillis = at)) }
             journal?.let { remind(it) }
             runCatching { api.saveWishStatus(c.readingId, WishStatus.READ, at) }
             log("wish_reminder_set", mapOf("months" to (months?.toString() ?: "none")))
         }
+    }
+
+    /**
+     * A reminder needs notifications: asked for here, the moment one is set (the system asks only once). Refused,
+     * the seeker sees why no reminder will come instead of a confirmation they would wait on in vain.
+     */
+    private suspend fun checkNotifications(months: Int?) {
+        val blocked = months != null && !runCatching { notificationsAllowed() }.getOrDefault(false)
+        _reading.update { it.copy(reminderBlocked = blocked) }
     }
 
     /** For the share sheet, which counts its own share. */

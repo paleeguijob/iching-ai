@@ -115,6 +115,17 @@ export function firestoreStore(db: Firestore): Store {
       await readings(uid).doc(id).set(encode(patch), { merge: true });
     },
 
+    async releaseInterrupted(uid, id, stream) {
+      const ref = readings(uid).doc(id);
+      return db.runTransaction(async (tx) => {
+        const snap = await tx.get(ref);
+        const d = snap.data();
+        if (!d || d.aiText || d.interrupted?.stream !== stream) return false;
+        tx.set(ref, { interrupted: null }, { merge: true });
+        return true;
+      });
+    },
+
     async deleteReading(uid, id) {
       await readings(uid).doc(id).delete();
     },

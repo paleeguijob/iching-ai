@@ -93,6 +93,12 @@ class MemoryStore implements Store {
     const r = this.readings.get(`${uid}/${id}`)!;
     this.readings.set(`${uid}/${id}`, { ...r, ...patch });
   }
+  async releaseInterrupted(uid: string, id: string, stream: string) {
+    const r = this.readings.get(`${uid}/${id}`)!;
+    if (r.aiText || r.interrupted?.stream !== stream) return false;
+    this.readings.set(`${uid}/${id}`, { ...r, interrupted: null });
+    return true;
+  }
   async reserveFollowUp(uid: string, id: string, limit: number) {
     const r = this.readings.get(`${uid}/${id}`)!;
     if (r.followUpCount >= limit) return false;
@@ -240,7 +246,7 @@ describe("api", () => {
   let store: MemoryStore;
   let modelCalls: string[];
   let modelPrompts: string[];
-  let modelMode: "ok" | "fail" | "drop" | "hold";
+  let modelMode: "ok" | "fail" | "drop" | "hold" | "holdFail";
   /** Lets a "hold" model call finish. */
   let releaseHold: () => void;
   let modelChunks: string[] | null;
@@ -277,6 +283,10 @@ describe("api", () => {
         modelCalls.push(model);
         modelPrompts.push(_p.userMessage);
         if (modelMode === "fail") throw new GeminiError("rate_limited", "busy");
+        if (modelMode === "holdFail") {
+          await new Promise<void>((done) => (releaseHold = done));
+          throw new GeminiError("rate_limited", "busy");
+        }
         if (modelChunks) {
           yield* modelChunks;
           return { tokensIn: 1500, tokensOut: 650 };
@@ -1800,6 +1810,52 @@ describe("api", () => {
       const again = await read(id);
       assert.equal(again.events.at(-1)!.event, "done");
       assert.equal(coinsOf(), 3);
+    });
+
+    it("/divine refuses a wish, so its price cannot be skipped", async () => {
+      giveCoins(5);
+      const id = ((await cast()).payload as { readingId: string }).readingId;
+      now += 60_000;
+      const res = new FakeRes();
+      await handle(req("POST", "/divine", { readingId: id }), res);
+      assert.deepEqual([res.code, res.payload], [409, { error: "wrong_method" }]);
+      assert.equal(coinsOf(), 5);
+      assert.equal(stored(id).aiText, null);
+    });
+
+    it("a paid reading that dropped is read for free even after seven days", async () => {
+      giveCoins(5);
+      const id = ((await cast()).payload as { readingId: string }).readingId;
+      now += 60_000;
+      modelMode = "drop";
+      droppingRes = new FakeRes();
+      await handle(req("POST", "/wish/read", { readingId: id }), droppingRes);
+      modelMode = "ok";
+      now += 8 * 86_400_000;
+      const again = await read(id);
+      assert.equal(again.events.at(-1)!.event, "done");
+      assert.equal(coinsOf(), 3);
+    });
+
+    it("two overlapping retries that both fail give the charge back once", async () => {
+      giveCoins(5);
+      const id = ((await cast()).payload as { readingId: string }).readingId;
+      now += 60_000;
+      modelMode = "drop";
+      droppingRes = new FakeRes();
+      await handle(req("POST", "/wish/read", { readingId: id }), droppingRes);
+      assert.equal(coinsOf(), 3);
+      now += 60_000;
+      modelMode = "holdFail";
+      const first = read(id);
+      await new Promise((r) => setImmediate(r));
+      now += 60_000;
+      modelMode = "fail";
+      const second = await read(id);
+      assert.equal(second.events.at(-1)!.event, "error");
+      releaseHold();
+      await first;
+      assert.equal(coinsOf(), 5, "two coins charged, two given back, never four");
     });
 
     it("two taps at once charge once", async () => {

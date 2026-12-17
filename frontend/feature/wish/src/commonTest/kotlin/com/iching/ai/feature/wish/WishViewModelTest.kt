@@ -25,6 +25,7 @@ import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertFalse
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -219,7 +220,11 @@ class WishViewModelTest {
         hexagram = { id -> hex(id) },
         load = { id -> saved[id] },
         remind = { reminded += it },
+        notificationsAllowed = { permissionAsks++; allowNotifications },
     )
+
+    private var permissionAsks = 0
+    private var allowNotifications = true
 
     private val reminded = mutableListOf<Reading>()
 
@@ -428,5 +433,73 @@ class WishViewModelTest {
         vm.toPay()
         val steps = logged.filter { it.first == "wish_step" }.map { it.second["step"] }
         assertEquals(listOf("offerings", "incense", "wish", "pua", "accepted", "cast"), steps)
+    }
+
+    private fun unpaidRow() = Reading(
+        id = 7, question = "ขอให้หายป่วย", createdAtMillis = 5, lines = cast.lines, primaryId = 1, relatingId = null,
+        interpretation = "", source = com.iching.ai.domain.model.InterpretationSource.SCRIPTURE, serverId = "w9",
+        wish = com.iching.ai.domain.wish.WishInfo(WishCategory.HEALTH, WishVow.MERIT, null, 2, null, WishStatus.CAST, null, null, null, null),
+    )
+
+    @Test
+    fun aReopenedWishAlreadyPaidForIsReadWithoutBuyingCoins() {
+        // Paid, then the stream dropped: the server holds the charge, while the balance now shows too few coins.
+        status.value = AccountStatus.UNKNOWN_FREE.copy(coins = 0)
+        saved[7] = unpaidRow()
+        api.wishReadEvents = listOf(DivinationEvent.Delta("คำอ่าน"), DivinationEvent.Done(null, null))
+        val vm = paying()
+        vm.resume(7)
+        scheduler.advanceUntilIdle()
+        assertEquals(listOf("w9"), api.wishReads)
+        assertTrue(vm.reading.value.done)
+        assertEquals(WishStatus.READ, saved[7]!!.wish!!.status)
+    }
+
+    @Test
+    fun aReopenedUnpaidWishWithTooFewCoinsStaysOnThePayCardQuietly() {
+        status.value = AccountStatus.UNKNOWN_FREE.copy(coins = 1)
+        saved[7] = unpaidRow()
+        api.wishReadEvents = listOf(DivinationEvent.Limited(LimitReason.QUOTA, null, AccountStatus.UNKNOWN_FREE.copy(coins = 1)))
+        val vm = paying()
+        vm.resume(7)
+        scheduler.advanceUntilIdle()
+        assertEquals(listOf("w9"), api.wishReads)
+        val r = vm.reading.value
+        assertFalse(r.streaming || r.done || r.text.isNotEmpty())
+        assertNull(r.failure)
+    }
+
+    @Test
+    fun aReopenedWishWithEnoughCoinsWaitsForTheSeekerToPay() {
+        saved[7] = unpaidRow()
+        val vm = paying()
+        vm.resume(7)
+        scheduler.advanceUntilIdle()
+        assertTrue(api.wishReads.isEmpty(), "never charged without a tap")
+    }
+
+    @Test
+    fun theReminderAsksForNotificationsWhenTheSageHasSpoken() {
+        allowNotifications = false
+        api.wishReadEvents = listOf(DivinationEvent.Delta("ก"), DivinationEvent.Done(null, null))
+        val vm = paying()
+        vm.toPay()
+        vm.read()
+        scheduler.advanceUntilIdle()
+        assertEquals(1, permissionAsks)
+        assertTrue(vm.reading.value.reminderBlocked, "the seeker is told reminders cannot reach them")
+        vm.setReminder(null)
+        scheduler.advanceUntilIdle()
+        assertFalse(vm.reading.value.reminderBlocked, "no reminder, nothing to warn about")
+    }
+
+    @Test
+    fun allowedNotificationsShowTheUsualConfirmation() {
+        api.wishReadEvents = listOf(DivinationEvent.Delta("ก"), DivinationEvent.Done(null, null))
+        val vm = paying()
+        vm.toPay()
+        vm.read()
+        scheduler.advanceUntilIdle()
+        assertFalse(vm.reading.value.reminderBlocked)
     }
 }
