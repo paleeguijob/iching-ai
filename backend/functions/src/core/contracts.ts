@@ -119,6 +119,8 @@ export interface Store {
   appendFollowUp(uid: string, id: string, turn: FollowUpTurn & { at: number }): Promise<void>;
   /** Newest first; only readings made at or after [since] (epoch ms) when it is given. */
   listReadings(uid: string, limit: number, since?: number): Promise<StoredReading[]>;
+  /** Every wish reading, newest first, whatever its age. */
+  listWishReadings(uid: string, limit: number): Promise<StoredReading[]>;
   addReport(report: { uid: string; readingId: string; reason: string; note: string; createdAt: number }): Promise<void>;
   /**
    * Saves [feedback] unless its sender already sent [limit] messages on Bangkok [day]; returns false then. The count

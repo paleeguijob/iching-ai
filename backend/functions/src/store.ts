@@ -144,6 +144,11 @@ export function firestoreStore(db: Firestore): Store {
       return snap.docs.map((d) => toReading(d.id, d.data()));
     },
 
+    async listWishReadings(uid, limit) {
+      const snap = await readings(uid).where("wish.category", "!=", null).orderBy("wish.category").orderBy("createdAt", "desc").limit(limit).get();
+      return snap.docs.map((d) => toReading(d.id, d.data())).sort((a, b) => b.createdAt - a.createdAt);
+    },
+
     async addReport(report) {
       await db.collection("reports").add(report);
       await readings(report.uid).doc(report.readingId).set({ reported: true }, { merge: true });

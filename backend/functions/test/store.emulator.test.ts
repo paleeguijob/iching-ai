@@ -100,6 +100,20 @@ describe("firestore store", { skip: !host && "needs the Firestore emulator" }, (
     assert.equal((await store.getReading("u1", cast))?.siamsi, null);
   });
 
+  it("keeps a wish and its two charges, and lists every wish whatever its age", async () => {
+    const base = { question: "q", category: null, yearOf: null, lines: [7, 7, 7, 7, 7, 7] as (6 | 7 | 8 | 9)[], coins: [], primaryId: 1, relatingId: null, aiText: null, source: "scripture" as const, model: null, tokensIn: 0, tokensOut: 0, charge: null, interrupted: null, followUps: [], followUpCount: 0, outcome: null, outcomeNote: null };
+    const wish = { category: "money" as const, vow: "merit" as const, vowText: null, puaTosses: 2, festivalId: null, status: "cast" as const, remindAt: null, readAt: null, fulfilledAt: null, thankedAt: null };
+    const old = await store.createReading("u1", { ...base, createdAt: 1, wish });
+    await store.createReading("u1", { ...base, createdAt: 5 });
+    const recent = await store.createReading("u1", { ...base, createdAt: 9, wish: { ...wish, category: "love" } });
+    await store.updateReading("u1", old, { charge: ["premium", "coin"], interrupted: { charge: ["premium", "coin"], resumes: 0 } });
+    const got = (await store.getReading("u1", old))!;
+    assert.deepEqual(got.wish, wish);
+    assert.deepEqual(got.charge, ["premium", "coin"]);
+    assert.equal((await store.getReading("u1", recent))!.wish!.category, "love");
+    assert.deepEqual((await store.listWishReadings("u1", 10)).map((r) => r.id), [recent, old]);
+  });
+
   it("never spends more coins than there are, under concurrent readings", async () => {
     await seed("u1", 3);
     const charges = await Promise.all(Array.from({ length: 10 }, () => spendOne("u1")));
