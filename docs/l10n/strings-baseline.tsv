@@ -650,6 +650,96 @@ siamsi.stickLabel(3)	ไม้ที่ ๓	Stick 3
 siamsi.stickTitle(1)	ไม้เซียมซีที่ ๑	Siam Si stick 1
 siamsi.stickTitle(3)	ไม้เซียมซีที่ ๓	Siam Si stick 3
 widget.empty	แตะเพื่อดูกวาประจำวัน	Tap to see today's hexagram
+wish.category(WORK)	การงาน	Work
+wish.category(MONEY)	การเงิน	Money
+wish.category(LOVE)	ความรัก	Love
+wish.category(HEALTH)	สุขภาพ	Health
+wish.category(FAMILY)	ครอบครัว	Family
+wish.category(STUDY)	การเรียน · สอบ	Study · exams
+wish.count(1, 1)	๑/๑	1/1
+wish.count(1, 3)	๑/๓	1/3
+wish.count(3, 1)	๓/๑	3/1
+wish.count(3, 3)	๓/๓	3/3
+wish.festivalOfferings(text)	ของไหว้‹x›	Festival offerings
+wish.acceptedBody	ไม้ปัวตกศักดิ์ คำขอของท่านถูกรับไว้ ขั้นสุดท้าย เสี่ยงกวาเพื่อดูว่าฟ้าดินชี้ทางให้คำขอนี้อย่างไร	The blocks fell sak, and your wish is received. One last step: cast a hexagram to see the path heaven and earth show for it.
+wish.acceptedTitle	เทพรับคำขอของท่านแล้ว	The gods have accepted your wish
+wish.altarLabel	โต๊ะบูชา	The altar
+wish.cardTagline	จุดธูป ตั้งคำขอต่อฟ้าดิน ให้นักพรตอ่านทางของคำขอ	Light incense, offer a wish, hear the sage read its path
+wish.castFailed	เสี่ยงกวาไม่สำเร็จ ลองอีกครั้ง	The cast did not go through. Please try again.
+wish.castSix	เสี่ยงกวา ๖ ครั้ง	Cast six times
+wish.casting	กำลังเสี่ยงกวา…	Casting…
+wish.chooseBody	นักพรตจะนำท่านไหว้ฟ้าดินทีละขั้น	The sage will guide you through the rite, step by step.
+wish.chooseDuration	ใช้เวลาราว ๓ นาที	About 3 minutes
+wish.chooseTitle	ท่านมาขอพรเรื่องใด	What do you wish for?
+wish.editWish	แก้คำขอ	Edit my wish
+wish.goOn	ไปต่อ	Continue
+wish.incenseBody	แตะธูปทีละดอก หายใจช้า ๆ ตั้งจิตให้สงบ	Tap each stick in turn. Breathe slowly and let your mind settle.
+wish.incenseTitle	จุดธูป ๓ ดอก	Light three sticks
+wish.newBadge	ใหม่	New
+wish.offerWish	ถวายคำขอ	Offer my wish
+wish.offeringsBody	แตะของด้านล่างเพื่อวาง ครบแล้วไปจุดธูป	Tap each offering below to place it, then light the incense.
+wish.offeringsTitle	จัดของไหว้บนโต๊ะ	Set the altar
+wish.or	หรือ	or
+wish.plant	ปักธูป	Plant the incense
+wish.priceFree	ไหว้ได้ฟรีทุกขั้น · ฟังนักพรตอ่านคำขอ	Every step is free · the sage's reading costs
+wish.puaPrompt	เขย่าเครื่อง หรือแตะไม้ปัวเพื่อโยน	Shake your phone or tap the blocks to toss
+wish.puaTitle	ถามเทพว่ารับคำขอไหม	Ask the gods to accept your wish
+wish.puaToss	โยนไม้ปัว	Toss the blocks
+wish.silentWish	อธิษฐานในใจ	Wish in silence
+wish.silentWishNote	ไม่ต้องพิมพ์	no need to write
+wish.skipOfferings	ข้ามไปจุดธูป	Skip to the incense
+wish.smokeLabel	ควันธูป	Incense smoke
+wish.start	เริ่มไหว้	Begin
+wish.steps	๑ จัดของไหว้ · ๒ จุดธูป · ๓ ตั้งคำขอ · ๔ ถามเทพด้วยไม้ปัว · ๕ เสี่ยงกวา	1 Offerings · 2 Incense · 3 Your wish · 4 Moon blocks · 5 Cast
+wish.title	ไหว้ขอพร	Make a wish
+wish.tossAgain	โยนอีกครั้ง	Toss again
+wish.vowOptional	(ไม่บังคับ)	(optional)
+wish.vowOtherHint	พิมพ์คำมั่นของท่าน	Write your vow
+wish.vowTitle	หากสมหวัง ข้าพเจ้าจะ…	If it comes true, I will…
+wish.wishBody	บอกให้ชัดว่าขออะไร ภายในเมื่อไร	Say clearly what you wish for, and by when.
+wish.wishHint	พิมพ์คำขอของท่าน	Write your wish
+wish.wishTitle	กล่าวคำขอของท่าน	Speak your wish
+wish.incenseNext(1)	แตะธูปดอกที่ ๑	Tap stick 1
+wish.incenseNext(3)	แตะธูปดอกที่ ๓	Tap stick 3
+wish.incenseStick(1, false)	ธูปดอกที่ ๑ ยังไม่จุด	Incense stick 1, not lit
+wish.incenseStick(1, true)	ธูปดอกที่ ๑ จุดแล้ว	Incense stick 1, lit
+wish.incenseStick(3, false)	ธูปดอกที่ ๓ ยังไม่จุด	Incense stick 3, not lit
+wish.incenseStick(3, true)	ธูปดอกที่ ๓ จุดแล้ว	Incense stick 3, lit
+wish.offering(CANDLE)	เทียน	Candles
+wish.offering(ORANGES)	ส้ม	Oranges
+wish.offering(FLOWERS)	ดอกไม้	Flowers
+wish.offering(TEA)	น้ำชา	Tea
+wish.offering(SWEETS)	ขนม	Sweets
+wish.offering(GOLDPAPER)	กระดาษทอง	Gold paper
+wish.offeringState(CANDLE, false)	เทียน ยังไม่วาง	Candles, not placed
+wish.offeringState(CANDLE, true)	เทียน วางแล้ว	Candles, placed
+wish.offeringState(ORANGES, false)	ส้ม ยังไม่วาง	Oranges, not placed
+wish.offeringState(ORANGES, true)	ส้ม วางแล้ว	Oranges, placed
+wish.offeringState(FLOWERS, false)	ดอกไม้ ยังไม่วาง	Flowers, not placed
+wish.offeringState(FLOWERS, true)	ดอกไม้ วางแล้ว	Flowers, placed
+wish.offeringState(TEA, false)	น้ำชา ยังไม่วาง	Tea, not placed
+wish.offeringState(TEA, true)	น้ำชา วางแล้ว	Tea, placed
+wish.offeringState(SWEETS, false)	ขนม ยังไม่วาง	Sweets, not placed
+wish.offeringState(SWEETS, true)	ขนม วางแล้ว	Sweets, placed
+wish.offeringState(GOLDPAPER, false)	กระดาษทอง ยังไม่วาง	Gold paper, not placed
+wish.offeringState(GOLDPAPER, true)	กระดาษทอง วางแล้ว	Gold paper, placed
+wish.priceCoins(1)	๑ เหรียญ	1 coin
+wish.priceCoins(3)	๓ เหรียญ	3 coins
+wish.puaHeadline(SAK)	ศักดิ์	Sak
+wish.puaHeadline(LAUGH)	หัวเราะ	Laughing
+wish.puaHeadline(NO)	ไม่	No
+wish.puaMeaning(SAK)	หงายหนึ่ง คว่ำหนึ่ง · เทพตอบรับ	One up, one down · the gods accept
+wish.puaMeaning(LAUGH)	เทพยังไม่ตอบ ลองกล่าวคำขอให้ชัดขึ้น	The gods have not answered. Try saying your wish more clearly.
+wish.puaMeaning(NO)	เทพยังไม่รับคำขอนี้ ลองทบทวนสิ่งที่ขอ	The gods have not accepted this wish. Think again about what you ask.
+wish.stepOf(1, 1)	๑/๑	1/1
+wish.stepOf(1, 3)	๑/๓	1/3
+wish.stepOf(3, 1)	๓/๑	3/1
+wish.stepOf(3, 3)	๓/๓	3/3
+wish.vow(MERIT)	ทำบุญ	Make merit
+wish.vow(RELEASE)	ปล่อยปลา	Release fish
+wish.vow(ORANGES)	ถวายส้ม	Offer oranges
+wish.vow(HELP)	ช่วยเหลือผู้อื่น	Help others
+wish.vow(OTHER)	อื่น ๆ	Something else
 year.askHermit	ถามนักพรตเรื่องปีนี้	Ask the hermit about this year
 year.inactive	ช่วงเสี่ยงทายกวาประจำปีสิ้นสุดแล้ว	The year hexagram period has ended.
 year.loading	กำลังตั้งจิต...	Settling your mind...

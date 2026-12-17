@@ -40,6 +40,7 @@ import com.iching.ai.feature.share.yearShareContent
 import com.iching.ai.feature.siamsi.SiamSiHomeViewModel
 import com.iching.ai.feature.siamsi.SiamSiPickScreen
 import com.iching.ai.feature.siamsi.PuaScreen
+import com.iching.ai.feature.wish.WishScreen
 import com.iching.ai.feature.siamsi.SiamSiScreen
 import com.iching.ai.feature.year.YearHexagramScreen
 import com.iching.ai.feature.year.YearUi
@@ -59,6 +60,7 @@ import com.iching.ai.navigation.LocalInDetailPane
 import com.iching.ai.navigation.Navigator
 import com.iching.ai.navigation.PaywallRoute
 import com.iching.ai.navigation.PuaRoute
+import com.iching.ai.navigation.WishRoute
 import com.iching.ai.navigation.SettingsRoute
 import com.iching.ai.navigation.SiamSiPickRoute
 import com.iching.ai.navigation.SiamSiRoute
@@ -154,6 +156,17 @@ private fun EntryProviderScope<NavKey>.askingScreens(
             viewModel = koinViewModel(),
             onBack = { navigator.pop(route) },
             onAskIChing = { question -> navigator.navigate(IChingRoute(question)) },
+        )
+    }
+    screen<WishRoute> { route ->
+        val session = koinInject<AppSession>()
+        val status by session.status.collectAsStateWithLifecycle()
+        WishScreen(
+            viewModel = koinViewModel(),
+            units = status.wish.unitsNeeded,
+            festival = status.wish.festival,
+            onBack = { navigator.pop(route) },
+            payStep = {}, // the cast and the sage's reading come with their screens
         )
     }
     // Both pages share Home's view models, which live as long as MainNavigation does: one poster popup,

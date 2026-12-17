@@ -66,6 +66,7 @@ import com.iching.ai.navigation.PaywallRoute
 import com.iching.ai.navigation.PendingNavigation
 import com.iching.ai.navigation.SettingsRoute
 import com.iching.ai.navigation.YearRoute
+import com.iching.ai.navigation.WishRoute
 import com.iching.ai.navigation.betweenFolds
 import com.iching.ai.navigation.platformNavTransitions
 import com.iching.ai.navigation.rememberNavigationState
@@ -224,7 +225,7 @@ private fun MainNavigation() {
         PosterLink.YEAR -> navigator.navigate(YearRoute)
         PosterLink.LIBRARY -> navigator.openTab(LibraryRoute)
         PosterLink.JOURNAL -> navigator.openTab(JournalRoute)
-        PosterLink.WISH -> Unit // the wish rite's route arrives with its screens
+        PosterLink.WISH -> navigator.navigate(WishRoute, singleTop = true)
     }
 
     val pendingDaily by PendingNavigation.daily.collectAsStateWithLifecycle()

@@ -1,0 +1,466 @@
+package com.iching.ai.feature.wish
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.iching.ai.domain.siamsi.PuaResult
+import com.iching.ai.domain.wish.Festival
+import com.iching.ai.domain.wish.MAX_VOW_CHARS
+import com.iching.ai.domain.wish.Offering
+import com.iching.ai.domain.wish.RiteStep
+import com.iching.ai.domain.wish.WishCast
+import com.iching.ai.domain.wish.WishCategory
+import com.iching.ai.domain.wish.WishRite
+import com.iching.ai.domain.wish.WishVow
+import com.iching.ai.oracle.PuaBlocks
+import com.iching.ai.platform.rememberHaptics
+import com.iching.ai.ui.components.ArtPaths
+import com.iching.ai.ui.components.Illustration
+import com.iching.ai.ui.components.PaperBackground
+import com.iching.ai.ui.components.WarmTopBar
+import com.iching.ai.ui.components.ZenCard
+import com.iching.ai.ui.components.ZenChip
+import com.iching.ai.ui.components.ZenPrimaryButton
+import com.iching.ai.ui.components.ZenSecondaryButton
+import com.iching.ai.ui.components.ZenTextButton
+import com.iching.ai.ui.strings.LocalStrings
+import com.iching.ai.ui.strings.WishStrings
+import com.iching.ai.ui.theme.ZenColors
+import com.iching.ai.ui.theme.ZenSpacing
+import kotlin.math.PI
+import kotlin.math.sin
+
+/** Steps the seeker counts at the top of the screen: offerings to the cast. */
+private const val COUNTED_STEPS = 5
+
+private fun RiteStep.counted(): Int? = when (this) {
+    RiteStep.OFFERINGS -> 1
+    RiteStep.INCENSE -> 2
+    RiteStep.WISH -> 3
+    RiteStep.PUA -> 4
+    RiteStep.CAST, RiteStep.PAY -> 5
+    RiteStep.CHOOSE, RiteStep.ACCEPTED -> null
+}
+
+/**
+ * The wish rite, one screen per step of [WishViewModel.rite]: choose, offerings, incense, the wish, the moon blocks and
+ * the gods' yes. [payStep] draws the cast and the sage's reading once the server cast the hexagram.
+ */
+@Composable
+fun WishScreen(
+    viewModel: WishViewModel,
+    /** Units the sage's reading costs, from the server's status. */
+    units: Int,
+    festival: Festival?,
+    onBack: () -> Unit,
+    payStep: @Composable (WishCast) -> Unit,
+) {
+    val strings = LocalStrings.current.wish
+    val rite by viewModel.rite.collectAsStateWithLifecycle()
+    val cast by viewModel.cast.collectAsStateWithLifecycle()
+    // The moon blocks' sak stays on screen until the seeker goes on to the gods' yes.
+    var blessed by rememberSaveable { mutableStateOf(false) }
+    val page = when {
+        rite.step == RiteStep.ACCEPTED && !blessed -> RiteStep.PUA
+        else -> rite.step
+    }
+    PaperBackground {
+        Column(Modifier.fillMaxSize().statusBarsPadding()) {
+            Box(Modifier.fillMaxWidth()) {
+                WarmTopBar(strings.title, onBack = onBack, modifier = Modifier.padding(horizontal = ZenSpacing.screen), trailing = {
+                    page.counted()?.let {
+                        Text(strings.stepOf(it, COUNTED_STEPS), style = MaterialTheme.typography.labelMedium, color = ZenColors.InkFaint)
+                    }
+                })
+            }
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                AnimatedContent(page, transitionSpec = { fadeIn(tween(400)) togetherWith fadeOut(tween(250)) }) { step ->
+                    when (step) {
+                        RiteStep.CHOOSE -> ChooseStep(units, onStart = viewModel::choose)
+                        RiteStep.OFFERINGS -> OfferingsStep(rite, viewModel.tray, festival, onPlace = viewModel::place, onSkip = viewModel::skipOfferings)
+                        RiteStep.INCENSE -> IncenseStep(rite, onLight = { viewModel.light() }, onPlant = viewModel::plant)
+                        RiteStep.WISH -> WishStep(viewModel, rite)
+                        RiteStep.PUA -> PuaStep(viewModel, rite, onGoOn = { blessed = true })
+                        RiteStep.ACCEPTED, RiteStep.CAST -> AcceptedStep(viewModel, rite)
+                        RiteStep.PAY -> cast?.let { payStep(it) }
+                    }
+                }
+                // From the wish on, a little smoke stays in the corner: the seeker is still before the altar.
+                if (page >= RiteStep.WISH) {
+                    IncenseSmoke(
+                        Modifier.align(Alignment.TopEnd).padding(end = ZenSpacing.screen).width(36.dp).height(72.dp)
+                            .semantics { contentDescription = strings.smokeLabel },
+                        wisps = 2,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** The scrolling body of a step, with its buttons kept at the foot above the keyboard. */
+@Composable
+private fun StepPage(foot: @Composable ColumnScope.() -> Unit, body: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxSize()) {
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
+                .padding(horizontal = ZenSpacing.screen).padding(top = ZenSpacing.sm, bottom = ZenSpacing.md),
+            content = body,
+        )
+        Column(
+            Modifier.fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime).only(WindowInsetsSides.Bottom))
+                .padding(horizontal = ZenSpacing.screen, vertical = ZenSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(ZenSpacing.sm),
+            content = foot,
+        )
+    }
+}
+
+@Composable
+private fun Heading(title: String, body: String? = null) {
+    Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold), color = ZenColors.InkBlack)
+    if (body != null) {
+        Spacer(Modifier.height(ZenSpacing.xs))
+        Text(body, style = MaterialTheme.typography.bodyMedium, color = ZenColors.InkSoft)
+    }
+}
+
+// ---------- screen 2 ----------
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ChooseStep(units: Int, onStart: (WishCategory) -> Unit) {
+    val strings = LocalStrings.current.wish
+    var picked by rememberSaveable { mutableStateOf<String?>(null) }
+    val category = picked?.let { WishCategory.fromWire(it) }
+    StepPage(foot = {
+        Text(
+            "${strings.priceFree} ${strings.priceCoins(units)}",
+            style = MaterialTheme.typography.bodySmall,
+            color = ZenColors.InkSoft,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        ZenPrimaryButton(strings.start, onClick = { category?.let(onStart) }, enabled = category != null, modifier = Modifier.fillMaxWidth())
+    }) {
+        Illustration(ArtPaths.SAGE_PRAYING, contentDescription = null, modifier = Modifier.size(140.dp).align(Alignment.CenterHorizontally)) {}
+        Heading(strings.chooseTitle, strings.chooseBody)
+        Text(strings.chooseDuration, style = MaterialTheme.typography.bodySmall, color = ZenColors.InkFaint)
+        Spacer(Modifier.height(ZenSpacing.lg))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(ZenSpacing.sm), verticalArrangement = Arrangement.spacedBy(ZenSpacing.sm)) {
+            WishCategory.entries.forEach { c ->
+                ZenChip(strings.category(c), selected = c == category, onClick = { picked = c.wire }, modifier = Modifier.heightIn(min = 48.dp))
+            }
+        }
+        Spacer(Modifier.height(ZenSpacing.lg))
+        Text(strings.steps, style = MaterialTheme.typography.bodySmall, color = ZenColors.InkSoft)
+    }
+}
+
+// ---------- screen 3 ----------
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun OfferingsStep(rite: WishRite, tray: List<Offering>, festival: Festival?, onPlace: (Offering) -> Unit, onSkip: () -> Unit) {
+    val strings = LocalStrings.current.wish
+    val haptics = rememberHaptics()
+    StepPage(foot = {
+        ZenSecondaryButton(strings.skipOfferings, onClick = onSkip, modifier = Modifier.fillMaxWidth())
+    }) {
+        Heading(strings.offeringsTitle, strings.offeringsBody)
+        AltarScene(rite.placed, incenseLit = 0, modifier = Modifier.padding(vertical = ZenSpacing.md))
+        if (festival != null && tray.size > 4) {
+            Text(
+                strings.festivalOfferings(festival.nameTh),
+                style = MaterialTheme.typography.labelSmall,
+                color = ZenColors.CinnabarRed,
+                modifier = Modifier.padding(bottom = ZenSpacing.xs),
+            )
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(ZenSpacing.sm), verticalArrangement = Arrangement.spacedBy(ZenSpacing.sm)) {
+            tray.forEach { o ->
+                val placed = o in rite.placed
+                Column(
+                    Modifier
+                        .width(76.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .semantics(mergeDescendants = true) {
+                            contentDescription = strings.offeringState(o, placed)
+                            role = Role.Button
+                        }
+                        .clickable(enabled = !placed) {
+                            haptics.tick()
+                            onPlace(o)
+                        }
+                        .padding(ZenSpacing.xs),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(Modifier.size(56.dp)) {
+                        if (!placed) Illustration(ArtPaths.offering(o), contentDescription = null, modifier = Modifier.fillMaxSize()) {}
+                    }
+                    Text(strings.offering(o), style = MaterialTheme.typography.labelSmall, color = if (placed) ZenColors.InkFaint else ZenColors.InkSoft)
+                }
+            }
+        }
+    }
+}
+
+// ---------- screen 4 ----------
+
+@Composable
+private fun IncenseStep(rite: WishRite, onLight: () -> Unit, onPlant: () -> Unit) {
+    val strings = LocalStrings.current.wish
+    val haptics = rememberHaptics()
+    val ready = rite.incenseLit >= com.iching.ai.domain.wish.INCENSE_STICKS
+    StepPage(foot = {
+        ZenPrimaryButton(strings.plant, onClick = onPlant, enabled = ready, modifier = Modifier.fillMaxWidth())
+    }) {
+        Heading(strings.incenseTitle, strings.incenseBody)
+        AltarScene(
+            rite.placed,
+            incenseLit = rite.incenseLit,
+            onLight = {
+                haptics.tick()
+                onLight()
+            },
+            modifier = Modifier.padding(vertical = ZenSpacing.md),
+        )
+        if (!ready) {
+            Text(
+                strings.incenseNext(rite.incenseLit + 1),
+                style = MaterialTheme.typography.bodySmall,
+                color = ZenColors.InkFaint,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
+    }
+}
+
+// ---------- screen 5 ----------
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun WishStep(viewModel: WishViewModel, rite: WishRite) {
+    val strings = LocalStrings.current.wish
+    val safety by viewModel.safety.collectAsStateWithLifecycle()
+    val focus = LocalFocusManager.current
+    var text by rememberSaveable { mutableStateOf(rite.wish) }
+    var vowWire by rememberSaveable { mutableStateOf(rite.vow?.wire) }
+    var vowText by rememberSaveable { mutableStateOf(rite.vowText.orEmpty()) }
+    val vow = WishVow.fromWire(vowWire)
+    val submit = { words: String ->
+        focus.clearFocus()
+        viewModel.submitWish(words, vow, vowText)
+    }
+    StepPage(foot = {
+        ZenPrimaryButton(strings.offerWish, onClick = { submit(text) }, enabled = text.isNotBlank(), modifier = Modifier.fillMaxWidth())
+    }) {
+        Heading(strings.wishTitle, strings.wishBody)
+        safety?.let {
+            Spacer(Modifier.height(ZenSpacing.md))
+            ZenCard(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }) {
+                Text(it, style = MaterialTheme.typography.bodyMedium, color = ZenColors.InkBlack)
+            }
+        }
+        Spacer(Modifier.height(ZenSpacing.md))
+        WishSlipField(text, onValueChange = { text = it })
+        Spacer(Modifier.height(ZenSpacing.lg))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(strings.vowTitle, style = MaterialTheme.typography.titleSmall, color = ZenColors.InkBlack)
+            Spacer(Modifier.width(ZenSpacing.xs))
+            Text(strings.vowOptional, style = MaterialTheme.typography.bodySmall, color = ZenColors.InkFaint)
+        }
+        Spacer(Modifier.height(ZenSpacing.sm))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(ZenSpacing.sm), verticalArrangement = Arrangement.spacedBy(ZenSpacing.sm)) {
+            WishVow.entries.forEach { v ->
+                // Tapping the chosen vow again takes it back: the vow is optional.
+                ZenChip(strings.vow(v), selected = v == vow, onClick = { vowWire = if (v == vow) null else v.wire }, modifier = Modifier.heightIn(min = 48.dp))
+            }
+        }
+        if (vow == WishVow.OTHER) {
+            Spacer(Modifier.height(ZenSpacing.sm))
+            ZenCard(contentPadding = androidx.compose.foundation.layout.PaddingValues(4.dp)) {
+                TextField(
+                    value = vowText,
+                    onValueChange = { if (it.length <= MAX_VOW_CHARS) vowText = it },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = { Text(strings.vowOtherHint, color = ZenColors.InkFaint) },
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = Color.Transparent,
+                        unfocusedContainerColor = Color.Transparent,
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent,
+                        cursorColor = ZenColors.CinnabarRed,
+                    ),
+                )
+            }
+        }
+        Spacer(Modifier.height(ZenSpacing.lg))
+        Text(strings.or, style = MaterialTheme.typography.bodySmall, color = ZenColors.InkFaint, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        ZenTextButton("${strings.silentWish} · ${strings.silentWishNote}", onClick = { submit("") }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp))
+    }
+}
+
+// ---------- screen 6 ----------
+
+@Composable
+private fun PuaStep(viewModel: WishViewModel, rite: WishRite, onGoOn: () -> Unit) {
+    val strings = LocalStrings.current.wish
+    val landing by viewModel.landing.collectAsStateWithLifecycle()
+    val shown = landing ?: rite.tosses.lastOrNull()
+    val down = landing == null
+    StepPage(foot = {
+        when {
+            !down -> Unit
+            rite.step == RiteStep.ACCEPTED -> ZenPrimaryButton(strings.goOn, onClick = onGoOn, modifier = Modifier.fillMaxWidth())
+            shown == null -> ZenPrimaryButton(strings.puaToss, onClick = viewModel::toss, modifier = Modifier.fillMaxWidth())
+            else -> {
+                ZenPrimaryButton(strings.tossAgain, onClick = viewModel::toss, modifier = Modifier.fillMaxWidth())
+                ZenSecondaryButton(strings.editWish, onClick = viewModel::editWish, modifier = Modifier.fillMaxWidth())
+            }
+        }
+    }) {
+        Heading(strings.puaTitle, strings.puaPrompt)
+        Spacer(Modifier.height(64.dp))
+        // A fresh pair of blocks for every throw: the count goes up when they leave the hand, not when they land.
+        key(rite.tosses.size + if (landing != null) 1 else 0) {
+            PuaBlocks(
+                result = shown,
+                onToss = if (down && rite.step == RiteStep.PUA) viewModel::toss else null,
+                landed = down,
+                onLanded = viewModel::onLanded,
+                throwHeight = 0.34f,
+                modifier = Modifier.padding(vertical = ZenSpacing.md),
+            )
+        }
+        if (down && shown != null) {
+            ZenCard(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }) {
+                Text(strings.puaHeadline(shown), style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold), color = ZenColors.InkBlack)
+                Spacer(Modifier.height(ZenSpacing.xs))
+                Text(strings.puaMeaning(shown), style = MaterialTheme.typography.bodyMedium, color = ZenColors.InkSoft)
+            }
+        }
+    }
+}
+
+// ---------- screen 7 ----------
+
+@Composable
+private fun AcceptedStep(viewModel: WishViewModel, rite: WishRite) {
+    val strings = LocalStrings.current.wish
+    val error by viewModel.castError.collectAsStateWithLifecycle()
+    val haptics = rememberHaptics()
+    val glow = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        haptics.thud()
+        glow.animateTo(1f, tween(1600))
+        haptics.thud()
+    }
+    val casting = rite.step == RiteStep.CAST
+    StepPage(foot = {
+        if (error != null) {
+            Text(strings.castFailed, style = MaterialTheme.typography.bodySmall, color = ZenColors.CinnabarRed, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        }
+        ZenPrimaryButton(if (casting) strings.casting else strings.castSix, onClick = viewModel::castNow, enabled = !casting, modifier = Modifier.fillMaxWidth())
+    }) {
+        Box(Modifier.fillMaxWidth().height(300.dp), contentAlignment = Alignment.Center) {
+            GoldenLight(glow.value, Modifier.fillMaxSize())
+            Illustration(ArtPaths.SAGE_BLESSING, contentDescription = null, modifier = Modifier.size(220.dp)) {}
+        }
+        Text(
+            strings.acceptedTitle,
+            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+            color = ZenColors.InkBlack,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(ZenSpacing.sm))
+        Text(strings.acceptedBody, style = MaterialTheme.typography.bodyMedium, color = ZenColors.InkSoft, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+    }
+}
+
+/** A gold glow that brightens behind the sage, with sparks drifting up through it. */
+@Composable
+private fun GoldenLight(strength: Float, modifier: Modifier) {
+    val gold = ZenColors.current.bronzeLight
+    val t = rememberInfiniteTransition()
+    val rise by t.animateFloat(0f, 1f, infiniteRepeatable(tween(3000, easing = LinearEasing)))
+    Canvas(modifier) {
+        val c = Offset(size.width / 2, size.height / 2)
+        drawCircle(Brush.radialGradient(listOf(gold.copy(alpha = 0.7f * strength), Color.Transparent), center = c, radius = size.minDimension * 0.6f), radius = size.minDimension * 0.6f, center = c)
+        repeat(10) { k ->
+            val p = (rise + k / 10f) % 1f
+            val x = c.x + sin((k * 1.7f + p) * PI).toFloat() * size.width * 0.3f
+            val y = size.height * (1f - p)
+            drawCircle(gold.copy(alpha = strength * sin(p * PI).toFloat()), radius = 2.5f + (k % 3), center = Offset(x, y))
+        }
+    }
+}

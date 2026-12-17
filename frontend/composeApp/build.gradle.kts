@@ -42,6 +42,7 @@ kotlin {
             implementation(projects.feature.paywall)
             implementation(projects.feature.settings)
             implementation(projects.feature.siamsi)
+            implementation(projects.feature.wish)
             implementation(projects.feature.year)
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)

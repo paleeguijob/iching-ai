@@ -40,6 +40,7 @@ import com.iching.ai.feature.siamsi.SiamSiDrawGate
 import com.iching.ai.feature.siamsi.SiamSiHomeViewModel
 import com.iching.ai.feature.siamsi.SiamSiViewModel
 import com.iching.ai.feature.siamsi.PuaViewModel
+import com.iching.ai.feature.wish.WishViewModel
 import com.iching.ai.feature.year.YearViewModel
 import com.iching.ai.platform.NativeBridges
 import com.iching.ai.platform.secureRandom
@@ -215,6 +216,10 @@ val presentationModule = module {
     viewModel {
         val saveReading = get<SaveReadingUseCase>()
         PuaViewModel(save = { saveReading(it) }, log = get<AppSession>()::log, random = secureRandom())
+    }
+    viewModel {
+        val session = get<AppSession>()
+        WishViewModel(api = get(), festival = { session.status.value.wish.festival }, log = session::log, random = secureRandom())
     }
     viewModelOf(::JournalViewModel)
     viewModel { params -> JournalEntryViewModel(params.get(), get(), get(), get(), get(), get(), get(), get<AppSession>()::log) }

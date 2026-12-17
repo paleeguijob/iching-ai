@@ -22,6 +22,8 @@ import kotlinx.serialization.modules.subclass
 @Serializable data class SiamSiRoute(val setId: String, val question: String, val category: String? = null, val journalId: Long? = null) : NavKey
 /** The moon blocks: a yes-or-no question answered by one toss. */
 @Serializable data object PuaRoute : NavKey
+/** The wish rite: offerings, incense, a wish and its vow, the moon blocks, a free cast and the sage's reading. */
+@Serializable data object WishRoute : NavKey
 @Serializable data object DailyRoute : NavKey
 @Serializable data object YearRoute : NavKey
 @Serializable data object LibraryRoute : NavKey
@@ -49,6 +51,7 @@ val NavSavedStateConfig: SavedStateConfiguration = SavedStateConfiguration {
             subclass(YearAskRoute::class)
             subclass(SiamSiRoute::class)
             subclass(PuaRoute::class)
+            subclass(WishRoute::class)
             subclass(DailyRoute::class)
             subclass(YearRoute::class)
             subclass(LibraryRoute::class)
