@@ -6,6 +6,7 @@ import com.iching.ai.data.journal.MIGRATION_4_5
 import com.iching.ai.data.journal.MIGRATION_5_6
 import com.iching.ai.data.journal.MIGRATION_6_7
 import com.iching.ai.data.journal.MIGRATION_7_8
+import com.iching.ai.data.journal.MIGRATION_8_9
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -91,6 +92,30 @@ class JournalMigrationTest {
         assertEquals(8, MIGRATION_7_8.endVersion)
         assertEquals(
             listOf("ALTER TABLE readings ADD COLUMN puaResult TEXT", "ALTER TABLE readings ADD COLUMN puaSaks INTEGER"),
+            connection.executed,
+        )
+    }
+
+    @Test
+    fun migration8To9AddsTheWishColumnsOnly() {
+        val connection = RecordingConnection()
+        MIGRATION_8_9.migrate(connection)
+        assertEquals(8, MIGRATION_8_9.startVersion)
+        assertEquals(9, MIGRATION_8_9.endVersion)
+        // Only nullable columns are added, so every v8 reading, its moon-block answer included, is kept.
+        assertEquals(
+            listOf(
+                "ALTER TABLE readings ADD COLUMN wishCategory TEXT",
+                "ALTER TABLE readings ADD COLUMN wishVow TEXT",
+                "ALTER TABLE readings ADD COLUMN wishVowText TEXT",
+                "ALTER TABLE readings ADD COLUMN wishPuaTosses INTEGER",
+                "ALTER TABLE readings ADD COLUMN wishFestivalId TEXT",
+                "ALTER TABLE readings ADD COLUMN wishStatus TEXT",
+                "ALTER TABLE readings ADD COLUMN wishRemindAt INTEGER",
+                "ALTER TABLE readings ADD COLUMN wishReadAt INTEGER",
+                "ALTER TABLE readings ADD COLUMN wishFulfilledAt INTEGER",
+                "ALTER TABLE readings ADD COLUMN wishThankedAt INTEGER",
+            ),
             connection.executed,
         )
     }

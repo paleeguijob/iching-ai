@@ -13,6 +13,7 @@ interface Strings {
     val onboarding: OnboardingStrings
     val siamsi: SiamSiStrings
     val pua: PuaStrings
+    val wish: WishStrings
     val prayer: PrayerStrings
     val share: ShareStrings
     val daily: DailyStrings
@@ -34,6 +35,7 @@ private object ThStrings : Strings {
     override val onboarding = ThOnboardingStrings
     override val siamsi = ThSiamSiStrings
     override val pua = ThPuaStrings
+    override val wish = ThWishStrings
     override val prayer = ThPrayerStrings
     override val share = ThShareStrings
     override val daily = ThDailyStrings
@@ -55,6 +57,7 @@ private object EnStrings : Strings {
     override val onboarding = EnOnboardingStrings
     override val siamsi = EnSiamSiStrings
     override val pua = EnPuaStrings
+    override val wish = EnWishStrings
     override val prayer = EnPrayerStrings
     override val share = EnShareStrings
     override val daily = EnDailyStrings

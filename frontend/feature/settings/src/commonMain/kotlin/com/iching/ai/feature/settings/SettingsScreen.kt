@@ -175,6 +175,16 @@ fun SettingsScreen(
                     onCheckedChange = viewModel::setDailyPush,
                 )
             }
+            // Only where the rite is on: a switch for something the seeker cannot find would only puzzle.
+            if (status.wish.enabled) {
+                Divider()
+                SwitchRow(
+                    LocalStrings.current.wish.remindersSetting,
+                    subtitle = LocalStrings.current.wish.remindersSettingSubtitle,
+                    checked = current.wishRemindersEnabled,
+                    onCheckedChange = viewModel::setWishReminders,
+                )
+            }
             yearResult?.let { year ->
                 Divider()
                 LinkRow(st.yearRow(year), onClick = onOpenYear)
@@ -194,6 +204,8 @@ fun SettingsScreen(
                     checked = current.debugUnlimitedQuota,
                     onCheckedChange = viewModel::setDebugUnlimitedQuota,
                 )
+                Divider()
+                LinkRow("Debug · เตือนคำขอในอีก ๑ นาที (รายการล่าสุด)", onClick = viewModel::testWishReminder)
             }
         }
 

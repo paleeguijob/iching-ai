@@ -95,6 +95,13 @@ interface NativeNotifications {
      */
     fun setDailySubscribed(enabled: Boolean, topic: String, otherTopic: String, callback: ResultCallback)
     fun openSystemSettings()
+
+    /**
+     * A local notification at [atMillis] for one wish, replacing any set before under the same [readingId]
+     * ("wish-{readingId}"). Tapping it opens journal entry [journalId]. Nothing of the wish is in [title] or [body].
+     */
+    fun scheduleWishReminder(readingId: String, journalId: Long, atMillis: Long, title: String, body: String)
+    fun cancelWishReminder(readingId: String)
 }
 
 interface NativeReview {

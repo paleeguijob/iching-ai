@@ -22,6 +22,10 @@ import com.iching.ai.domain.model.QuestionCategory
 import com.iching.ai.domain.model.Reading
 import com.iching.ai.domain.siamsi.PuaResult
 import com.iching.ai.domain.siamsi.SiamSiPick
+import com.iching.ai.domain.wish.WishCategory
+import com.iching.ai.domain.wish.WishInfo
+import com.iching.ai.domain.wish.WishStatus
+import com.iching.ai.domain.wish.WishVow
 import com.iching.ai.domain.repository.JournalRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -61,6 +65,18 @@ data class ReadingEntity(
     val puaResult: String? = null,
     /** Saks in the rite before it ended. */
     val puaSaks: Int? = null,
+    // ---- added in version 9 ----
+    /** A wish rite: the [WishCategory] wire value; the other wish columns are set only with it. */
+    val wishCategory: String? = null,
+    val wishVow: String? = null,
+    val wishVowText: String? = null,
+    val wishPuaTosses: Int? = null,
+    val wishFestivalId: String? = null,
+    val wishStatus: String? = null,
+    val wishRemindAt: Long? = null,
+    val wishReadAt: Long? = null,
+    val wishFulfilledAt: Long? = null,
+    val wishThankedAt: Long? = null,
 )
 
 /** A server reading the seeker deleted here that the server has not confirmed deleting yet. */
@@ -119,7 +135,7 @@ interface ReadingDao {
     suspend fun clearUnsyncedOutcomes()
 }
 
-@Database(entities = [ReadingEntity::class, DeletedReadingEntity::class, UnsyncedOutcomeEntity::class], version = 8)
+@Database(entities = [ReadingEntity::class, DeletedReadingEntity::class, UnsyncedOutcomeEntity::class], version = 9)
 @ConstructedBy(JournalDatabaseConstructor::class)
 abstract class JournalDatabase : RoomDatabase() {
     abstract fun readingDao(): ReadingDao
@@ -181,6 +197,16 @@ val MIGRATION_7_8 = object : Migration(7, 8) {
     }
 }
 
+/** v8 → v9: a wish rite, its vow and where it stands. */
+val MIGRATION_8_9 = object : Migration(8, 9) {
+    override fun migrate(connection: SQLiteConnection) {
+        listOf(
+            "wishCategory TEXT", "wishVow TEXT", "wishVowText TEXT", "wishPuaTosses INTEGER", "wishFestivalId TEXT",
+            "wishStatus TEXT", "wishRemindAt INTEGER", "wishReadAt INTEGER", "wishFulfilledAt INTEGER", "wishThankedAt INTEGER",
+        ).forEach { connection.execSQL("ALTER TABLE readings ADD COLUMN $it") }
+    }
+}
+
 // Room generates the actual implementations for each platform.
 @Suppress("KotlinNoActualForExpect")
 expect object JournalDatabaseConstructor : RoomDatabaseConstructor<JournalDatabase> {
@@ -214,7 +240,24 @@ internal fun ReadingEntity.toDomain() = Reading(
     siamsi = if (siamsiSet != null && siamsiStick != null) SiamSiPick(siamsiSet, siamsiStick) else null,
     pua = puaResult?.let { name -> PuaResult.entries.firstOrNull { it.name == name } },
     puaSaks = puaSaks ?: 0,
+    wish = wishOf(),
 )
+
+private fun ReadingEntity.wishOf(): WishInfo? {
+    val category = WishCategory.fromWire(wishCategory) ?: return null
+    return WishInfo(
+        category = category,
+        vow = WishVow.fromWire(wishVow),
+        vowText = wishVowText,
+        puaTosses = wishPuaTosses ?: 1,
+        festivalId = wishFestivalId,
+        status = WishStatus.fromWire(wishStatus) ?: WishStatus.CAST,
+        remindAtMillis = wishRemindAt,
+        readAtMillis = wishReadAt,
+        fulfilledAtMillis = wishFulfilledAt,
+        thankedAtMillis = wishThankedAt,
+    )
+}
 
 internal fun Reading.toEntity() = ReadingEntity(
     id = id,
@@ -235,6 +278,16 @@ internal fun Reading.toEntity() = ReadingEntity(
     siamsiStick = siamsi?.number,
     puaResult = pua?.name,
     puaSaks = if (pua != null) puaSaks else null,
+    wishCategory = wish?.category?.wire,
+    wishVow = wish?.vow?.wire,
+    wishVowText = wish?.vowText,
+    wishPuaTosses = wish?.puaTosses,
+    wishFestivalId = wish?.festivalId,
+    wishStatus = wish?.status?.wire,
+    wishRemindAt = wish?.remindAtMillis,
+    wishReadAt = wish?.readAtMillis,
+    wishFulfilledAt = wish?.fulfilledAtMillis,
+    wishThankedAt = wish?.thankedAtMillis,
 )
 
 class RoomJournalRepository(private val dao: ReadingDao) : JournalRepository {

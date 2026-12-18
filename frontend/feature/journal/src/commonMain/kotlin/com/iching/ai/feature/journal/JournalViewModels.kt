@@ -1,5 +1,19 @@
 package com.iching.ai.feature.journal
 
+import com.iching.ai.domain.wish.SaveWishStatusUseCase
+import com.iching.ai.domain.wish.WishBadge
+import com.iching.ai.domain.wish.daysBetween
+import com.iching.ai.domain.wish.fulfilled
+import com.iching.ai.domain.wish.notYet
+import com.iching.ai.domain.wish.withdrawn
+import com.iching.ai.domain.wish.WishInfo
+import com.iching.ai.domain.wish.WishStatus
+import com.iching.ai.domain.wish.wishBadge
+import com.iching.ai.domain.wish.wishReadExpired
+import com.iching.ai.navigation.WishRoute
+import com.iching.ai.navigation.JournalEntryRoute
+import com.iching.ai.navigation.WishFulfilledRoute
+import com.iching.ai.ui.strings.WishStrings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.iching.ai.domain.model.Hexagram
@@ -52,17 +66,21 @@ data class JournalEntry(
     val relating: Hexagram?,
     val siamsi: SiamSiJournal? = null,
     val pua: PuaRite? = null,
-)
+) {
+    /** Set on a wish from the wish rite, which also has its cast in [primary]. */
+    val wish: WishInfo? get() = reading.wish
+}
 
 /** A Siam Si reading in the journal. [set] and [stick] are null when that set is no longer on the device. */
 data class SiamSiJournal(val pick: SiamSiPick, val set: SiamSiSet?, val stick: SiamSiStick?, val label: String)
 
-enum class JournalFilter { ALL, ICHING, SIAMSI }
+enum class JournalFilter { ALL, ICHING, SIAMSI, WISH }
 
 fun filterJournal(readings: List<Reading>, filter: JournalFilter): List<Reading> = when (filter) {
     JournalFilter.ALL -> readings
-    JournalFilter.ICHING -> readings.filter { it.siamsi == null && it.pua == null }
+    JournalFilter.ICHING -> readings.filter { it.siamsi == null && it.pua == null && it.wish == null }
     JournalFilter.SIAMSI -> readings.filter { it.siamsi != null }
+    JournalFilter.WISH -> readings.filter { it.wish != null }
 }
 
 /** "Guanyin slip 17 · Good · Interpreted" in the language of [strings]; [level] is null when the slip itself is no longer on the device. */
@@ -114,15 +132,16 @@ fun journalMonths(entries: List<JournalEntry>, filter: JournalFilter, lang: AppL
         .filter {
             when (filter) {
                 JournalFilter.ALL -> true
-                JournalFilter.ICHING -> it.siamsi == null && it.pua == null
+                JournalFilter.ICHING -> it.siamsi == null && it.pua == null && it.wish == null
                 JournalFilter.SIAMSI -> it.siamsi != null
+                JournalFilter.WISH -> it.wish != null
             }
         }
         .groupBy { formatMonth(it.reading.createdAtMillis, lang) }
         .map { (label, list) -> JournalMonth(label, list) }
 
 /** How far a reading has come, shown as the coloured line of its row. */
-enum class JournalStatus { GUIDED, HERMIT_WAITING, SCRIPTURE, SLIP_INTERPRETED, SLIP_WAITING, PUA }
+enum class JournalStatus { GUIDED, HERMIT_WAITING, SCRIPTURE, SLIP_INTERPRETED, SLIP_WAITING, PUA, WISH }
 
 /** What the pill at the end of a row does. */
 sealed interface JournalAction {
@@ -140,11 +159,21 @@ sealed interface JournalAction {
 
     /** Toss the moon blocks again, with a new question. */
     data class TossAgain(val route: PuaRoute) : JournalAction
+
+    /** A wish cast but not paid for: back to screen 8 on the same cast, within the seven days. */
+    data class HearSage(val route: WishRoute) : JournalAction
+
+    /** The reminder came round: open the wish so the seeker can say whether it came true. */
+    data class AnswerWish(val route: JournalEntryRoute) : JournalAction
+
+    /** The wish came true and the thanks are still to be given. */
+    data class GiveThanks(val route: WishFulfilledRoute) : JournalAction
 }
 
 fun journalStatus(entry: JournalEntry): JournalStatus {
     val reading = entry.reading
     if (entry.pua != null) return JournalStatus.PUA
+    if (entry.wish != null) return JournalStatus.WISH
     if (entry.siamsi != null) return if (reading.interpretation.isNotBlank()) JournalStatus.SLIP_INTERPRETED else JournalStatus.SLIP_WAITING
     return when {
         reading.source != InterpretationSource.SCRIPTURE -> JournalStatus.GUIDED
@@ -154,9 +183,20 @@ fun journalStatus(entry: JournalEntry): JournalStatus {
 }
 
 /** The row's pill, or null where there is nothing to carry on: a year reading, or a slip whose set is gone. */
-fun journalAction(entry: JournalEntry): JournalAction? {
+fun journalAction(entry: JournalEntry, now: Long = Clock.System.now().toEpochMilliseconds()): JournalAction? {
     val reading = entry.reading
     if (entry.pua != null) return JournalAction.TossAgain(PuaRoute)
+    entry.wish?.let { wish ->
+        // A wish's row carries on only where the seeker has something to do: hear the sage on an unpaid cast within
+        // the seven days, answer the reminder, or give thanks.
+        return when {
+            wish.status == WishStatus.CAST ->
+                JournalAction.HearSage(WishRoute(journalId = reading.id)).takeIf { !wishReadExpired(reading.createdAtMillis, now) }
+            wish.status == WishStatus.FULFILLED -> JournalAction.GiveThanks(WishFulfilledRoute(reading.id))
+            wishBadge(wish, now) == WishBadge.ASK -> JournalAction.AnswerWish(JournalEntryRoute(reading.id))
+            else -> null
+        }
+    }
     val slip = entry.siamsi
     if (slip != null) {
         siamsiInterpretRoute(reading)?.takeIf { slip.set != null }?.let { return JournalAction.Interpret(it) }
@@ -168,6 +208,22 @@ fun journalAction(entry: JournalEntry): JournalAction? {
     }
     return JournalAction.AskAgain(IChingRoute(reading.question, reading.category?.takeIf { it.pickable }?.wire))
 }
+
+/** The status line of a wish's row; never the wish itself, which a screen reader would read aloud with it. */
+fun wishStatusLabel(entry: JournalEntry, now: Long, strings: WishStrings): String {
+    val wish = entry.wish ?: return ""
+    return when (wishBadge(wish, now)) {
+        WishBadge.UNPAID -> if (wishReadExpired(entry.reading.createdAtMillis, now)) strings.statusExpired else strings.statusUnpaid
+        WishBadge.WAITING -> strings.statusWaiting
+        WishBadge.ASK -> if (wish.status == WishStatus.FULFILLED) strings.statusFulfilled else strings.statusAsk
+        WishBadge.THANKED -> strings.statusThanked
+        WishBadge.WITHDRAWN -> strings.statusWithdrawn
+    }
+}
+
+/** The wish as the row's title; a wish made in silence is named as one. */
+fun wishRowTitle(entry: JournalEntry, strings: WishStrings): String =
+    entry.reading.question.takeIf { it.isNotBlank() } ?: strings.silentWishTitle
 
 private val THAI_DIGITS = "๐๑๒๓๔๕๖๗๘๙"
 
@@ -189,6 +245,7 @@ private fun journalHaystack(entry: JournalEntry, lang: AppLanguage, common: Comm
             add(pua.journalTitle(r)); add(pua.headline(r)); add(pua.journalMeaning(r))
         }
         entry.reading.category?.let { add(common.category(it)); add(it.labelTh) }
+        entry.wish?.let { add(stringsFor(lang).wish.category(it.category)); add(stringsFor(lang).wish.filterWish) }
     }.joinToString(" "),
 )
 
@@ -217,6 +274,8 @@ sealed interface JournalUiState {
         val hiddenCount: Int,
         val journalDays: Int?,
         val categories: List<QuestionCategory> = emptyList(),
+        /** Whether any reading, before the search and the chip, is a wish: the wish tab shows only then. */
+        val hasWishes: Boolean = false,
     ) : JournalUiState {
         val isEmpty: Boolean get() = shownCount == 0 && hiddenCount == 0
     }
@@ -244,6 +303,7 @@ class JournalViewModel(
         val hiddenCount: Int,
         val journalDays: Int?,
         val categories: List<QuestionCategory>,
+        val hasWishes: Boolean,
     )
 
     private val base = combine(observeJournal(), session.status, languageHolder.language) { readings, status, lang ->
@@ -257,6 +317,7 @@ class JournalViewModel(
             hiddenCount = hidden,
             journalDays = status.journalDays,
             categories = shown.mapNotNull { it.reading.category }.distinct().sortedBy { it.ordinal },
+            hasWishes = shown.any { it.wish != null },
         )
     }
 
@@ -273,6 +334,7 @@ class JournalViewModel(
             hiddenCount = current.hiddenCount,
             journalDays = current.journalDays,
             categories = current.categories,
+            hasWishes = current.hasWishes,
         )
     }
         // Decoding and grouping every reading must not hold up the frame that opens this tab.
@@ -302,9 +364,39 @@ class JournalEntryViewModel(
     private val siamsiSets: SiamSiRepository,
     private val languageHolder: AppLanguageHolder,
     private val log: (String, Map<String, String>) -> Unit = { _, _ -> },
+    private val saveWishStatus: SaveWishStatusUseCase? = null,
+    private val now: () -> Long = { Clock.System.now().toEpochMilliseconds() },
+    /** Sets or clears the device's reminder to match a wish just changed. */
+    private val remind: suspend (Reading) -> Unit = {},
 ) : ViewModel() {
     private val _entry = MutableStateFlow<JournalEntry?>(null)
     val entry: StateFlow<JournalEntry?> = _entry.asStateFlow()
+
+    /** "ยังไม่สมหวัง" was just tapped: the page says when it will ask again. */
+    private val _snoozed = MutableStateFlow(false)
+    val snoozed: StateFlow<Boolean> = _snoozed.asStateFlow()
+
+    /** Moves the wish on, logs `wish_outcome` (never the wish), then runs [then]. */
+    private fun changeWish(outcome: String, change: (WishInfo, Long) -> WishInfo, then: () -> Unit = {}) {
+        val current = _entry.value ?: return
+        val save = saveWishStatus ?: return
+        if (current.wish == null) return
+        val at = now()
+        viewModelScope.launch {
+            val saved = save(current.reading.id) { change(it, at) } ?: return@launch
+            remind(saved)
+            _entry.value = current.copy(reading = current.reading.copy(wish = saved.wish))
+            log("wish_outcome", mapOf("outcome" to outcome, "days" to daysBetween(current.reading.createdAtMillis, at).toString()))
+            then()
+        }
+    }
+
+    /** "สมหวังแล้ว": then screen 11, for the thanks. */
+    fun wishFulfilled(onDone: () -> Unit) = changeWish("fulfilled", { w, at -> w.fulfilled(at) }, onDone)
+
+    fun wishNotYet() = changeWish("not_yet", { w, at -> w.notYet(at) }) { _snoozed.value = true }
+
+    fun wishWithdrawn() = changeWish("withdrawn", { w, _ -> w.withdrawn() })
 
     /** Reads the entry from the device; called each time its page comes into view. */
     fun load() {

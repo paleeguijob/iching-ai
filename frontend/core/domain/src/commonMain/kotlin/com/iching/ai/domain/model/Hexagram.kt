@@ -95,6 +95,8 @@ data class Reading(
     val pua: PuaResult? = null,
     /** Saks the moon-block rite had: 3 means the gods agreed; fewer with [pua] SAK means it was left unfinished. */
     val puaSaks: Int = 0,
+    /** Set on a wish-rite reading; its [question] is the wish, blank when it was made in silence. */
+    val wish: com.iching.ai.domain.wish.WishInfo? = null,
 ) {
     val changingPositions: List<Int>
         get() = lines.mapIndexedNotNull { index, line -> if (line.isChanging) index + 1 else null }
@@ -126,6 +128,8 @@ data class AppSettings(
     val streak: StreakState = StreakState(),
     val selectedTheme: AppTheme = AppTheme.INK_PAPER,
     val dailyPushEnabled: Boolean = false,
+    /** The device's reminders for wishes ("เตือนคำขอ"); off cancels every one set. */
+    val wishRemindersEnabled: Boolean = true,
     /** False while the FCM topic subscription still has to catch up with [dailyPushEnabled]. */
     val dailyPushSynced: Boolean = true,
     val pushPromptShown: Boolean = false,
@@ -139,6 +143,10 @@ data class AppSettings(
     val siamsiLastEnabled: Boolean = false,
     /** Whether the server last said the moon blocks are on, so an offline launch still shows their tile. */
     val puaLastEnabled: Boolean = false,
+    /** What the server last said of the wish rite, so an offline launch shows its tile as before. */
+    val wishLastEnabled: Boolean = false,
+    /** When Home first showed the wish tile (0 = not yet); it wears "ใหม่" for thirty days from then. */
+    val wishTileFirstSeenMillis: Long = 0L,
     /** The seeker's chosen language; null until picked (or migrated for installs from before 2.0). */
     val language: AppLanguage? = null,
     /** Whether the server last said English is on, so an offline launch keeps the seeker's choice. */

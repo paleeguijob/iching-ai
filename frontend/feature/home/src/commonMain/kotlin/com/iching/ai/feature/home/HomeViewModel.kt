@@ -43,6 +43,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -58,6 +59,19 @@ data class YearTile(val year: Int?)
  */
 internal fun puaTileShown(status: AccountStatus, online: Boolean, lastEnabled: Boolean, language: AppLanguage): Boolean =
     language == AppLanguage.TH && if (online) status.puaEnabled else lastEnabled
+
+/** The wish rite's tile, like the moon blocks': the server's switch, its last word offline, Thai only. */
+internal fun wishTileShown(status: AccountStatus, online: Boolean, lastEnabled: Boolean, language: AppLanguage): Boolean =
+    language == AppLanguage.TH && if (online) status.wish.enabled else lastEnabled
+
+private const val WISH_NEW_MILLIS = 30L * 86_400_000L
+
+/** The tile wears "ใหม่" from the first time it shows (0 = now) for thirty days. */
+internal fun wishTileIsNew(firstSeenMillis: Long, now: Long): Boolean =
+    firstSeenMillis == 0L || now - firstSeenMillis < WISH_NEW_MILLIS
+
+/** Home's wish tile: [festival] swaps in the festival art; [isNew] shows the "ใหม่" badge. */
+data class WishTile(val festival: Boolean, val isNew: Boolean)
 
 /** A cast the home screen should open, with the question and category as they were when Start was tapped. */
 data class CastRequest(val question: String, val category: QuestionCategory?)
@@ -131,6 +145,17 @@ class HomeViewModel(
         .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
+    /** Home's wish tile, or null while hidden; see [wishTileShown]. */
+    val wishTile: StateFlow<WishTile?> = combine(session.status, session.online, observeSettings(), languageHolder.language) { status, online, settings, lang ->
+        if (!wishTileShown(status, online, settings.wishLastEnabled, lang)) null
+        else WishTile(festival = status.wish.festival != null, isNew = wishTileIsNew(settings.wishTileFirstSeenMillis, nowMillis()))
+    }
+        .onEach { tile ->
+            if (tile != null) updateSettings { if (it.wishTileFirstSeenMillis != 0L) it else it.copy(wishTileFirstSeenMillis = nowMillis()) }
+        }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     /** Every tap on a Home tile, so new features can be weighed against I Ching and Siam Si. */
     fun onFeatureTapped(featureId: String) {
         session.log("feature_tile_tapped", mapOf("feature_id" to featureId))
@@ -172,6 +197,13 @@ class HomeViewModel(
                 .distinctUntilChanged()
                 .collect { enabled ->
                     if (enabled != null) updateSettings { if (it.puaLastEnabled == enabled) it else it.copy(puaLastEnabled = enabled) }
+                }
+        }
+        viewModelScope.launch {
+            combine(session.status, session.online) { s, online -> s.wish.enabled.takeIf { online } }
+                .distinctUntilChanged()
+                .collect { enabled ->
+                    if (enabled != null) updateSettings { if (it.wishLastEnabled == enabled) it else it.copy(wishLastEnabled = enabled) }
                 }
         }
     }

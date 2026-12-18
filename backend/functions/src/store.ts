@@ -60,6 +60,7 @@ export function firestoreStore(db: Firestore): Store {
     outcomeNote: d.outcomeNote ?? null,
     createdAt: d.createdAt ?? 0,
     siamsi: d.siamsi ?? null,
+    wish: d.wish ?? null,
   });
 
   // Firestore cannot store nested arrays, so each toss is wrapped as {c: [3, 2, 3]}.
@@ -114,6 +115,17 @@ export function firestoreStore(db: Firestore): Store {
       await readings(uid).doc(id).set(encode(patch), { merge: true });
     },
 
+    async releaseInterrupted(uid, id, stream) {
+      const ref = readings(uid).doc(id);
+      return db.runTransaction(async (tx) => {
+        const snap = await tx.get(ref);
+        const d = snap.data();
+        if (!d || d.aiText || d.interrupted?.stream !== stream) return false;
+        tx.set(ref, { interrupted: null }, { merge: true });
+        return true;
+      });
+    },
+
     async deleteReading(uid, id) {
       await readings(uid).doc(id).delete();
     },
@@ -141,6 +153,11 @@ export function firestoreStore(db: Firestore): Store {
       const query = since == null ? readings(uid) : readings(uid).where("createdAt", ">=", since);
       const snap = await query.orderBy("createdAt", "desc").limit(limit).get();
       return snap.docs.map((d) => toReading(d.id, d.data()));
+    },
+
+    async listWishReadings(uid, limit) {
+      const snap = await readings(uid).where("wish.category", "!=", null).orderBy("wish.category").orderBy("createdAt", "desc").limit(limit).get();
+      return snap.docs.map((d) => toReading(d.id, d.data())).sort((a, b) => b.createdAt - a.createdAt);
     },
 
     async addReport(report) {

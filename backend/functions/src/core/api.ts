@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 /**
  * HTTP API for the app, written against small interfaces so it runs under Cloud Functions in
  * production and against in-memory fakes in tests. src/index.ts wires the Firebase versions.
@@ -16,6 +17,7 @@ import {
   buildReadingPrompt,
   sectionsAsPlainText,
   buildSiamSiPrompt,
+  buildWishPrompt,
   MAX_FOLLOW_UP_CHARS,
   parseCategory,
   Prompt,
@@ -26,13 +28,17 @@ import {
 import { findStick } from "./siamsi";
 import {
   bangkokDay,
+  Charge,
   ChargeDecision,
   chargeReading,
+  chargeWish,
+  festivalActive,
   grantAdReward,
   isPremium,
   MAX_FREE_RESUMES,
   QuotaStatus,
   refundReading,
+  refundWish,
   retryAfterSeconds,
   resumeReading,
   RuntimeConfig,
@@ -41,7 +47,7 @@ import {
 import { checkSafety } from "./safety";
 import { mergeStreaks, parseStreak } from "./streak";
 import { SummarySplitter } from "./summary";
-import { HttpReq, HttpRes, HttpError, StoredReading, YearHexagram, Deps, COINS_PER_PACK } from "./contracts";
+import { HttpReq, HttpRes, HttpError, StoredReading, YearHexagram, Deps, COINS_PER_PACK, WishCategory, WishVow } from "./contracts";
 import { hashDevice, Sse, body, castFromStored, castEvent } from "./http";
 
 export * from "./contracts";
@@ -49,6 +55,11 @@ export { createRevenueCatWebhook, parseEntitlements, revenueCatClient, uidsFromE
 export type { RevenueCatEvent } from "./revenuecat";
 
 const FEEDBACK_MAX_CHARS = 1000;
+const WISH_CATEGORIES: WishCategory[] = ["work", "money", "love", "health", "family", "study"];
+const WISH_VOWS: WishVow[] = ["merit", "release", "oranges", "help", "other"];
+const MAX_VOW_CHARS = 60;
+/** A wish cast may still be read (paid for) within this long. */
+const WISH_PAY_WINDOW_MS = 7 * 86_400_000;
 const FEEDBACK_PER_DAY = 5;
 
 // ---------- the API ----------
@@ -92,7 +103,9 @@ export function createApi(deps: Deps) {
     prompt: Prompt,
     lang: Lang,
   ) {
-    const resuming = reading.interrupted && reading.interrupted.resumes < MAX_FREE_RESUMES ? reading.interrupted : null;
+    // A wish reading keeps a list of charges and is read through wishRead instead.
+    const kept = reading.interrupted;
+    const resuming = kept && !Array.isArray(kept.charge) && kept.resumes < MAX_FREE_RESUMES ? { charge: kept.charge, resumes: kept.resumes } : null;
     const decision = await deps.store.quotaTx<ChargeDecision>(uid, deviceHash, (user, device) => {
       const d = resuming ? resumeReading(user, resuming.charge, cfg, deps.now()) : chargeReading(user, device, cfg, deps.now());
       return d.ok ? { user: d.user, device: d.device, result: d } : { result: d };
@@ -105,10 +118,36 @@ export function createApi(deps: Deps) {
       });
       return;
     }
+    await streamCharged(req, sse, uid, deviceHash, cfg, reading, prompt, lang, decision, resuming ? resuming.resumes + 1 : 0, async () => {
+      await deps.store.quotaTx(uid, deviceHash, (user, device) => {
+        const back = refundReading(user, device, decision.charge);
+        return { user: back.user, device: back.device, result: null };
+      });
+    });
+  }
 
+  /**
+   * Streams a reading that is already paid for: [refund] gives the charge back when the model fails, and
+   * [onDone] adds fields to the finished reading.
+   */
+  async function streamCharged(
+    req: HttpReq,
+    sse: Sse,
+    uid: string,
+    deviceHash: string | null,
+    cfg: RuntimeConfig,
+    reading: StoredReading,
+    prompt: Prompt,
+    lang: Lang,
+    decision: { charge: Charge | Charge[]; model: string },
+    resumes: number,
+    refund: () => Promise<void>,
+    onDone: () => Partial<StoredReading> = () => ({}),
+  ) {
     // Marked as interrupted before the model starts: a retry that arrives while this stream still runs
     // (the drop not noticed yet) resumes on this charge instead of paying again. Cleared on success or refund.
-    const inFlight = { charge: decision.charge, resumes: resuming ? resuming.resumes + 1 : 0 };
+    // [stream] names this stream: only the one still holding the charge may give it back (see releaseInterrupted).
+    const inFlight = { charge: decision.charge, resumes, stream: randomUUID() };
     await deps.store.updateReading(uid, reading.id, { interrupted: inFlight });
 
     const abort = new AbortController();
@@ -139,6 +178,7 @@ export function createApi(deps: Deps) {
         tokensOut: usage.tokensOut,
         charge: decision.charge,
         interrupted: null,
+        ...onDone(),
       });
       deps.log.info("reading_cost", {
         uid,
@@ -155,11 +195,8 @@ export function createApi(deps: Deps) {
       if (sse.isClosed && text.trim().length > 0) {
         return; // [inFlight] stays: the next retry is free.
       }
-      await deps.store.quotaTx(uid, deviceHash, (user, device) => {
-        const back = refundReading(user, device, decision.charge);
-        return { user: back.user, device: back.device, result: null };
-      });
-      await deps.store.updateReading(uid, reading.id, { interrupted: null });
+      // Another stream took over this charge (or finished the reading): it settles the charge, not this one.
+      if (await deps.store.releaseInterrupted(uid, reading.id, inFlight.stream)) await refund();
       const code = e instanceof GeminiError ? e.code : "internal";
       deps.log.warn("reading_failed", { uid, code, detail: (e as Error).message });
       sse.send("error", { code, refunded: true });
@@ -178,7 +215,8 @@ export function createApi(deps: Deps) {
     if (existingId) {
       const found = await deps.store.getReading(uid, existingId);
       if (!found) throw new HttpError(404, "reading_not_found");
-      if (found.siamsi) throw new HttpError(409, "wrong_method");
+      // A wish is read only through /wish/read, at its own price.
+      if (found.siamsi || found.wish) throw new HttpError(409, "wrong_method");
       reading = found;
       lang = found.lang ?? "th";
       cast = castFromStored(deps.scripture.forLang(lang), found);
@@ -317,6 +355,138 @@ export function createApi(deps: Deps) {
       await interpret(req, sse, uid, deviceHash, cfg, reading, prompt, slip.lang);
     }
     sse.end();
+  }
+
+  async function wishCast(req: HttpReq, res: HttpRes, uid: string, cfg: RuntimeConfig) {
+    if (!cfg.wishEnabled) throw new HttpError(503, "wish_disabled");
+    const b = body(req);
+    if (typeof b.category !== "string" || !WISH_CATEGORIES.includes(b.category as WishCategory)) throw new HttpError(400, "bad_request");
+    const vow = typeof b.vow === "string" && WISH_VOWS.includes(b.vow as WishVow) ? (b.vow as WishVow) : null;
+    const vowText = vow === "other" && typeof b.vowText === "string" ? b.vowText.trim().slice(0, MAX_VOW_CHARS) || null : null;
+    const wish = sanitizeQuestion(b.wish);
+    const safety = checkSafety(`${wish} ${vowText ?? ""}`, "th");
+    if (safety.kind === "crisis") {
+      deps.log.info("safety_redirect", { uid, topic: safety.topic });
+      res.status(200).json({ safety: { topic: safety.topic, message: safety.message } });
+      return;
+    }
+    const cast = castHexagram(deps.scripture.forLang("th"));
+    const festivalId = festivalActive(cfg.wishFestival, deps.now()) ? cfg.wishFestival!.id : null;
+    const data: Omit<StoredReading, "id"> = {
+      question: wish,
+      category: null,
+      yearOf: null,
+      lines: cast.lines,
+      coins: cast.coins,
+      primaryId: cast.primary.id,
+      relatingId: cast.relating?.id ?? null,
+      aiText: null,
+      source: "scripture",
+      model: null,
+      tokensIn: 0,
+      tokensOut: 0,
+      charge: null,
+      interrupted: null,
+      followUps: [],
+      followUpCount: 0,
+      outcome: null,
+      outcomeNote: null,
+      createdAt: deps.now(),
+      lang: "th",
+      wish: {
+        category: b.category as WishCategory,
+        vow,
+        vowText,
+        puaTosses: typeof b.puaTosses === "number" && Number.isInteger(b.puaTosses) ? Math.min(99, Math.max(1, b.puaTosses)) : 1,
+        festivalId,
+        status: "cast",
+        remindAt: null,
+        readAt: null,
+        fulfilledAt: null,
+        thankedAt: null,
+      },
+    };
+    const readingId = await deps.store.createReading(uid, data);
+    res.status(200).json({ readingId, lines: cast.lines, coins: cast.coins, primaryId: cast.primary.id, relatingId: cast.relating?.id ?? null, festivalId });
+  }
+
+  async function wishRead(req: HttpReq, res: HttpRes, uid: string, deviceHash: string | null, cfg: RuntimeConfig) {
+    if (!cfg.wishEnabled) throw new HttpError(503, "wish_disabled");
+    const b = body(req);
+    const id = typeof b.readingId === "string" ? b.readingId : "";
+    const reading = id ? await deps.store.getReading(uid, id) : null;
+    if (!reading) throw new HttpError(404, "reading_not_found");
+    const wish = reading.wish;
+    if (!wish) throw new HttpError(409, "wrong_method");
+    // A charge already taken (the stream dropped) is honoured however late the seeker comes back for it.
+    if (!reading.aiText && !reading.interrupted && deps.now() - reading.createdAt > WISH_PAY_WINDOW_MS) throw new HttpError(410, "expired");
+
+    const sse = new Sse(res);
+    sse.send("reading", { readingId: reading.id });
+    if (reading.aiText) {
+      sse.send("delta", { text: reading.aiText });
+      sse.send("done", { model: reading.model, shareSummary: reading.shareSummary ?? null, status: await readStatus(req, uid, deviceHash, cfg) });
+      sse.end();
+      return;
+    }
+    if (!cfg.aiEnabled) {
+      sse.send("limited", { reason: "ai_disabled", retryAfterSeconds: null, status: await readStatus(req, uid, deviceHash, cfg) });
+      sse.end();
+      return;
+    }
+    const kept = reading.interrupted;
+    const resuming = kept && Array.isArray(kept.charge) && kept.resumes < MAX_FREE_RESUMES ? { charge: kept.charge, resumes: kept.resumes } : null;
+    type Paid = { ok: true; charge: Charge[]; model: string } | { ok: false; reason: string; retryAfterSeconds?: number };
+    const decision = await deps.store.quotaTx<Paid>(uid, deviceHash, (user) => {
+      if (resuming) {
+        const r = resumeReading(user, "coin", cfg, deps.now());
+        return r.ok ? { user: r.user, result: { ok: true, charge: resuming.charge, model: cfg.forceModel ?? cfg.premiumModel } } : { result: r };
+      }
+      const d = chargeWish(user, cfg, deps.now());
+      return d.ok ? { user: d.user, result: { ok: true, charge: d.charge, model: d.model } } : { result: d };
+    });
+    if (!decision.ok) {
+      sse.send("limited", { reason: decision.reason, retryAfterSeconds: decision.retryAfterSeconds ?? null, status: await readStatus(req, uid, deviceHash, cfg) });
+      sse.end();
+      return;
+    }
+    const cast = castFromStored(deps.scripture.forLang("th"), reading);
+    const festival = wish.festivalId && cfg.wishFestival?.id === wish.festivalId ? cfg.wishFestival.nameTh : null;
+    const prompt = buildWishPrompt(reading.question, cast, wish, festival);
+    await streamCharged(
+      req,
+      sse,
+      uid,
+      deviceHash,
+      cfg,
+      reading,
+      prompt,
+      "th",
+      decision,
+      resuming ? resuming.resumes + 1 : 0,
+      async () => {
+        await deps.store.quotaTx(uid, deviceHash, (user) => ({ user: refundWish(user, decision.charge), result: null }));
+      },
+      () => ({ wish: { ...wish, status: "read", readAt: deps.now() } }),
+    );
+    sse.end();
+  }
+
+  /** The app moves a wish along: reminder set, fulfilled, thanked or withdrawn. */
+  async function wishOutcome(uid: string, reading: StoredReading, b: Record<string, unknown>) {
+    const next = b.wishStatus;
+    if (next !== "read" && next !== "fulfilled" && next !== "thanked" && next !== "withdrawn") throw new HttpError(400, "bad_request");
+    const remindAt = typeof b.remindAt === "number" && Number.isFinite(b.remindAt) ? b.remindAt : b.remindAt === null ? null : reading.wish!.remindAt;
+    const at = deps.now();
+    await deps.store.updateReading(uid, reading.id, {
+      wish: {
+        ...reading.wish!,
+        status: next,
+        remindAt,
+        fulfilledAt: next === "fulfilled" ? at : reading.wish!.fulfilledAt,
+        thankedAt: next === "thanked" ? at : reading.wish!.thankedAt,
+      },
+    });
   }
 
   async function followUp(req: HttpReq, res: HttpRes, uid: string, deviceHash: string | null, cfg: RuntimeConfig) {
@@ -459,6 +629,7 @@ export function createApi(deps: Deps) {
     createdAt: r.createdAt,
     siamsi: r.siamsi ?? null,
     lang: r.lang ?? "th",
+    wish: r.wish ?? null,
   });
 
   /** The year hexagram stays viewable after the campaign; only a new cast needs it to be active. */
@@ -487,6 +658,8 @@ export function createApi(deps: Deps) {
       if (route === "POST /divine") return await divine(req, res, uid, deviceHash, cfg);
       if (route === "POST /follow-up") return await followUp(req, res, uid, deviceHash, cfg);
       if (route === "POST /siamsi/interpret") return await siamsiInterpret(req, res, uid, deviceHash, cfg);
+      if (route === "POST /wish/cast") return await wishCast(req, res, uid, cfg);
+      if (route === "POST /wish/read") return await wishRead(req, res, uid, deviceHash, cfg);
 
       if (route === "GET /status") {
         res.status(200).json(await readStatus(req, uid, deviceHash, cfg));
@@ -528,7 +701,19 @@ export function createApi(deps: Deps) {
         const limit = Math.min(500, Math.max(1, Number(req.query.limit) || 200));
         // Apps from before reading cards would show the markers as text; they get plain labelled lines instead.
         const cards = req.query.format === "cards";
-        const readings = (await deps.store.listReadings(uid, limit, since)).map(toClientReading);
+        const listed = await deps.store.listReadings(uid, limit, since);
+        // Wishes are paid for and wait months to come true, so a free journal keeps them past its days.
+        // Old apps sync here too: a failing wish query (an index still building) must not cost them their journal.
+        if (since !== undefined) {
+          try {
+            const seen = new Set(listed.map((r) => r.id));
+            listed.push(...(await deps.store.listWishReadings(uid, limit)).filter((r) => !seen.has(r.id)));
+            listed.sort((a, b) => b.createdAt - a.createdAt);
+          } catch (e) {
+            deps.log.error("wish_list_failed", { uid, detail: String(e) });
+          }
+        }
+        const readings = listed.map(toClientReading);
         res.status(200).json({
           readings: cards ? readings : readings.map((r) => ({ ...r, aiText: r.aiText && sectionsAsPlainText(r.aiText, r.lang) })),
         });
@@ -536,6 +721,14 @@ export function createApi(deps: Deps) {
       }
       const outcome = route.match(/^POST \/readings\/([A-Za-z0-9_-]{1,64})\/outcome$/);
       if (outcome) {
+        if (b.wishStatus !== undefined) {
+          const found = await deps.store.getReading(uid, outcome[1]);
+          if (!found) throw new HttpError(404, "reading_not_found");
+          if (!found.wish) throw new HttpError(409, "wrong_method");
+          await wishOutcome(uid, found, b);
+          res.status(200).json({ ok: true });
+          return;
+        }
         const value = b.outcome;
         if (value !== null && value !== "yes" && value !== "no" && value !== "partly") throw new HttpError(400, "bad_request");
         if (!(await deps.store.getReading(uid, outcome[1]))) throw new HttpError(404, "reading_not_found");

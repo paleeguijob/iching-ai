@@ -76,6 +76,22 @@ object ArtPaths {
     const val PREMIUM_BADGE = "files/art/premium_badge.png"
     const val DAILY_HERO = "files/art/daily_hero.png"
     const val ONB_WELCOME = "files/art/onb_welcome.png"
+    /** The wish rite (docs/design/wish-rite-art.md): Home's tile, the altar, the offerings, the sage and the wish slip. */
+    const val HOME_WISH = "files/art/home_wish.png"
+    const val HOME_WISH_FESTIVAL = "files/art/home_wish_festival.png"
+    const val ALTAR_TABLE = "files/art/altar_table.png"
+    const val ALTAR_BURNER = "files/art/altar_burner.png"
+    const val ALTAR_CANDLE = "files/art/altar_candle.png"
+    const val ALTAR_STICK = "files/art/altar_stick.png"
+
+    /** An offering as it stands on the altar, cut out and lit like the table (the tray uses [offering]). */
+    fun altarOffering(o: com.iching.ai.domain.wish.Offering): String = "files/art/altar_" + o.name.lowercase() + ".png"
+    const val SAGE_PRAYING = "files/art/sage_praying.png"
+    const val SAGE_BLESSING = "files/art/sage_blessing.png"
+    const val SAGE_THANKS = "files/art/sage_thanks.png"
+    const val WISH_SLIP = "files/art/wish_slip.png"
+    const val WISH_SLIP_FULFILLED = "files/art/wish_slip_fulfilled.png"
+    fun offering(o: com.iching.ai.domain.wish.Offering): String = "files/art/offer_" + o.name.lowercase() + ".png"
     /** The eight trigrams, each a 3D render of its nature (heaven, earth, thunder…): the library and the share card. */
     fun trigram(trigram: com.iching.ai.domain.model.Trigram): String = "files/art/tri_" + when (trigram) {
         com.iching.ai.domain.model.Trigram.QIAN -> "heaven"

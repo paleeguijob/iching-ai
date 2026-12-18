@@ -35,8 +35,14 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
-        let type = response.notification.request.content.userInfo["type"] as? String
-        if type == "campaign" {
+        let info = response.notification.request.content.userInfo
+        let type = info["type"] as? String
+        if type == "wish" {
+            Analytics.logEvent("push_open", parameters: ["type": "wish"])
+            if let id = (info["journalId"] as? NSNumber)?.int64Value, id > 0 {
+                PendingNavigation.shared.requestWish(journalId: id)
+            }
+        } else if type == "campaign" {
             Analytics.logEvent("push_open", parameters: ["type": "campaign"])
             PendingNavigation.shared.requestYear()
         } else if type == "daily" {

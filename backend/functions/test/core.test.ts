@@ -10,6 +10,7 @@ import {
   buildFollowUpPrompt,
   buildReadingPrompt,
   buildSiamSiPrompt,
+  buildWishPrompt,
   CARDS_RULES_EN,
   FOLLOW_UP_RULES_EN,
   PERSONA,
@@ -21,19 +22,24 @@ import {
   SIAMSI_RULES,
   SIAMSI_RULES_EN,
   siamsiContext,
+  WISH_SECTIONS,
 } from "../src/core/prompt";
 import { findStick, loadSiamSiSets } from "../src/core/siamsi";
 import {
   bangkokDay,
   chargeReading,
+  chargeWish,
   configWarnings,
+  festivalActive,
   DEFAULT_CONFIG,
   grantAdReward,
   mergeConfig,
   normalizeDevice,
   normalizeUser,
   refundReading,
+  refundWish,
   status,
+  WISH_UNITS,
 } from "../src/core/quota";
 import { campaignActive, dueCampaignPush, parseCampaign } from "../src/core/campaign";
 import { parsePoster, posterFor } from "../src/core/poster";
@@ -1001,6 +1007,10 @@ describe("banners", () => {
     assert.equal(parseBanner(noLink)?.link, null);
   });
 
+  it("a banner can open the wish rite", () => {
+    assert.equal(parseBanner({ ...valid, link: "wish" })?.link, "wish");
+  });
+
   it("missing or bad field is no banner", () => {
     for (const key of ["id", "enabled", "startsAt", "endsAt", "image", "alt", "audience"]) {
       const raw: Record<string, unknown> = { ...valid };
@@ -1276,5 +1286,155 @@ describe("prompts in English", () => {
     for (const label of ["[Seeker's question]", "[Year context] x", "[Earlier reading in brief]", "[Follow-up question]", "[Question category]"]) {
       assert.ok(!sanitizeQuestion(`hi ${label} there`).includes("["), label);
     }
+  });
+});
+
+describe("wish quota", () => {
+  const cfg = { ...DEFAULT_CONFIG, wishEnabled: true };
+  const now = Date.UTC(2026, 11, 17, 5, 0, 0);
+  const day = bangkokDay(now);
+  const user = (o: { premium?: number; coins?: number; adEarned?: number; welcomeUsed?: number; isPremium?: boolean }) => {
+    const u = normalizeUser(undefined, day);
+    return {
+      ...u,
+      premiumUntil: o.isPremium ? now + 86_400_000 : null,
+      coins: o.coins ?? 0,
+      welcomeUsed: o.welcomeUsed ?? u.welcomeUsed,
+      usage: { ...u.usage, premium: o.premium ?? 0, adEarned: o.adEarned ?? 0 },
+    };
+  };
+  const premiumUser = (o: { premium?: number; coins?: number }) => user({ ...o, isPremium: true });
+
+  it("costs two units", () => assert.equal(WISH_UNITS, 2));
+
+  it("premium with three left takes two daily", () => {
+    const d = chargeWish(premiumUser({ premium: 2 }), cfg, now);
+    assert.ok(d.ok);
+    assert.deepEqual(d.charge, ["premium", "premium"]);
+    assert.equal(d.user.usage.premium, 4);
+    assert.equal(d.model, cfg.premiumModel);
+    assert.equal(d.user.lastReadingAt, now);
+  });
+
+  it("premium with one left and a coin mixes", () => {
+    const d = chargeWish(premiumUser({ premium: 4, coins: 3 }), cfg, now);
+    assert.ok(d.ok);
+    assert.deepEqual(d.charge, ["premium", "coin"]);
+    assert.equal(d.user.usage.premium, 5);
+    assert.equal(d.user.coins, 2);
+  });
+
+  it("premium with none left pays two coins", () => {
+    const d = chargeWish(premiumUser({ premium: 5, coins: 2 }), cfg, now);
+    assert.ok(d.ok);
+    assert.deepEqual(d.charge, ["coin", "coin"]);
+    assert.equal(d.user.coins, 0);
+  });
+
+  it("premium with one left and no coin charges nothing", () => {
+    assert.deepEqual(chargeWish(premiumUser({ premium: 4, coins: 0 }), cfg, now), { ok: false, reason: "quota" });
+  });
+
+  it("a free seeker pays two coins and never an ad or the welcome reading", () => {
+    const d = chargeWish(user({ coins: 2, adEarned: 3, welcomeUsed: 0 }), cfg, now);
+    assert.ok(d.ok);
+    assert.deepEqual(d.charge, ["coin", "coin"]);
+    assert.equal(d.user.usage.adUsed, 0);
+    assert.equal(d.user.welcomeUsed, 0);
+    assert.equal(d.user.coins, 0);
+    assert.equal(d.model, cfg.premiumModel);
+  });
+
+  it("a free seeker with one coin and ads left gets quota", () => {
+    assert.deepEqual(chargeWish(user({ coins: 1, adEarned: 3 }), cfg, now), { ok: false, reason: "quota" });
+  });
+
+  it("ai off and the rate limit come first", () => {
+    assert.deepEqual(chargeWish(user({ coins: 5 }), { ...cfg, aiEnabled: false }, now), { ok: false, reason: "ai_disabled" });
+    const busy = { ...user({ coins: 5 }), lastReadingAt: now - 1000 };
+    const d = chargeWish(busy, cfg, now);
+    assert.equal(!d.ok && d.reason, "rate_limited");
+  });
+
+  it("refundWish gives back what was taken", () => {
+    const before = premiumUser({ premium: 4, coins: 3 });
+    const d = chargeWish(before, cfg, now);
+    assert.ok(d.ok);
+    const back = refundWish(d.user, d.charge);
+    assert.equal(back.usage.premium, 4);
+    assert.equal(back.coins, 3);
+    assert.equal(back.lastReadingAt, null);
+  });
+
+  it("parses wishFestival and drops a bad one", () => {
+    const good = { id: "cny2570", nameTh: "ตรุษจีน", from: "2027-01-27", to: "2027-02-10" };
+    assert.deepEqual(mergeConfig({ wishFestival: good }).wishFestival, good);
+    assert.equal(mergeConfig({ wishFestival: { ...good, from: "x" } }).wishFestival, null);
+    assert.equal(mergeConfig({ wishFestival: { ...good, to: "2027-01-01" } }).wishFestival, null);
+    assert.equal(mergeConfig({}).wishFestival, null);
+    assert.equal(mergeConfig({}).wishEnabled, false);
+    assert.equal(mergeConfig({ wishEnabled: true }).wishEnabled, true);
+  });
+
+  it("warns about a wishFestival that never shows", () => {
+    assert.deepEqual(configWarnings({ wishFestival: { id: "x", nameTh: "x", from: "nope", to: "2027-01-01" } }), ["wish_festival_invalid"]);
+    assert.deepEqual(configWarnings({ wishFestival: null }), []);
+  });
+
+  it("a festival runs whole days in Bangkok time", () => {
+    const f = { id: "cny2570", nameTh: "ตรุษจีน", from: "2027-01-27", to: "2027-02-10" };
+    const bkk = (iso: string) => Date.parse(`${iso}+07:00`);
+    assert.equal(festivalActive(f, bkk("2027-01-27T00:30:00")), true);
+    assert.equal(festivalActive(f, bkk("2027-02-10T23:30:00")), true);
+    assert.equal(festivalActive(f, bkk("2027-02-11T00:01:00")), false);
+    assert.equal(festivalActive(f, bkk("2027-01-26T23:59:00")), false);
+    assert.equal(festivalActive(null, now), false);
+  });
+
+  it("status carries the wish block", () => {
+    const f = { id: "cny2570", nameTh: "ตรุษจีน", from: "2027-01-27", to: "2027-02-10" };
+    const s = status(user({}), null, { ...cfg, wishFestival: f }, Date.parse("2027-02-01T12:00:00+07:00"));
+    assert.deepEqual(s.wish, { enabled: true, festival: { id: "cny2570", nameTh: "ตรุษจีน" }, unitsNeeded: 2 });
+    const off = status(user({}), null, DEFAULT_CONFIG, now);
+    assert.deepEqual(off.wish, { enabled: false, festival: null, unitsNeeded: 2 });
+  });
+});
+
+describe("wish prompt", () => {
+  const cast = resolveLines(scripture, [9, 7, 8, 7, 8, 7]);
+
+  it("asks for the five markers in order, then the summary", () => {
+    const p = buildWishPrompt("ขอให้ได้งานใหม่", cast, { category: "money", vow: "merit", vowText: null }, "ตรุษจีน");
+    const at = WISH_SECTIONS.map((m) => p.systemInstruction.indexOf(`[${m}]`));
+    assert.ok(at.every((i, k) => i >= 0 && (k === 0 || i > at[k - 1])), `markers out of order: ${at}`);
+    assert.match(p.userMessage, /ขอให้ได้งานใหม่/);
+    assert.match(p.userMessage, /การเงิน/);
+    assert.match(p.userMessage, /ทำบุญ/);
+    assert.match(p.userMessage, /ตรุษจีน/);
+    assert.ok(p.userMessage.includes("เส้นที่ หนึ่ง"), "carries the scripture of the changing line");
+    assert.ok(p.userMessage.includes(SUMMARY_MARKER), "asks for the share summary");
+  });
+
+  it("a silent wish is never guessed", () => {
+    const p = buildWishPrompt("   ", cast, { category: "love", vow: null, vowText: null }, null);
+    assert.match(p.userMessage, /อธิษฐานในใจ/);
+    assert.match(p.systemInstruction, /ห้ามเดาคำขอ/);
+    assert.doesNotMatch(p.userMessage, /เทศกาล/);
+  });
+
+  it("forbids promises and made-up scripture", () => {
+    const p = buildWishPrompt("x", cast, { category: "work", vow: null, vowText: null }, null);
+    assert.match(p.systemInstruction, /ห้ามสัญญา/);
+    assert.match(p.systemInstruction, /ห้ามแต่งตัวบท/);
+  });
+
+  it("names a vow the seeker wrote", () => {
+    const p = buildWishPrompt("x", cast, { category: "family", vow: "other", vowText: "สร้างศาลา" }, null);
+    assert.match(p.userMessage, /สร้างศาลา/);
+    assert.match(p.userMessage, /ครอบครัว/);
+  });
+
+  it("names the study category", () => {
+    assert.match(buildWishPrompt("x", cast, { category: "study", vow: null, vowText: null }, null).userMessage, /การเรียน/);
   });
 });

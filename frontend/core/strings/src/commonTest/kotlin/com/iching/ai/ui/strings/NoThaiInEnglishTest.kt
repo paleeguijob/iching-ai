@@ -280,4 +280,7 @@ class NoThaiInEnglishTest {
         assertEquals("โทรสายด่วนสุขภาพจิต 1323", s.helplineLabel)
         assertEquals("เหตุฉุกเฉินทางการแพทย์ 1669", s.emergencyLabel)
     }
+
+    @Test
+    fun wish() = check("wish", wishSamples(EnWishStrings))
 }

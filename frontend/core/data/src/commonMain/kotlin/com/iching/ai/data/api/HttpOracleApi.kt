@@ -1,5 +1,10 @@
 package com.iching.ai.data.api
 
+import com.iching.ai.domain.wish.WishCast
+import com.iching.ai.domain.wish.WishCastResult
+import com.iching.ai.domain.wish.WishCategory
+import com.iching.ai.domain.wish.WishStatus
+import com.iching.ai.domain.wish.WishVow
 import com.iching.ai.domain.model.AccountStatus
 import com.iching.ai.domain.model.AppTheme
 import com.iching.ai.domain.model.FollowUpTurn
@@ -167,6 +172,7 @@ class HttpOracleApi(
                 followUps = dto.followUps.map { FollowUpTurn(it.q, it.a) },
                 yearOf = dto.yearOf,
                 siamsi = dto.siamsi?.let { SiamSiPick(it.set, it.stick) },
+                wish = dto.wish?.toDomain(),
             )
         }
 
@@ -201,6 +207,30 @@ class HttpOracleApi(
             lastEpochDay = dto.lastEpochDay,
             unlocked = dto.unlocked.mapNotNull(AppTheme::fromWire).toSet() + AppTheme.INK_PAPER,
         )
+    }
+
+    override suspend fun castWish(category: WishCategory, wish: String, vow: WishVow?, vowText: String?, puaTosses: Int): WishCastResult {
+        val body = buildJsonObject {
+            put("category", category.wire)
+            put("wish", wish)
+            put("vow", vow?.wire?.let { JsonPrimitive(it) } ?: JsonNull)
+            put("vowText", vowText?.let { JsonPrimitive(it) } ?: JsonNull)
+            put("puaTosses", puaTosses)
+        }
+        val dto = json.decodeFromString(WishCastDto.serializer(), call(HttpMethod.Post, "/wish/cast", body))
+        dto.safety?.let { return WishCastResult.Safety(it.topic, it.message) }
+        val id = dto.readingId ?: throw ApiException(FailureReason.UNKNOWN, "wish cast without a reading")
+        return WishCastResult.Cast(WishCast(id, dto.lines.map(LineType::fromValue), dto.primaryId, dto.relatingId, dto.festivalId, dto.coins.map { toss -> toss.map(::coinFace) }))
+    }
+
+    override fun readWish(readingId: String): Flow<DivinationEvent> =
+        stream("/wish/read", buildJsonObject { put("readingId", readingId) })
+
+    override suspend fun saveWishStatus(readingId: String, status: WishStatus, remindAtMillis: Long?) {
+        call(HttpMethod.Post, "/readings/$readingId/outcome", buildJsonObject {
+            put("wishStatus", status.wire)
+            put("remindAt", remindAtMillis?.let { JsonPrimitive(it) } ?: JsonNull)
+        })
     }
 
     // ---------- plumbing ----------

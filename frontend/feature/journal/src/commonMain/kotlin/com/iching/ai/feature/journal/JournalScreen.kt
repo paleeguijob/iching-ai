@@ -1,5 +1,13 @@
 package com.iching.ai.feature.journal
 
+import androidx.compose.material3.minimumInteractiveComponentSize
+import com.iching.ai.domain.wish.WishBadge
+import com.iching.ai.domain.wish.WishStatus
+import com.iching.ai.domain.wish.wishBadge
+import com.iching.ai.domain.wish.wishReadExpired
+import com.iching.ai.ui.components.rememberArt
+import com.iching.ai.ui.strings.WishStrings
+import kotlin.time.Clock
 import com.iching.ai.domain.siamsi.PuaResult
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -179,7 +187,8 @@ private fun JournalPages(
 ) {
     val strings = LocalStrings.current.journal
     val lang = LocalAppLanguage.current
-    val pages = JournalFilter.entries
+    // The wish tab appears once there is a wish to show, so a switched-off rite leaves no trace here.
+    val pages = JournalFilter.entries.filter { it != JournalFilter.WISH || state.hasWishes }
     val pager = rememberPagerState { pages.size }
     var searching by rememberSaveable { mutableStateOf(query.isNotEmpty()) }
     val book = LocalLayoutMode.current == LayoutMode.BOOK
@@ -223,7 +232,7 @@ private fun JournalPages(
                         }
                     }
                     UnderlineTabs(
-                        labels = pages.map { filterLabel(it, strings) },
+                        labels = pages.map { filterLabel(it, strings, LocalStrings.current.wish) },
                         pager = pager,
                     )
                 }
@@ -271,16 +280,17 @@ private fun emptyPage(filter: JournalFilter, query: String, category: QuestionCa
     val siamsi = filter == JournalFilter.SIAMSI
     return EmptyPage(
         art = ArtPaths.SAGE_WRITING,
-        title = strings.emptyFilteredTitle(filter.takeIf { it != JournalFilter.ALL }?.let { filterLabel(it, strings) }, category?.let(common::category)),
+        title = strings.emptyFilteredTitle(filter.takeIf { it != JournalFilter.ALL }?.let { filterLabel(it, strings, LocalStrings.current.wish) }, category?.let(common::category)),
         body = strings.emptyFilteredBody(siamsi),
         action = strings.emptyFilteredAction(siamsi),
     )
 }
 
-private fun filterLabel(filter: JournalFilter, strings: JournalStrings) = when (filter) {
+private fun filterLabel(filter: JournalFilter, strings: JournalStrings, wishStrings: WishStrings) = when (filter) {
     JournalFilter.ALL -> strings.filterAll
     JournalFilter.ICHING -> strings.filterIching
     JournalFilter.SIAMSI -> strings.filterSiamsi
+    JournalFilter.WISH -> wishStrings.filterWish
 }
 
 /** Three equal tabs over a cinnabar underline that follows the pager as it is swiped, not only when it lands. */
@@ -507,7 +517,10 @@ private fun JournalRow(
                 }
             }
             val toss = entry.pua
-            val drawn = if (toss != null) {
+            val wish = entry.wish
+            val drawn = if (wish != null) {
+                "${LocalStrings.current.wish.category(wish.category)} · ${entry.primary?.displayName(lang).orEmpty()}"
+            } else if (toss != null) {
                 LocalStrings.current.pua.journalTitle(toss)
             } else if (slip != null) {
                 strings.slipTitle(slip.set?.name ?: slip.pick.setId, slip.pick.number)
@@ -517,10 +530,14 @@ private fun JournalRow(
                     entry.relating?.let { append(" → ${it.displayName(lang)}") }
                 }
             }
-            // A silent prayer has no words of its own, so what was drawn names the row.
-            val silent = reading.question.isBlank()
+            // A silent prayer has no words of its own, so what was drawn names the row; a silent wish is named as one.
+            val silent = reading.question.isBlank() && wish == null
             Text(
-                if (silent) drawn else reading.question,
+                when {
+                    wish != null -> wishRowTitle(entry, LocalStrings.current.wish)
+                    silent -> drawn
+                    else -> reading.question
+                },
                 style = MaterialTheme.typography.titleSmall,
                 color = ZenColors.InkBlack,
                 maxLines = 2,
@@ -554,12 +571,24 @@ private fun JournalRow(
 @Composable
 private fun statusLine(entry: JournalEntry, strings: JournalStrings, common: CommonStrings): Pair<String, Color> {
     if (entry.reading.yearOf != null) return strings.yearReading to ZenColors.CinnabarRed
+    entry.wish?.let { wish ->
+        val now = Clock.System.now().toEpochMilliseconds()
+        val color = when (wishBadge(wish, now)) {
+            WishBadge.WAITING -> ZenColors.BambooDeep
+            // Past the seven days there is nothing left to do, so the row stops calling for attention.
+            WishBadge.UNPAID -> if (wishReadExpired(entry.reading.createdAtMillis, now)) ZenColors.InkSoft else ZenColors.CinnabarRed
+            WishBadge.ASK -> ZenColors.CinnabarRed
+            WishBadge.THANKED, WishBadge.WITHDRAWN -> ZenColors.InkSoft
+        }
+        return wishStatusLabel(entry, now, LocalStrings.current.wish) to color
+    }
     return when (journalStatus(entry)) {
         JournalStatus.GUIDED -> strings.statusGuided to ZenColors.BambooDeep
         JournalStatus.HERMIT_WAITING -> strings.statusHermitWaiting to ZenColors.CinnabarRed
         JournalStatus.SCRIPTURE -> strings.statusScripture to ZenColors.InkSoft
         JournalStatus.SLIP_INTERPRETED -> strings.statusSlip(entry.siamsi?.stick?.level?.let(common::level), true) to ZenColors.BambooDeep
         JournalStatus.SLIP_WAITING -> strings.statusSlip(entry.siamsi?.stick?.level?.let(common::level), false) to ZenColors.CinnabarRed
+        JournalStatus.WISH -> "" to ZenColors.InkSoft
         JournalStatus.PUA -> entry.pua?.let { LocalStrings.current.pua.journalMeaning(it) }.orEmpty() to
             if (entry.pua?.confirmed == true) ZenColors.BambooDeep else ZenColors.InkSoft
     }
@@ -572,6 +601,9 @@ private fun actionLabel(action: JournalAction, strings: JournalStrings) = when (
     is JournalAction.DrawAgain -> strings.actionDrawAgain
     is JournalAction.Interpret -> strings.actionInterpret
     is JournalAction.TossAgain -> LocalStrings.current.pua.journalAction
+    is JournalAction.HearSage -> LocalStrings.current.wish.actionHearSage
+    is JournalAction.AnswerWish -> LocalStrings.current.wish.actionAnswer
+    is JournalAction.GiveThanks -> LocalStrings.current.wish.giveThanks
 }
 
 /** The small cinnabar pill at the end of a row: "ถามอีกครั้ง ›". */
@@ -579,9 +611,10 @@ private fun actionLabel(action: JournalAction, strings: JournalStrings) = when (
 private fun ActionPill(label: String, onClick: () -> Unit) {
     Row(
         Modifier
+            .minimumInteractiveComponentSize()
             .clip(RoundedCornerShape(percent = 50))
             .background(ZenColors.CinnabarRed.copy(alpha = 0.1f))
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(start = 12.dp, end = 8.dp, top = 5.dp, bottom = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -601,7 +634,13 @@ private fun RowArt(entry: JournalEntry) {
             .background(if (primary != null) ZenColors.CinnabarRed.copy(alpha = 0.1f) else ZenColors.BambooGreen.copy(alpha = 0.16f)),
         contentAlignment = Alignment.Center,
     ) {
-        if (primary != null) {
+        val wish = entry.wish
+        if (wish != null) {
+            val thanked = wish.status == WishStatus.THANKED
+            rememberArt(if (thanked) ArtPaths.WISH_SLIP_FULFILLED else ArtPaths.WISH_SLIP)?.let {
+                Image(it, contentDescription = null, modifier = Modifier.size(40.dp))
+            }
+        } else if (primary != null) {
             HexagramFigure(
                 pattern = primary.pattern,
                 lines = entry.reading.lines,

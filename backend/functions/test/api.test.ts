@@ -93,6 +93,12 @@ class MemoryStore implements Store {
     const r = this.readings.get(`${uid}/${id}`)!;
     this.readings.set(`${uid}/${id}`, { ...r, ...patch });
   }
+  async releaseInterrupted(uid: string, id: string, stream: string) {
+    const r = this.readings.get(`${uid}/${id}`)!;
+    if (r.aiText || r.interrupted?.stream !== stream) return false;
+    this.readings.set(`${uid}/${id}`, { ...r, interrupted: null });
+    return true;
+  }
   async reserveFollowUp(uid: string, id: string, limit: number) {
     const r = this.readings.get(`${uid}/${id}`)!;
     if (r.followUpCount >= limit) return false;
@@ -112,6 +118,9 @@ class MemoryStore implements Store {
     return [...this.readings.entries()]
       .filter(([k, v]) => k.startsWith(`${uid}/`) && (since == null || v.createdAt >= since))
       .map(([, v]) => v);
+  }
+  async listWishReadings(uid: string, _limit: number) {
+    return [...this.readings.entries()].filter(([k, v]) => k.startsWith(`${uid}/`) && v.wish).map(([, v]) => v);
   }
   streaks = new Map<string, StreakDoc>();
   async updateStreak(uid: string, fn: (stored: StreakDoc) => StreakDoc) {
@@ -237,7 +246,7 @@ describe("api", () => {
   let store: MemoryStore;
   let modelCalls: string[];
   let modelPrompts: string[];
-  let modelMode: "ok" | "fail" | "drop" | "hold";
+  let modelMode: "ok" | "fail" | "drop" | "hold" | "holdFail";
   /** Lets a "hold" model call finish. */
   let releaseHold: () => void;
   let modelChunks: string[] | null;
@@ -274,6 +283,10 @@ describe("api", () => {
         modelCalls.push(model);
         modelPrompts.push(_p.userMessage);
         if (modelMode === "fail") throw new GeminiError("rate_limited", "busy");
+        if (modelMode === "holdFail") {
+          await new Promise<void>((done) => (releaseHold = done));
+          throw new GeminiError("rate_limited", "busy");
+        }
         if (modelChunks) {
           yield* modelChunks;
           return { tokensIn: 1500, tokensOut: 650 };
@@ -1665,6 +1678,264 @@ describe("api", () => {
       now += 60_000;
       await handle(req("POST", "/siamsi/interpret", { set: "guanyin100", stick: 17 }, { "x-app-lang": "en" }), new FakeRes());
       assert.doesNotMatch(modelPrompts.at(-1)!, /EN:/);
+    });
+  });
+  describe("wish rite", () => {
+    const wishBody = { category: "money", wish: "ขอให้ได้งานใหม่", vow: "merit", vowText: null, puaTosses: 2 };
+    const coinsOf = () => store.users.get("u1")?.coins ?? 0;
+    const giveCoins = (coins: number, premium = false) =>
+      store.users.set("u1", { ...normalizeUser(undefined, bangkokDay(now)), coins, premiumUntil: premium ? now + 86_400_000 : null });
+    const cast = async (body: unknown = wishBody) => {
+      const res = new FakeRes();
+      await handle(req("POST", "/wish/cast", body), res);
+      return res;
+    };
+    const read = async (readingId: unknown) => {
+      const res = new FakeRes();
+      await handle(req("POST", "/wish/read", { readingId }), res);
+      return res;
+    };
+    const stored = (id: string) => store.readings.get(`u1/${id}`)!;
+
+    beforeEach(() => {
+      cfg = { ...cfg, wishEnabled: true, minSecondsBetweenReadings: 8 };
+    });
+
+    it("casts for free on the server", async () => {
+      giveCoins(5);
+      const res = await cast();
+      assert.equal(res.code, 200);
+      const p = res.payload as { readingId: string; lines: number[]; primaryId: number; festivalId: string | null };
+      assert.equal(p.lines.length, 6);
+      assert.ok(p.primaryId >= 1 && p.primaryId <= 64);
+      assert.equal(p.festivalId, null);
+      assert.equal(coinsOf(), 5);
+      const r = stored(p.readingId);
+      assert.equal(r.question, "ขอให้ได้งานใหม่");
+      assert.equal(r.wish!.status, "cast");
+      assert.equal(r.wish!.category, "money");
+      assert.equal(r.wish!.vow, "merit");
+      assert.equal(r.wish!.puaTosses, 2);
+      assert.deepEqual(modelCalls, []);
+    });
+
+    it("rejects a bad category, a long vow and a closed rite", async () => {
+      assert.equal((await cast({ ...wishBody, category: "mind" })).code, 400);
+      const long = await cast({ ...wishBody, vow: "other", vowText: "ก".repeat(61) });
+      assert.equal(long.code, 200);
+      assert.equal(stored((long.payload as { readingId: string }).readingId).wish!.vowText!.length, 60);
+      cfg = { ...cfg, wishEnabled: false };
+      const off = await cast();
+      assert.equal(off.code, 503);
+      assert.deepEqual(off.payload, { error: "wish_disabled" });
+    });
+
+    it("marks the festival when one runs", async () => {
+      cfg = { ...cfg, wishFestival: { id: "cny2570", nameTh: "ตรุษจีน", from: "2026-10-30", to: "2026-11-02" } };
+      const res = await cast();
+      assert.equal((res.payload as { festivalId: string }).festivalId, "cny2570");
+      now += 60_000;
+      giveCoins(2);
+      await read((res.payload as { readingId: string }).readingId);
+      assert.match(modelPrompts.at(-1)!, /ตรุษจีน/);
+    });
+
+    it("a crisis wish gets help and no reading", async () => {
+      const res = await cast({ ...wishBody, wish: "อยากตาย" });
+      assert.equal(res.code, 200);
+      assert.ok((res.payload as { safety: { topic: string } }).safety.topic);
+      assert.equal(store.readings.size, 0);
+    });
+
+    it("reads for two coins once, then replays without charging", async () => {
+      giveCoins(5);
+      const id = ((await cast()).payload as { readingId: string }).readingId;
+      now += 60_000;
+      const first = await read(id);
+      assert.deepEqual(first.events.map((e) => e.event), ["reading", "delta", "delta", "done"]);
+      assert.equal(coinsOf(), 3);
+      assert.deepEqual(stored(id).charge, ["coin", "coin"]);
+      assert.equal(stored(id).wish!.status, "read");
+      assert.equal(stored(id).wish!.readAt, now);
+      assert.equal(modelCalls.at(-1), cfg.premiumModel);
+      now += 60_000;
+      const again = await read(id);
+      assert.equal(again.events.at(-1)!.event, "done");
+      assert.equal(coinsOf(), 3);
+      assert.equal(modelCalls.length, 1);
+    });
+
+    it("premium pays from today's allowance", async () => {
+      giveCoins(0, true);
+      const id = ((await cast()).payload as { readingId: string }).readingId;
+      now += 60_000;
+      await read(id);
+      assert.deepEqual(stored(id).charge, ["premium", "premium"]);
+      assert.equal(store.users.get("u1")!.usage.premium, 2);
+    });
+
+    it("one coin is not enough, and nothing is taken", async () => {
+      giveCoins(1);
+      const id = ((await cast()).payload as { readingId: string }).readingId;
+      now += 60_000;
+      const res = await read(id);
+      const limited = res.events.find((e) => e.event === "limited")!;
+      assert.equal(limited.data.reason, "quota");
+      assert.equal(coinsOf(), 1);
+      assert.equal(stored(id).wish!.status, "cast");
+    });
+
+    it("a failed model call gives both coins back", async () => {
+      giveCoins(5);
+      const id = ((await cast()).payload as { readingId: string }).readingId;
+      now += 60_000;
+      modelMode = "fail";
+      const res = await read(id);
+      assert.equal(res.events.at(-1)!.event, "error");
+      assert.equal(coinsOf(), 5);
+      assert.equal(stored(id).interrupted, null);
+      assert.equal(stored(id).wish!.status, "cast");
+    });
+
+    it("a dropped stream is read again for free", async () => {
+      giveCoins(5);
+      const id = ((await cast()).payload as { readingId: string }).readingId;
+      now += 60_000;
+      modelMode = "drop";
+      droppingRes = new FakeRes();
+      await handle(req("POST", "/wish/read", { readingId: id }), droppingRes);
+      modelMode = "ok";
+      assert.equal(coinsOf(), 3);
+      now += 60_000;
+      const again = await read(id);
+      assert.equal(again.events.at(-1)!.event, "done");
+      assert.equal(coinsOf(), 3);
+    });
+
+    it("/divine refuses a wish, so its price cannot be skipped", async () => {
+      giveCoins(5);
+      const id = ((await cast()).payload as { readingId: string }).readingId;
+      now += 60_000;
+      const res = new FakeRes();
+      await handle(req("POST", "/divine", { readingId: id }), res);
+      assert.deepEqual([res.code, res.payload], [409, { error: "wrong_method" }]);
+      assert.equal(coinsOf(), 5);
+      assert.equal(stored(id).aiText, null);
+    });
+
+    it("a paid reading that dropped is read for free even after seven days", async () => {
+      giveCoins(5);
+      const id = ((await cast()).payload as { readingId: string }).readingId;
+      now += 60_000;
+      modelMode = "drop";
+      droppingRes = new FakeRes();
+      await handle(req("POST", "/wish/read", { readingId: id }), droppingRes);
+      modelMode = "ok";
+      now += 8 * 86_400_000;
+      const again = await read(id);
+      assert.equal(again.events.at(-1)!.event, "done");
+      assert.equal(coinsOf(), 3);
+    });
+
+    it("two overlapping retries that both fail give the charge back once", async () => {
+      giveCoins(5);
+      const id = ((await cast()).payload as { readingId: string }).readingId;
+      now += 60_000;
+      modelMode = "drop";
+      droppingRes = new FakeRes();
+      await handle(req("POST", "/wish/read", { readingId: id }), droppingRes);
+      assert.equal(coinsOf(), 3);
+      now += 60_000;
+      modelMode = "holdFail";
+      const first = read(id);
+      await new Promise((r) => setImmediate(r));
+      now += 60_000;
+      modelMode = "fail";
+      const second = await read(id);
+      assert.equal(second.events.at(-1)!.event, "error");
+      releaseHold();
+      await first;
+      assert.equal(coinsOf(), 5, "two coins charged, two given back, never four");
+    });
+
+    it("two taps at once charge once", async () => {
+      giveCoins(5);
+      const id = ((await cast()).payload as { readingId: string }).readingId;
+      now += 60_000;
+      modelMode = "hold";
+      const first = read(id);
+      await new Promise((r) => setImmediate(r));
+      const second = await read(id);
+      releaseHold();
+      await first;
+      assert.ok(["limited", "done"].includes(second.events.at(-1)!.event) || second.code === 429);
+      assert.equal(coinsOf(), 3);
+    });
+
+    it("a cast older than seven days cannot be read", async () => {
+      giveCoins(5);
+      const id = ((await cast()).payload as { readingId: string }).readingId;
+      now += 8 * 86_400_000;
+      const res = await read(id);
+      assert.equal(res.code, 410);
+      assert.deepEqual(res.payload, { error: "expired" });
+      assert.equal(coinsOf(), 5);
+    });
+
+    it("refuses to read a reading that is not a wish", async () => {
+      giveCoins(5);
+      const d = new FakeRes();
+      await handle(req("POST", "/divine", { question: "x" }), d);
+      const res = await read(d.events[0].data.readingId);
+      assert.equal(res.code, 409);
+    });
+
+    it("keeps the wish's status through the outcome route", async () => {
+      giveCoins(5);
+      const id = ((await cast()).payload as { readingId: string }).readingId;
+      now += 60_000;
+      await read(id);
+      const remind = now + 30 * 86_400_000;
+      const set = new FakeRes();
+      await handle(req("POST", `/readings/${id}/outcome`, { wishStatus: "read", remindAt: remind }), set);
+      assert.equal(set.code, 200);
+      assert.equal(stored(id).wish!.remindAt, remind);
+      await handle(req("POST", `/readings/${id}/outcome`, { wishStatus: "fulfilled" }), new FakeRes());
+      assert.equal(stored(id).wish!.status, "fulfilled");
+      assert.equal(stored(id).wish!.fulfilledAt, now);
+      await handle(req("POST", `/readings/${id}/outcome`, { wishStatus: "thanked" }), new FakeRes());
+      assert.equal(stored(id).wish!.thankedAt, now);
+      const bad = new FakeRes();
+      await handle(req("POST", `/readings/${id}/outcome`, { wishStatus: "cast" }), bad);
+      assert.equal(bad.code, 400);
+    });
+
+    it("a free journal still lists wishes older than its days", async () => {
+      giveCoins(5);
+      const id = ((await cast()).payload as { readingId: string }).readingId;
+      const d = new FakeRes();
+      now += 60_000;
+      await handle(req("POST", "/divine", { question: "เก่า" }), d);
+      now += 20 * 86_400_000;
+      const list = new FakeRes();
+      await handle(req("GET", "/readings"), list);
+      const readings = (list.payload as { readings: { id: string; wish: { status: string } | null }[] }).readings;
+      assert.deepEqual(readings.map((r) => r.id), [id]);
+      assert.equal(readings[0].wish!.status, "cast");
+    });
+
+    it("a free journal still syncs when the wish query fails (index building)", async () => {
+      giveCoins(5);
+      const d = new FakeRes();
+      await handle(req("POST", "/divine", { question: "งานใหม่" }), d);
+      store.listWishReadings = async () => {
+        throw new Error("9 FAILED_PRECONDITION: The query requires an index");
+      };
+      const list = new FakeRes();
+      await handle(req("GET", "/readings"), list);
+      assert.equal(list.code, 200);
+      const readings = (list.payload as { readings: { question: string }[] }).readings;
+      assert.deepEqual(readings.map((r) => r.question), ["งานใหม่"]);
     });
   });
 });

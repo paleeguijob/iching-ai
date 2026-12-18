@@ -1,4 +1,4 @@
-package com.iching.ai.feature.siamsi
+package com.iching.ai.oracle
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState

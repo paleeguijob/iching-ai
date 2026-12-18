@@ -1,5 +1,11 @@
 package com.iching.ai.data.api
 
+import com.iching.ai.domain.wish.Festival
+import com.iching.ai.domain.wish.WishCategory
+import com.iching.ai.domain.wish.WishInfo
+import com.iching.ai.domain.wish.WishStatus
+import com.iching.ai.domain.wish.WishStatusInfo
+import com.iching.ai.domain.wish.WishVow
 import com.iching.ai.domain.model.AccountStatus
 import com.iching.ai.domain.model.CampaignStatus
 import com.iching.ai.domain.model.HomeBanner
@@ -33,6 +39,7 @@ internal data class StatusDto(
     val bannerAfterRow: Int = 2,
     val englishEnabled: Boolean = true,
     val hexagramsEnVersion: Int = 1,
+    val wish: WishStatusDto? = null,
 ) {
     fun toDomain(webBaseUrl: String) = AccountStatus(
         premium = premium, premiumUntilMillis = premiumUntil, coins = coins, includedLeft = includedLeft,
@@ -45,8 +52,54 @@ internal data class StatusDto(
         banners = banners.mapNotNull { it.toDomain(webBaseUrl) }.distinctBy { it.id },
         bannerAfterRow = bannerAfterRow.coerceAtLeast(0),
         englishEnabled = englishEnabled, hexagramsEnVersion = hexagramsEnVersion,
+        wish = wish?.toDomain() ?: WishStatusInfo(),
     )
 }
+
+@Serializable internal data class FestivalDto(val id: String? = null, val nameTh: String? = null)
+
+@Serializable
+internal data class WishStatusDto(val enabled: Boolean = false, val festival: FestivalDto? = null, val unitsNeeded: Int = 2) {
+    fun toDomain() = WishStatusInfo(
+        enabled = enabled,
+        festival = festival?.let { f -> if (f.id.isNullOrEmpty() || f.nameTh.isNullOrEmpty()) null else Festival(f.id, f.nameTh) },
+        unitsNeeded = unitsNeeded,
+    )
+}
+
+// Every field is optional, so a wish shape from a newer server drops just the wish, not the reading.
+@Serializable
+internal data class WishInfoDto(
+    val category: String? = null,
+    val vow: String? = null,
+    val vowText: String? = null,
+    val puaTosses: Int = 1,
+    val festivalId: String? = null,
+    val status: String? = null,
+    val remindAt: Long? = null,
+    val readAt: Long? = null,
+    val fulfilledAt: Long? = null,
+    val thankedAt: Long? = null,
+) {
+    fun toDomain(): WishInfo? {
+        val c = WishCategory.fromWire(category) ?: return null
+        val st = WishStatus.fromWire(status) ?: return null
+        return WishInfo(c, WishVow.fromWire(vow), vowText, puaTosses, festivalId, st, remindAt, readAt, fulfilledAt, thankedAt)
+    }
+}
+
+@Serializable internal data class WishSafetyDto(val topic: String = "", val message: String = "")
+
+@Serializable
+internal data class WishCastDto(
+    val readingId: String? = null,
+    val lines: List<Int> = emptyList(),
+    val coins: List<List<Int>> = emptyList(),
+    val primaryId: Int = 0,
+    val relatingId: Int? = null,
+    val festivalId: String? = null,
+    val safety: WishSafetyDto? = null,
+)
 
 @Serializable internal data class SiamSiSetRefDto(val id: String, val version: Int, val enVersion: Int = 1)
 
@@ -151,6 +204,7 @@ internal data class ReadingDto(
     val createdAt: Long,
     val yearOf: Int? = null,
     val siamsi: SiamSiPickDto? = null,
+    val wish: WishInfoDto? = null,
 )
 
 @Serializable internal data class ReadingsDto(val readings: List<ReadingDto>)

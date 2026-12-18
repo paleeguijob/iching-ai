@@ -1,5 +1,6 @@
 import { Cast, changingPositions } from "./cast";
 import { Hexagram, lowerTrigram, trigramNature, upperTrigram } from "./hexagrams";
+import type { WishCategory, WishVow } from "./contracts";
 import type { Lang } from "./lang";
 import { LEVEL_EN, LEVEL_TH, SiamSiSet, SiamSiStick, TOPIC_EN, TOPIC_TH } from "./siamsi";
 import { MAX_SUMMARY_CHARS, SUMMARY_MARKER } from "./summary";
@@ -445,4 +446,64 @@ export function buildSiamSiPrompt(
     .join("\n");
   const rules = lang === "en" ? SIAMSI_RULES_EN : SIAMSI_RULES;
   return { systemInstruction: `${t.persona}\n\n${rules}`, userMessage: `${user}\n\n${t.summaryRule}` };
+}
+
+/** The card headings of a wish reading, in this order; the app splits the reading by them. */
+export const WISH_SECTIONS = ["ทางของคำขอ", "จังหวะเวลา", "สิ่งที่ควรทำ", "สิ่งที่ต้องระวัง", "อ้างอิง"] as const;
+
+const WISH_CATEGORY_TH: Record<WishCategory, string> = {
+  work: "การงาน",
+  money: "การเงิน",
+  love: "ความรัก",
+  health: "สุขภาพ",
+  family: "ครอบครัว",
+  study: "การเรียน·สอบ",
+};
+
+const WISH_VOW_TH: Record<Exclude<WishVow, "other">, string> = {
+  merit: "ทำบุญ",
+  release: "ปล่อยปลา",
+  oranges: "ถวายส้ม",
+  help: "ช่วยเหลือผู้อื่น",
+};
+
+export const WISH_RULES = `
+[กฎสำหรับพิธีไหว้ขอพร — ใช้แทนรูปแบบคำตอบด้านบน]
+- ผู้แสวงหาไหว้ฟ้าดิน ตั้งคำขอ และไม้ปัวตกศักดิ์ เทพรับคำขอแล้ว กวาที่เสี่ยงได้คือทางที่ฟ้าดินชี้ให้คำขอนี้
+- ตอบเป็นห้าหัวข้อตามลำดับ แต่ละหัวข้อขึ้นบรรทัดใหม่ เริ่มด้วยป้ายตามด้วยเนื้อความ:
+  [${WISH_SECTIONS[0]}] คำขอนี้มีทางอย่างไร มาจากทิศหรือคนแบบไหน 3-5 ประโยค
+  [${WISH_SECTIONS[1]}] ช่วงไหนควรรอ ช่วงไหนควรเริ่มลงมือ 2-3 ประโยค บอกเป็นช่วงกว้าง ห้ามระบุวันที่แน่นอน
+  [${WISH_SECTIONS[2]}] สิ่งที่ควรทำ ๓ ข้อ ทำได้จริง แต่ละข้อขึ้นต้นด้วย ๑ ๒ ๓
+  [${WISH_SECTIONS[3]}] สิ่งที่ต้องระวัง อิงเส้นแปร 1-3 ประโยค
+  [${WISH_SECTIONS[4]}] บรรทัดเดียว: กวาที่เท่าไร ชื่อจีน และตัวบทหรือเส้นที่ใช้
+- เขียนป้ายตรงตามนี้ทุกตัวอักษร ห้ามใช้ป้ายหรือหัวข้ออื่น ห้ามใช้ markdown
+- ห้ามสัญญาผลลัพธ์ เช่น สมหวังแน่นอน รวยแน่ ให้บอกเป็นทางและสิ่งที่ควรทำ
+- ห้ามแนะนำเรื่องการแพทย์ การเงิน หรือกฎหมายแบบเฉพาะเจาะจง
+- อ้างอิงเฉพาะตัวบทที่ระบบส่งให้ ห้ามแต่งตัวบทหรือคำในคัมภีร์ขึ้นเอง
+- ถ้าผู้แสวงหาอธิษฐานในใจ ห้ามเดาคำขอ ให้อ่านตามหมวดของคำขอเท่านั้น
+- ถ้ามีคำมั่น ให้เอ่ยถึงอย่างให้กำลังใจได้หนึ่งครั้ง แต่ไม่ใช่เงื่อนไขของผลลัพธ์
+`.trim();
+
+export function buildWishPrompt(
+  wish: string,
+  cast: Pick<Cast, "lines" | "primary" | "relating">,
+  info: { category: WishCategory; vow: WishVow | null; vowText: string | null },
+  festivalName: string | null,
+): Prompt {
+  const t = TEXT.th;
+  const vow = info.vow === "other" ? info.vowText?.trim() || null : info.vow ? WISH_VOW_TH[info.vow] : null;
+  const user = [
+    scriptureContext(cast, "th"),
+    "",
+    festivalName ? `[เทศกาล] ผู้แสวงหาไหว้ขอพรในช่วง${festivalName}` : null,
+    `[หมวดคำขอ] ${WISH_CATEGORY_TH[info.category]}`,
+    "[คำขอของผู้แสวงหา]",
+    wish.trim() || "ผู้แสวงหาอธิษฐานในใจ มิได้เอ่ยคำขอ",
+    vow ? `[คำมั่นเมื่อสมหวัง] ${vow}` : null,
+    "",
+    `จงอ่านว่าคำขอนี้จะเป็นอย่างไรตามกวาข้างต้น ตอบเป็น ${WISH_SECTIONS.map((m) => `[${m}]`).join(" ")} ตามลำดับ`,
+  ]
+    .filter((x) => x !== null)
+    .join("\n");
+  return { systemInstruction: `${t.persona}\n\n${WISH_RULES}`, userMessage: `${user}\n\n${t.summaryRule}` };
 }

@@ -298,4 +298,29 @@ class HomeViewModelPosterTest {
         viewModel().onFeatureTapped("year")
         assertEquals(listOf(mapOf("feature_id" to "year")), logged("feature_tile_tapped"))
     }
+
+    @Test
+    fun wishTileRemembersWhenItWasFirstSeen() {
+        val vm = viewModel(status = WITH_POSTER.copy(wish = com.iching.ai.domain.wish.WishStatusInfo(enabled = true)))
+        vm.wishTile.launchIn(scope)
+        scheduler.advanceUntilIdle()
+        assertEquals(WishTile(festival = false, isNew = true), vm.wishTile.value)
+        assertEquals(now, settings.flow.value.wishTileFirstSeenMillis)
+        assertEquals(true, settings.flow.value.wishLastEnabled)
+    }
+
+    @Test
+    fun wishTileShowsTheFestivalArtDuringAFestival() {
+        val festival = com.iching.ai.domain.wish.Festival("cny2570", "ตรุษจีน")
+        val vm = viewModel(status = WITH_POSTER.copy(wish = com.iching.ai.domain.wish.WishStatusInfo(enabled = true, festival = festival)))
+        vm.wishTile.launchIn(scope)
+        scheduler.advanceUntilIdle()
+        assertEquals(true, vm.wishTile.value?.festival)
+    }
+
+    @Test
+    fun wishTapIsLogged() {
+        viewModel().onFeatureTapped("wish")
+        assertEquals(listOf(mapOf("feature_id" to "wish")), logged("feature_tile_tapped"))
+    }
 }

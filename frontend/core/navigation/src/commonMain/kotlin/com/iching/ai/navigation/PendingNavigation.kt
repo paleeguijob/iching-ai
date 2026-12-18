@@ -30,4 +30,16 @@ object PendingNavigation {
     fun consumeYear() {
         _year.value = false
     }
+
+    /** A wish's reminder was tapped: its journal entry, by id on this device. */
+    private val _wish = MutableStateFlow<Long?>(null)
+    val wish: StateFlow<Long?> = _wish.asStateFlow()
+
+    fun requestWish(journalId: Long) {
+        _wish.value = journalId
+    }
+
+    fun consumeWish() {
+        _wish.value = null
+    }
 }

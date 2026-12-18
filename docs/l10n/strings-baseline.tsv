@@ -650,6 +650,236 @@ siamsi.stickLabel(3)	ไม้ที่ ๓	Stick 3
 siamsi.stickTitle(1)	ไม้เซียมซีที่ ๑	Siam Si stick 1
 siamsi.stickTitle(3)	ไม้เซียมซีที่ ๓	Siam Si stick 3
 widget.empty	แตะเพื่อดูกวาประจำวัน	Tap to see today's hexagram
+wish.actionNumber(1)	๑	1.
+wish.actionNumber(3)	๓	3.
+wish.castHeading(1, WORK)	กวาที่ ๑ · การงาน	Hexagram 1 · Work
+wish.castHeading(1, MONEY)	กวาที่ ๑ · การเงิน	Hexagram 1 · Money
+wish.castHeading(1, LOVE)	กวาที่ ๑ · ความรัก	Hexagram 1 · Love
+wish.castHeading(1, HEALTH)	กวาที่ ๑ · สุขภาพ	Hexagram 1 · Health
+wish.castHeading(1, FAMILY)	กวาที่ ๑ · ครอบครัว	Hexagram 1 · Family
+wish.castHeading(1, STUDY)	กวาที่ ๑ · การเรียน · สอบ	Hexagram 1 · Study · exams
+wish.castHeading(3, WORK)	กวาที่ ๓ · การงาน	Hexagram 3 · Work
+wish.castHeading(3, MONEY)	กวาที่ ๓ · การเงิน	Hexagram 3 · Money
+wish.castHeading(3, LOVE)	กวาที่ ๓ · ความรัก	Hexagram 3 · Love
+wish.castHeading(3, HEALTH)	กวาที่ ๓ · สุขภาพ	Hexagram 3 · Health
+wish.castHeading(3, FAMILY)	กวาที่ ๓ · ครอบครัว	Hexagram 3 · Family
+wish.castHeading(3, STUDY)	กวาที่ ๓ · การเรียน · สอบ	Hexagram 3 · Study · exams
+wish.castSub(text, [])	‹x›	‹x›
+wish.castSub(text, [2,5])	‹x› · เส้นแปรที่ ๒ ๕	‹x› · changing line 2, 5
+wish.category(WORK)	การงาน	Work
+wish.category(MONEY)	การเงิน	Money
+wish.category(LOVE)	ความรัก	Love
+wish.category(HEALTH)	สุขภาพ	Health
+wish.category(FAMILY)	ครอบครัว	Family
+wish.category(STUDY)	การเรียน · สอบ	Study · exams
+wish.choosePrice(PremiumDaily(left=3), 1)	ฟังนักพรตอ่านคำขอ · Premium ใช้ ๑ ครั้งของวันนี้	The sage's reading · Premium uses 1 of today's readings
+wish.choosePrice(PremiumDaily(left=3), 3)	ฟังนักพรตอ่านคำขอ · Premium ใช้ ๓ ครั้งของวันนี้	The sage's reading · Premium uses 3 of today's readings
+wish.choosePrice(PremiumMixed, 1)	ฟังนักพรตอ่านคำขอ · ใช้สิทธิ์ ๑ ครั้ง และเหรียญ ๑	The sage's reading · 1 of today's readings and 1 coin
+wish.choosePrice(PremiumMixed, 3)	ฟังนักพรตอ่านคำขอ · ใช้สิทธิ์ ๑ ครั้ง และเหรียญ ๑	The sage's reading · 1 of today's readings and 1 coin
+wish.choosePrice(Coins(have=7), 1)	ฟังนักพรตอ่านคำขอ ๑ เหรียญ	The sage's reading costs 1 coin
+wish.choosePrice(Coins(have=7), 3)	ฟังนักพรตอ่านคำขอ ๓ เหรียญ	The sage's reading costs 3 coins
+wish.choosePrice(NeedCoins(have=1), 1)	ฟังนักพรตอ่านคำขอ ๑ เหรียญ (พิธีนี้ใช้โฆษณาแทนไม่ได้)	The sage's reading costs 1 coin (ads cannot pay for this rite)
+wish.choosePrice(NeedCoins(have=1), 3)	ฟังนักพรตอ่านคำขอ ๓ เหรียญ (พิธีนี้ใช้โฆษณาแทนไม่ได้)	The sage's reading costs 3 coins (ads cannot pay for this rite)
+wish.choosePrice(AiOff, 1)	นักพรตพักชั่วคราว ไหว้และอ่านตัวบทได้ตามปกติ	The sage is resting for now; the rite and the scripture are open as usual
+wish.choosePrice(AiOff, 3)	นักพรตพักชั่วคราว ไหว้และอ่านตัวบทได้ตามปกติ	The sage is resting for now; the rite and the scripture are open as usual
+wish.count(1, 1)	๑/๑	1/1
+wish.count(1, 3)	๑/๓	1/3
+wish.count(3, 1)	๓/๑	3/1
+wish.count(3, 3)	๓/๓	3/3
+wish.festivalOfferings(text)	ของไหว้‹x›	Festival offerings
+wish.fulfilledShareDays(1)	ขอ–สมหวัง ๑ วัน	Wished and fulfilled within a day
+wish.fulfilledShareDays(3)	ขอ–สมหวัง ๓ วัน	Wished to fulfilled: 3 days
+wish.acceptedBody	ไม้ปัวตกศักดิ์ คำขอของท่านถูกรับไว้ ขั้นสุดท้าย เสี่ยงกวาเพื่อดูว่าฟ้าดินชี้ทางให้คำขอนี้อย่างไร	The blocks fell sak, and your wish is received. One last step: cast a hexagram to see the path heaven and earth show for it.
+wish.acceptedTitle	เทพรับคำขอของท่านแล้ว	The gods have accepted your wish
+wish.actionAnswer	บอกผล	Answer
+wish.actionHearSage	ฟังนักพรต	Hear the sage
+wish.aiNote	ตีความโดย AI จากคัมภีร์อี้จิง	Interpreted by AI from the I Ching
+wish.altarLabel	โต๊ะบูชา	The altar
+wish.backToJournal	กลับบันทึกชะตา	Back to the journal
+wish.cameTrue	สมหวังแล้ว	It came true
+wish.cardTagline	จุดธูป ตั้งคำขอต่อฟ้าดิน\nให้นักพรตอ่านทางของคำขอ	Light incense, offer a wish, hear the sage read its path
+wish.castFailed	เสี่ยงกวาไม่สำเร็จ ลองอีกครั้ง	The cast did not go through. Please try again.
+wish.castSix	เสี่ยงกวา ๖ ครั้ง	Cast six times
+wish.castTitle	กวาของคำขอ	The hexagram of your wish
+wish.casting	กำลังเสี่ยงกวา…	Casting…
+wish.chooseBody	นักพรตจะนำท่านไหว้ฟ้าดินทีละขั้น	The sage will guide you through the rite, step by step.
+wish.chooseDuration	ใช้เวลาราว ๓ นาที	About 3 minutes
+wish.chooseTitle	ท่านมาขอพรเรื่องใด	What do you wish for?
+wish.editWish	แก้คำขอ	Edit my wish
+wish.filterWish	คำขอ	Wishes
+wish.fulfilledShareLabel	คำขอสมหวังแล้ว	A wish came true
+wish.giveThanks	แก้บน	Give thanks
+wish.goOn	รับพร	Receive the blessing
+wish.incenseBody	แตะธูปทีละดอก หายใจช้า ๆ ตั้งจิตให้สงบ	Tap each stick in turn. Breathe slowly and let your mind settle.
+wish.incenseTitle	จุดธูป ๓ ดอก	Light three sticks
+wish.judgment	ตัวบท	Judgment
+wish.keepSlip	เก็บใบคำขอ	Keep my wish slip
+wish.leaveBody	ยังไม่ได้เสี่ยงกวา คำขอนี้จึงยังไม่ถูกเก็บ ออกแล้วต้องเริ่มไหว้ใหม่	The hexagram is not cast yet, so this wish is not kept. If you leave, you will start the rite again.
+wish.leaveGo	ออก	Leave
+wish.leaveStay	ไหว้ต่อ	Stay
+wish.leaveTitle	ออกจากพิธี?	Leave the rite?
+wish.leaveUnpaid	คำขอเก็บไว้ในบันทึกชะตา กลับมาฟังนักพรตได้ภายใน ๗ วัน	Your wish is kept in the journal. You can hear the sage within 7 days.
+wish.lightThanks	จุดธูปขอบคุณ	Light incense in thanks
+wish.newBadge	ใหม่	New
+wish.noVow	ท่านมิได้ให้คำมั่นไว้ ขอบคุณเทพด้วยใจก็พอ	You made no promise. Thanks from the heart are enough.
+wish.notYet	ยังไม่สมหวัง	Not yet
+wish.notYetDone	จะถามอีกครั้งในอีก ๑ เดือน	We'll ask again in a month
+wish.offerWish	ถวายคำขอ	Offer my wish
+wish.offeringsBody	แตะของด้านล่างเพื่อวาง ครบแล้วไปจุดธูป	Tap each offering below to place it, then light the incense.
+wish.offeringsTitle	จัดของไหว้บนโต๊ะ	Set the altar
+wish.or	หรือ	or
+wish.outcomeTitle	คำขอนี้เป็นอย่างไรบ้าง	How is this wish going?
+wish.payIncludes	✓ ทางของคำขอ · ✓ จังหวะเวลา · ✓ สิ่งที่ควรทำ ๓ ข้อ · ✓ สิ่งที่ต้องระวัง · ✓ ใบคำขอเก็บไว้ดู	✓ The path · ✓ Timing · ✓ Three things to do · ✓ What to watch for · ✓ Your wish slip kept
+wish.payTeaser	คำขอนี้จะเป็นอย่างไร ทางที่ฟ้าเปิดให้ ช่วงเวลาที่ควรลงมือ สิ่งที่ต้องระวัง และสิ่งที่ควรทำ ๓ ข้อ…	How this wish may unfold: the path heaven opens, when to act, what to watch for, and three things to do…
+wish.payTitle	นักพรตอ่านคำขอของท่าน	The sage reads your wish
+wish.plant	ปักธูป	Plant the incense
+wish.premiumOption	หรือสมัคร Premium	Or go Premium
+wish.priceFree	ไหว้ได้ฟรีทุกขั้น	Every step is free
+wish.puaPrompt	เขย่าเครื่อง หรือแตะไม้ปัวเพื่อโยน	Shake your phone or tap the blocks to toss
+wish.puaTitle	ถามเทพว่ารับคำขอไหม	Ask the gods to accept your wish
+wish.puaToss	โยนไม้ปัว	Toss the blocks
+wish.readFailed	นักพรตอ่านไม่สำเร็จ ยังไม่ได้ใช้เหรียญหรือสิทธิ์ ลองอีกครั้ง	The sage could not read it. Nothing was charged. Please try again.
+wish.readLess	ย่อลง	Show less
+wish.readMore	อ่านต่อ	Read more
+wish.reading	นักพรตกำลังอ่านคำขอ…	The sage is reading your wish…
+wish.readingTitle	คำขอของท่าน	Your wish
+wish.referencePrefix	อ้างอิงคัมภีร์: 	Scripture: 
+wish.remindBlocked	เปิดการแจ้งเตือนของแอปในตั้งค่าเครื่อง แล้วเราจะเตือนท่านได้	Turn on notifications for this app in Settings so we can remind you
+wish.remindNone	ไม่ต้องเตือน	No reminder
+wish.remindTitle	เตือนให้กลับมาดู	Remind me to look again
+wish.reminderTitle	คำขอของท่าน	Your wish
+wish.remindersSetting	เตือนคำขอ	Wish reminders
+wish.remindersSettingSubtitle	ถามว่าคำขอสมหวังหรือยัง เมื่อถึงเวลาที่ท่านเลือกไว้	Asks whether a wish came true, at the time you chose
+wish.retry	ลองอีกครั้ง	Try again
+wish.sectionActions	สิ่งที่ท่านควรทำ	What to do
+wish.sectionCaution	สิ่งที่ต้องระวัง	What to watch for
+wish.sectionPath	ทางของคำขอ	The path of your wish
+wish.sectionTiming	จังหวะเวลา	Timing
+wish.share	แชร์	Share
+wish.shareBlessing	ขอให้ทางของคำขอนี้เปิดกว้าง	May the path of this wish open wide
+wish.shareBrand	ไหว้ขอพร · อี้จิง AI	Make a wish · I Ching AI
+wish.shareFulfilled	แชร์ สมหวังแล้ว	Share: it came true
+wish.shareLabel	คำขอที่เทพรับ	A wish the gods accepted
+wish.silentWish	อธิษฐานในใจ	Wish in silence
+wish.silentWishNote	ไม่ต้องพิมพ์	no need to write
+wish.silentWishTitle	คำขอที่อธิษฐานในใจ	A wish made in silence
+wish.skipOfferings	ข้ามไปจุดธูป	Skip to the incense
+wish.smokeLabel	ควันธูป	Incense smoke
+wish.start	เริ่มไหว้	Begin
+wish.statusAsk	สมหวังแล้ว?	Has it come true?
+wish.statusExpired	หมดเวลาฟังนักพรต	Too late to hear the sage
+wish.statusFulfilled	สมหวังแล้ว · รอแก้บน	Came true · thanks to give
+wish.statusThanked	แก้บนแล้ว	Thanks given
+wish.statusUnpaid	ยังไม่ได้ฟังนักพรต	Not yet heard from the sage
+wish.statusWaiting	รอสมหวัง	Waiting to come true
+wish.statusWithdrawn	ไม่ขอแล้ว	Withdrawn
+wish.steps	๑ จัดของไหว้ · ๒ จุดธูป · ๓ ตั้งคำขอ · ๔ ถามเทพด้วยไม้ปัว · ๕ เสี่ยงกวา	1 Offerings · 2 Incense · 3 Your wish · 4 Moon blocks · 5 Cast
+wish.thanksDone	แก้บนแล้ว ขอให้สิ่งดีงามอยู่กับท่าน	Thanks given. May good things stay with you.
+wish.thanksTitle	คำขอสมหวังแล้ว	Your wish came true
+wish.title	ไหว้ขอพร	Make a wish
+wish.tossAgain	โยนอีกครั้ง	Toss again
+wish.tossPrompt	แตะเหรียญเพื่อเสี่ยงกวา ทีละครั้ง จนครบหกเส้น	Tap the coins to cast, one line at a time, until all six are cast
+wish.vowOptional	(ไม่บังคับ)	(optional)
+wish.vowOtherHint	พิมพ์คำมั่นของท่าน	Write your vow
+wish.vowTitle	หากสมหวัง ข้าพเจ้าจะ…	If it comes true, I will…
+wish.wishBody	บอกให้ชัดว่าขออะไร ภายในเมื่อไร	Say clearly what you wish for, and by when.
+wish.wishHint	พิมพ์คำขอของท่าน	Write your wish
+wish.wishTitle	กล่าวคำขอของท่าน	Speak your wish
+wish.withdraw	ไม่ขอแล้ว	Withdraw
+wish.withdrawBody	คำขอยังอยู่ในบันทึกชะตา แต่จะไม่เตือนอีก	It stays in your journal, but there will be no more reminders.
+wish.withdrawTitle	ไม่ขอคำขอนี้แล้ว?	Withdraw this wish?
+wish.incenseNext(1)	แตะธูปดอกที่ ๑	Tap stick 1
+wish.incenseNext(3)	แตะธูปดอกที่ ๓	Tap stick 3
+wish.incenseStick(1, false)	ธูปดอกที่ ๑ ยังไม่จุด	Incense stick 1, not lit
+wish.incenseStick(1, true)	ธูปดอกที่ ๑ จุดแล้ว	Incense stick 1, lit
+wish.incenseStick(3, false)	ธูปดอกที่ ๓ ยังไม่จุด	Incense stick 3, not lit
+wish.incenseStick(3, true)	ธูปดอกที่ ๓ จุดแล้ว	Incense stick 3, lit
+wish.offering(CANDLE)	เทียน	Candles
+wish.offering(ORANGES)	ส้ม	Oranges
+wish.offering(FLOWERS)	ดอกไม้	Flowers
+wish.offering(TEA)	น้ำชา	Tea
+wish.offering(SWEETS)	ขนม	Sweets
+wish.offering(GOLDPAPER)	กระดาษทอง	Gold paper
+wish.offeringState(CANDLE, false)	เทียน ยังไม่วาง	Candles, not placed
+wish.offeringState(CANDLE, true)	เทียน วางแล้ว	Candles, placed
+wish.offeringState(ORANGES, false)	ส้ม ยังไม่วาง	Oranges, not placed
+wish.offeringState(ORANGES, true)	ส้ม วางแล้ว	Oranges, placed
+wish.offeringState(FLOWERS, false)	ดอกไม้ ยังไม่วาง	Flowers, not placed
+wish.offeringState(FLOWERS, true)	ดอกไม้ วางแล้ว	Flowers, placed
+wish.offeringState(TEA, false)	น้ำชา ยังไม่วาง	Tea, not placed
+wish.offeringState(TEA, true)	น้ำชา วางแล้ว	Tea, placed
+wish.offeringState(SWEETS, false)	ขนม ยังไม่วาง	Sweets, not placed
+wish.offeringState(SWEETS, true)	ขนม วางแล้ว	Sweets, placed
+wish.offeringState(GOLDPAPER, false)	กระดาษทอง ยังไม่วาง	Gold paper, not placed
+wish.offeringState(GOLDPAPER, true)	กระดาษทอง วางแล้ว	Gold paper, placed
+wish.payButton(PremiumDaily(left=3), 1, text)	ฟังนักพรต	Hear the sage
+wish.payButton(PremiumDaily(left=3), 3, text)	ฟังนักพรต	Hear the sage
+wish.payButton(PremiumMixed, 1, text)	ฟังนักพรต	Hear the sage
+wish.payButton(PremiumMixed, 3, text)	ฟังนักพรต	Hear the sage
+wish.payButton(Coins(have=7), 1, text)	ฟังนักพรต · ๑ เหรียญ	Hear the sage · 1 coin
+wish.payButton(Coins(have=7), 3, text)	ฟังนักพรต · ๓ เหรียญ	Hear the sage · 3 coins
+wish.payButton(NeedCoins(have=1), 1, text)	ซื้อ ๑๐ เหรียญ · ‹x›	Buy 10 coins · ‹x›
+wish.payButton(NeedCoins(have=1), 3, text)	ซื้อ ๑๐ เหรียญ · ‹x›	Buy 10 coins · ‹x›
+wish.payButton(AiOff, 1, text)	นักพรตพักชั่วคราว	The sage is resting
+wish.payButton(AiOff, 3, text)	นักพรตพักชั่วคราว	The sage is resting
+wish.payNote(PremiumDaily(left=3), 1)	Premium · วันนี้เหลือ ๓ ครั้ง ใช้ ๑	Premium · 3 left today, uses 1
+wish.payNote(PremiumDaily(left=3), 3)	Premium · วันนี้เหลือ ๓ ครั้ง ใช้ ๓	Premium · 3 left today, uses 3
+wish.payNote(PremiumMixed, 1)	ใช้สิทธิ์วันนี้ ๑ และเหรียญ ๑	Uses 1 of today's readings and 1 coin
+wish.payNote(PremiumMixed, 3)	ใช้สิทธิ์วันนี้ ๑ และเหรียญ ๑	Uses 1 of today's readings and 1 coin
+wish.payNote(Coins(have=7), 1)	มี ๗ เหรียญ · ใช้ ๑ เหลือ ๖	You have 7 coins · uses 1, leaves 6
+wish.payNote(Coins(have=7), 3)	มี ๗ เหรียญ · ใช้ ๓ เหลือ ๔	You have 7 coins · uses 3, leaves 4
+wish.payNote(NeedCoins(have=1), 1)	มี ๑ เหรียญ · ต้องใช้ ๑ (พิธีนี้ใช้โฆษณาแทนไม่ได้)	You have 1 coin · needs 1 (ads cannot pay for this rite)
+wish.payNote(NeedCoins(have=1), 3)	มี ๑ เหรียญ · ต้องใช้ ๓ (พิธีนี้ใช้โฆษณาแทนไม่ได้)	You have 1 coin · needs 3 (ads cannot pay for this rite)
+wish.payNote(AiOff, 1)	ไหว้และอ่านตัวบทได้ตามปกติ	The rite and the scripture are open as usual
+wish.payNote(AiOff, 3)	ไหว้และอ่านตัวบทได้ตามปกติ	The rite and the scripture are open as usual
+wish.priceCoins(1)	๑ เหรียญ	1 coin
+wish.priceCoins(3)	๓ เหรียญ	3 coins
+wish.puaHeadline(SAK)	ศักดิ์	Sak
+wish.puaHeadline(LAUGH)	หัวเราะ	Laughing
+wish.puaHeadline(NO)	ไม่	No
+wish.puaMeaning(SAK)	หงายหนึ่ง คว่ำหนึ่ง · เทพตอบรับ	One up, one down · the gods accept
+wish.puaMeaning(LAUGH)	เทพยังไม่ตอบ ลองกล่าวคำขอให้ชัดขึ้น	The gods have not answered. Try saying your wish more clearly.
+wish.puaMeaning(NO)	เทพยังไม่รับคำขอนี้ ลองทบทวนสิ่งที่ขอ	The gods have not accepted this wish. Think again about what you ask.
+wish.readingMeta(WORK, 1, text)	การงาน · กวาที่ ๑ · เทพรับ ‹x›	Work · Hexagram 1 · accepted ‹x›
+wish.readingMeta(WORK, 3, text)	การงาน · กวาที่ ๓ · เทพรับ ‹x›	Work · Hexagram 3 · accepted ‹x›
+wish.readingMeta(MONEY, 1, text)	การเงิน · กวาที่ ๑ · เทพรับ ‹x›	Money · Hexagram 1 · accepted ‹x›
+wish.readingMeta(MONEY, 3, text)	การเงิน · กวาที่ ๓ · เทพรับ ‹x›	Money · Hexagram 3 · accepted ‹x›
+wish.readingMeta(LOVE, 1, text)	ความรัก · กวาที่ ๑ · เทพรับ ‹x›	Love · Hexagram 1 · accepted ‹x›
+wish.readingMeta(LOVE, 3, text)	ความรัก · กวาที่ ๓ · เทพรับ ‹x›	Love · Hexagram 3 · accepted ‹x›
+wish.readingMeta(HEALTH, 1, text)	สุขภาพ · กวาที่ ๑ · เทพรับ ‹x›	Health · Hexagram 1 · accepted ‹x›
+wish.readingMeta(HEALTH, 3, text)	สุขภาพ · กวาที่ ๓ · เทพรับ ‹x›	Health · Hexagram 3 · accepted ‹x›
+wish.readingMeta(FAMILY, 1, text)	ครอบครัว · กวาที่ ๑ · เทพรับ ‹x›	Family · Hexagram 1 · accepted ‹x›
+wish.readingMeta(FAMILY, 3, text)	ครอบครัว · กวาที่ ๓ · เทพรับ ‹x›	Family · Hexagram 3 · accepted ‹x›
+wish.readingMeta(STUDY, 1, text)	การเรียน · สอบ · กวาที่ ๑ · เทพรับ ‹x›	Study · exams · Hexagram 1 · accepted ‹x›
+wish.readingMeta(STUDY, 3, text)	การเรียน · สอบ · กวาที่ ๓ · เทพรับ ‹x›	Study · exams · Hexagram 3 · accepted ‹x›
+wish.remindMonths(1)	๑ เดือน	1 month
+wish.remindMonths(3)	๓ เดือน	3 months
+wish.reminderBody(WORK, 1)	ครบ ๑ เดือนของคำขอเรื่องการงานแล้ว คำขอนี้สมหวังหรือยัง	It's been a month since your wish about work. Has it come true?
+wish.reminderBody(WORK, 3)	ครบ ๓ เดือนของคำขอเรื่องการงานแล้ว คำขอนี้สมหวังหรือยัง	It's been 3 months since your wish about work. Has it come true?
+wish.reminderBody(MONEY, 1)	ครบ ๑ เดือนของคำขอเรื่องการเงินแล้ว คำขอนี้สมหวังหรือยัง	It's been a month since your wish about money. Has it come true?
+wish.reminderBody(MONEY, 3)	ครบ ๓ เดือนของคำขอเรื่องการเงินแล้ว คำขอนี้สมหวังหรือยัง	It's been 3 months since your wish about money. Has it come true?
+wish.reminderBody(LOVE, 1)	ครบ ๑ เดือนของคำขอเรื่องความรักแล้ว คำขอนี้สมหวังหรือยัง	It's been a month since your wish about love. Has it come true?
+wish.reminderBody(LOVE, 3)	ครบ ๓ เดือนของคำขอเรื่องความรักแล้ว คำขอนี้สมหวังหรือยัง	It's been 3 months since your wish about love. Has it come true?
+wish.reminderBody(HEALTH, 1)	ครบ ๑ เดือนของคำขอเรื่องสุขภาพแล้ว คำขอนี้สมหวังหรือยัง	It's been a month since your wish about health. Has it come true?
+wish.reminderBody(HEALTH, 3)	ครบ ๓ เดือนของคำขอเรื่องสุขภาพแล้ว คำขอนี้สมหวังหรือยัง	It's been 3 months since your wish about health. Has it come true?
+wish.reminderBody(FAMILY, 1)	ครบ ๑ เดือนของคำขอเรื่องครอบครัวแล้ว คำขอนี้สมหวังหรือยัง	It's been a month since your wish about family. Has it come true?
+wish.reminderBody(FAMILY, 3)	ครบ ๓ เดือนของคำขอเรื่องครอบครัวแล้ว คำขอนี้สมหวังหรือยัง	It's been 3 months since your wish about family. Has it come true?
+wish.reminderBody(STUDY, 1)	ครบ ๑ เดือนของคำขอเรื่องการเรียน · สอบแล้ว คำขอนี้สมหวังหรือยัง	It's been a month since your wish about study and exams. Has it come true?
+wish.reminderBody(STUDY, 3)	ครบ ๓ เดือนของคำขอเรื่องการเรียน · สอบแล้ว คำขอนี้สมหวังหรือยัง	It's been 3 months since your wish about study and exams. Has it come true?
+wish.reminderSet(1)	จะเตือนในอีก ๑ เดือน	We'll remind you in 1 month
+wish.reminderSet(3)	จะเตือนในอีก ๓ เดือน	We'll remind you in 3 months
+wish.stepOf(1, 1)	๑/๑	1/1
+wish.stepOf(1, 3)	๑/๓	1/3
+wish.stepOf(3, 1)	๓/๑	3/1
+wish.stepOf(3, 3)	๓/๓	3/3
+wish.thanksDays(1)	ขอไว้ ๑ วันจึงสมหวัง	It came true within a day
+wish.thanksDays(3)	ขอไว้ ๓ วันจึงสมหวัง	It came true after 3 days
+wish.vow(MERIT)	ทำบุญ	Make merit
+wish.vow(RELEASE)	ปล่อยปลา	Release fish
+wish.vow(ORANGES)	ถวายส้ม	Offer oranges
+wish.vow(HELP)	ช่วยเหลือผู้อื่น	Help others
+wish.vow(OTHER)	อื่น ๆ	Something else
+wish.vowPromise(text)	คำมั่นที่ท่านให้ไว้: ‹x›	Your promise: ‹x›
 year.askHermit	ถามนักพรตเรื่องปีนี้	Ask the hermit about this year
 year.inactive	ช่วงเสี่ยงทายกวาประจำปีสิ้นสุดแล้ว	The year hexagram period has ended.
 year.loading	กำลังตั้งจิต...	Settling your mind...

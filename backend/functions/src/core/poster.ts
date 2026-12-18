@@ -4,7 +4,7 @@ import type { Lang } from "./lang";
  * Times are epoch ms; Firestore stores ISO strings. The image is a bare file name under Hosting's content/posters/.
  */
 export type PosterAudience = "free" | "all";
-export type PosterLink = "paywall" | "daily" | "year" | "library" | "journal";
+export type PosterLink = "paywall" | "daily" | "year" | "library" | "journal" | "wish";
 
 export interface PosterCard {
   label: string;
@@ -43,7 +43,7 @@ export interface StatusPoster {
   endsAt: number;
 }
 
-const LINKS: readonly string[] = ["paywall", "daily", "year", "library", "journal"];
+export const POSTER_LINKS: readonly string[] = ["paywall", "daily", "year", "library", "journal", "wish"];
 // A bare file name: no slashes, so no "..", absolute path or URL can point the app elsewhere.
 const IMAGE = /^[A-Za-z0-9][A-Za-z0-9._-]*\.(webp|png|jpg|jpeg)$/;
 // Caps keep the daily-page card from overflowing a small screen; alt is read aloud by TalkBack.
@@ -89,7 +89,7 @@ export function parsePoster(raw: unknown): Poster | null {
   if (r.audience !== "free" && r.audience !== "all") return null;
   let link: PosterLink | null = null;
   if (r.link !== undefined && r.link !== null) {
-    if (typeof r.link !== "string" || !LINKS.includes(r.link)) return null;
+    if (typeof r.link !== "string" || !POSTER_LINKS.includes(r.link)) return null;
     link = r.link as PosterLink;
   }
   let card: PosterCard | null = null;

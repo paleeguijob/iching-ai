@@ -25,7 +25,7 @@ interface HexagramRepository {
 enum class LimitReason { QUOTA, RATE_LIMITED, AI_DISABLED, FOLLOW_UP_LIMIT }
 
 /** Failures the app explains in plain words. */
-enum class FailureReason { NETWORK, MODEL_BUSY, RATE_LIMITED, BLOCKED, UNAUTHENTICATED, PREMIUM_REQUIRED, NOT_FOUND, CAMPAIGN_INACTIVE, NO_YEAR_HEXAGRAM, FEEDBACK_LIMIT, UNKNOWN }
+enum class FailureReason { NETWORK, MODEL_BUSY, RATE_LIMITED, BLOCKED, UNAUTHENTICATED, PREMIUM_REQUIRED, NOT_FOUND, CAMPAIGN_INACTIVE, NO_YEAR_HEXAGRAM, FEEDBACK_LIMIT, EXPIRED, WISH_DISABLED, UNKNOWN }
 
 /** Events streamed by the server for one divination or follow-up. */
 sealed interface DivinationEvent {
@@ -83,6 +83,17 @@ interface OracleApi {
     suspend fun deleteAccount()
     /** Sends this device's streak; returns the account's copy merged with it (see StreakState.mergedWith). */
     suspend fun syncStreak(streak: StreakState): StreakState
+    /** Casts a wish for free; the sage reads it later through [readWish]. */
+    suspend fun castWish(
+        category: com.iching.ai.domain.wish.WishCategory,
+        wish: String,
+        vow: com.iching.ai.domain.wish.WishVow?,
+        vowText: String?,
+        puaTosses: Int,
+    ): com.iching.ai.domain.wish.WishCastResult
+    /** The sage's reading of a cast wish: two units the first time, the same text again after. */
+    fun readWish(readingId: String): Flow<DivinationEvent>
+    suspend fun saveWishStatus(readingId: String, status: com.iching.ai.domain.wish.WishStatus, remindAtMillis: Long?)
 }
 
 interface JournalRepository {

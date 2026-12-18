@@ -36,6 +36,8 @@ private class FakeNotifications : NativeNotifications {
     val topics = mutableListOf<String>()
     val others = mutableListOf<String>()
     override fun isSupported() = true
+    override fun scheduleWishReminder(readingId: String, journalId: Long, atMillis: Long, title: String, body: String) = Unit
+    override fun cancelWishReminder(readingId: String) = Unit
     override fun permissionGranted() = granted
     override fun requestPermission(callback: ResultCallback) {
         granted = grantOnRequest
@@ -84,6 +86,17 @@ class AppSessionPushTest {
             NativeBridges(auth, FakePurchases(), NoAds, analytics, notifications),
             FirebaseApiSession(auth), FakeApi(), FakeJournal(), settings, scope,
         )
+    }
+
+    @Test
+    fun aWishReminderAsksForNotificationsOnlyWhenNotYetAllowed() = runTest {
+        val session = session(MemorySettings(), backgroundScope)
+        notifications.grantOnRequest = false
+        assertEquals(false, session.requestNotifications())
+        notifications.grantOnRequest = true
+        assertEquals(true, session.requestNotifications())
+        notifications.grantOnRequest = false
+        assertEquals(true, session.requestNotifications(), "already allowed: no second ask")
     }
 
     @Test

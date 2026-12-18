@@ -44,6 +44,10 @@ export interface RuntimeConfig {
   siamsiPremiumPerDay: number;
   /** Feature switch for the moon blocks (yes/no question on Home); no AI, so no quota. Off until the page ships. */
   puaEnabled: boolean;
+  /** Kill-switch for the wish rite (ไหว้ขอพร). */
+  wishEnabled: boolean;
+  /** The festival the wish rite dresses up for, or null on ordinary days. */
+  wishFestival: WishFestival | null;
   /** The one poster (home popup + optional daily-page card); null when unset or malformed (= none). */
   poster: Poster | null;
   /** Home's banner carousel, in display order; bad entries are left out one by one. */
@@ -57,6 +61,30 @@ export interface RuntimeConfig {
   englishEnabled: boolean;
   /** Version of hexagrams.en.json (bumped to make apps download it again). */
   hexagramsEnVersion: number;
+}
+
+/** A festival for the wish rite; [from] and [to] are Bangkok calendar days, both included. */
+export interface WishFestival {
+  id: string;
+  nameTh: string;
+  from: string;
+  to: string;
+}
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+export function parseWishFestival(raw: unknown): WishFestival | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const r = raw as Record<string, unknown>;
+  if (typeof r.id !== "string" || !r.id || typeof r.nameTh !== "string" || !r.nameTh) return null;
+  if (typeof r.from !== "string" || typeof r.to !== "string" || !DAY.test(r.from) || !DAY.test(r.to) || r.to < r.from) return null;
+  return { id: r.id, nameTh: r.nameTh, from: r.from, to: r.to };
+}
+
+export function festivalActive(f: WishFestival | null, now: number): boolean {
+  if (!f) return false;
+  const day = bangkokDay(now);
+  return f.from <= day && day <= f.to;
 }
 
 export interface SiamSiSetRef {
@@ -91,6 +119,8 @@ export const DEFAULT_CONFIG: RuntimeConfig = {
   siamsiAdDrawsPerDay: 2,
   siamsiPremiumPerDay: 3,
   puaEnabled: false,
+  wishEnabled: false,
+  wishFestival: null,
   poster: null,
   banners: [],
   bannerAfterRow: 2,
@@ -114,6 +144,8 @@ export function mergeConfig(raw: Record<string, unknown> | undefined): RuntimeCo
     const def = DEFAULT_CONFIG[key];
     if (key === "campaign") {
       if (v !== undefined) out.campaign = parseCampaign(v);
+    } else if (key === "wishFestival") {
+      if (v !== undefined) out.wishFestival = parseWishFestival(v);
     } else if (key === "poster") {
       if (v !== undefined) out.poster = parsePoster(v);
     } else if (key === "banners") {
@@ -140,6 +172,7 @@ export function configWarnings(raw: Record<string, unknown> | undefined): string
   if (!raw) return [];
   const out: string[] = [];
   if (raw.poster !== undefined && raw.poster !== null && parsePoster(raw.poster) === null) out.push("poster_invalid");
+  if (raw.wishFestival !== undefined && raw.wishFestival !== null && parseWishFestival(raw.wishFestival) === null) out.push("wish_festival_invalid");
   // -1 = the field is not a list at all; otherwise the position of each banner that never shows.
   for (const i of parseBanners(raw.banners).invalid) out.push(i < 0 ? "banners_invalid" : `banner_invalid:${i}`);
   return out;
@@ -217,6 +250,7 @@ export interface QuotaStatus {
   campaign: { id: string; year: number; active: boolean; endsAt: number } | null;
   siamsi: { enabled: boolean; sets: SiamSiSetRef[]; drawsPerDay: number };
   puaEnabled: boolean;
+  wish: { enabled: boolean; festival: { id: string; nameTh: string } | null; unitsNeeded: number };
   englishEnabled: boolean;
   hexagramsEnVersion: number;
   poster: StatusPoster | null;
@@ -257,6 +291,11 @@ export function status(user: UserDoc, device: DeviceDoc | null, cfg: RuntimeConf
       drawsPerDay: premium ? cfg.siamsiPremiumPerDay : cfg.siamsiAdDrawsPerDay,
     },
     puaEnabled: cfg.puaEnabled,
+    wish: {
+      enabled: cfg.wishEnabled,
+      festival: cfg.wishFestival && festivalActive(cfg.wishFestival, now) ? { id: cfg.wishFestival.id, nameTh: cfg.wishFestival.nameTh } : null,
+      unitsNeeded: WISH_UNITS,
+    },
     poster: posterFor(cfg.poster, premium, now, lang),
     banners: bannersFor(cfg.banners, premium, now, lang),
     bannerAfterRow: cfg.bannerAfterRow,
@@ -362,6 +401,39 @@ export function refundReading(user: UserDoc, device: DeviceDoc | null, charge: C
   }
   // Clear the rate-limit stamp so the seeker can retry straight away.
   return { user: { ...user, coins, usage: u, lastReadingAt: null, welcomeUsed }, device: d };
+}
+
+/** Units one wish rite costs, taken only when the sage reads it. */
+export const WISH_UNITS = 2;
+
+export type WishChargeDecision =
+  | { ok: true; charge: Charge[]; model: string; user: UserDoc }
+  | { ok: false; reason: "ai_disabled" | "rate_limited" | "quota"; retryAfterSeconds?: number };
+
+/**
+ * Pays for a wish reading: Premium spends today's allowance first and coins for the rest; free seekers pay coins
+ * only. Never the welcome reading, the free daily reading or ad credits. Short of [WISH_UNITS], nothing is taken.
+ */
+export function chargeWish(user: UserDoc, cfg: RuntimeConfig, now: number): WishChargeDecision {
+  if (!cfg.aiEnabled) return { ok: false, reason: "ai_disabled" };
+  const limited = rateLimit(user, cfg, now);
+  if (limited) return limited as WishChargeDecision;
+  const daily = isPremium(user, now) ? Math.max(0, cfg.premiumDailyReadings - user.usage.premium) : 0;
+  const fromDaily = Math.min(daily, WISH_UNITS);
+  const fromCoins = WISH_UNITS - fromDaily;
+  if (user.coins < fromCoins) return { ok: false, reason: "quota" };
+  const charge: Charge[] = [...Array(fromDaily).fill("premium"), ...Array(fromCoins).fill("coin")];
+  return {
+    ok: true,
+    charge,
+    model: cfg.forceModel ?? cfg.premiumModel,
+    user: { ...user, coins: user.coins - fromCoins, usage: { ...user.usage, premium: user.usage.premium + fromDaily }, lastReadingAt: now },
+  };
+}
+
+/** Gives back every unit [chargeWish] took. */
+export function refundWish(user: UserDoc, charge: Charge[]): UserDoc {
+  return charge.reduce((u, c) => refundReading(u, null, c).user, user);
 }
 
 export type AdDecision = { ok: true; user: UserDoc; device: DeviceDoc | null } | { ok: false; reason: "premium" | "limit" };

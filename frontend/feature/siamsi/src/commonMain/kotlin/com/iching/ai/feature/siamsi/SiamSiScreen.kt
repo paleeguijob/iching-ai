@@ -1,5 +1,8 @@
 package com.iching.ai.feature.siamsi
 
+import com.iching.ai.oracle.PuaBlocks
+import com.iching.ai.oracle.PuaResultCard
+import com.iching.ai.oracle.RoundDots
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown

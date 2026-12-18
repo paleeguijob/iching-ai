@@ -91,6 +91,13 @@ class MainActivity : ComponentActivity() {
      */
     private fun openFromPush(intent: Intent?) {
         val type = intent?.getStringExtra("type")
+        if (type == "wish") {
+            val journalId = intent.getLongExtra("journalId", 0)
+            intent.removeExtra("type")
+            app.analytics.logEvent("push_open", mapOf("type" to "wish"))
+            if (journalId > 0) PendingNavigation.requestWish(journalId)
+            return
+        }
         if (type != "daily" && type != "campaign") return
         intent.removeExtra("type")
         if (type == "campaign") {

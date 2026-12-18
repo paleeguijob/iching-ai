@@ -1,5 +1,5 @@
 import type { Lang } from "./lang";
-import type { PosterAudience, PosterLink } from "./poster";
+import { POSTER_LINKS, type PosterAudience, type PosterLink } from "./poster";
 
 /**
  * Home's banner carousel: a list of time-boxed artworks, each optionally leading to a screen of the app.
@@ -32,7 +32,6 @@ export interface StatusBanner {
 /** The most banners /status sends; more would only be swiped past. */
 export const MAX_STATUS_BANNERS = 6;
 
-const LINKS: readonly string[] = ["paywall", "daily", "year", "library", "journal"];
 // A bare file name: no slashes, so no "..", absolute path or URL can point the app elsewhere.
 const IMAGE = /^[A-Za-z0-9][A-Za-z0-9._-]*\.(webp|png|jpg|jpeg)$/;
 const MAX_ALT = 120;
@@ -59,7 +58,7 @@ export function parseBanner(raw: unknown): Banner | null {
   if (r.audience !== "free" && r.audience !== "all") return null;
   let link: PosterLink | null = null;
   if (r.link !== undefined && r.link !== null) {
-    if (typeof r.link !== "string" || !LINKS.includes(r.link)) return null;
+    if (typeof r.link !== "string" || !POSTER_LINKS.includes(r.link)) return null;
     link = r.link as PosterLink;
   }
   const english =

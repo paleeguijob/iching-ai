@@ -57,6 +57,7 @@ import com.iching.ai.feature.onboarding.OnboardingScreen
 import com.iching.ai.feature.siamsi.SiamSiHomeViewModel
 import com.iching.ai.navigation.DailyRoute
 import com.iching.ai.navigation.HomeRoute
+import com.iching.ai.navigation.JournalEntryRoute
 import com.iching.ai.navigation.JournalRoute
 import com.iching.ai.navigation.LibraryRoute
 import com.iching.ai.navigation.ListDetailSceneStrategy
@@ -66,6 +67,7 @@ import com.iching.ai.navigation.PaywallRoute
 import com.iching.ai.navigation.PendingNavigation
 import com.iching.ai.navigation.SettingsRoute
 import com.iching.ai.navigation.YearRoute
+import com.iching.ai.navigation.WishRoute
 import com.iching.ai.navigation.betweenFolds
 import com.iching.ai.navigation.platformNavTransitions
 import com.iching.ai.navigation.rememberNavigationState
@@ -224,6 +226,7 @@ private fun MainNavigation() {
         PosterLink.YEAR -> navigator.navigate(YearRoute)
         PosterLink.LIBRARY -> navigator.openTab(LibraryRoute)
         PosterLink.JOURNAL -> navigator.openTab(JournalRoute)
+        PosterLink.WISH -> navigator.navigate(WishRoute(), singleTop = true)
     }
 
     val pendingDaily by PendingNavigation.daily.collectAsStateWithLifecycle()
@@ -231,6 +234,15 @@ private fun MainNavigation() {
         if (pendingDaily) {
             navigator.navigate(DailyRoute, singleTop = true)
             PendingNavigation.consumeDaily()
+        }
+    }
+
+    val pendingWish by PendingNavigation.wish.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingWish) {
+        pendingWish?.let { id ->
+            navigator.openTab(JournalRoute)
+            navigator.openDetail(JournalEntryRoute(id))
+            PendingNavigation.consumeWish()
         }
     }
 

@@ -119,3 +119,49 @@ fun puaShareContent(rite: PuaRite, strings: PuaStrings) = PuaShareContent(
     faces = strings.faces(rite.last!!),
     brand = strings.shareBrand,
 )
+
+/** The wish card: the hexagram the gods gave the wish, its category and a blessing. Never the wish itself. */
+data class WishShareContent(
+    val label: String,
+    val hexagram: String,
+    val nameCn: String,
+    val category: String,
+    val blessing: String,
+    val brand: String,
+) {
+    /** Every text the card draws. */
+    fun texts(): List<String> = listOf(label, hexagram, nameCn, category, blessing, brand)
+}
+
+/**
+ * The card for a read wish. The model's one line is used as the blessing only when it does not repeat the wish
+ * (it is asked not to, but the card must never show it); otherwise, or with none, a fixed blessing.
+ */
+fun wishShareContent(
+    wish: String,
+    category: com.iching.ai.domain.wish.WishCategory,
+    hexagramNumber: Int,
+    hexagramName: String,
+    hexagramCn: String,
+    summary: String?,
+    strings: com.iching.ai.ui.strings.WishStrings,
+): WishShareContent {
+    val words = wish.trim()
+    val line = summary?.trim()?.takeIf { it.isNotEmpty() && (words.isEmpty() || !it.contains(words)) }
+    return WishShareContent(
+        label = strings.shareLabel,
+        hexagram = "${strings.castHeading(hexagramNumber, category).substringBefore(" · ")} · $hexagramName",
+        nameCn = hexagramCn,
+        category = strings.category(category),
+        blessing = line ?: strings.shareBlessing,
+        brand = strings.shareBrand,
+    )
+}
+
+/** The "came true" card of screen 11: the category and the days it took. Never the wish. */
+data class WishFulfilledShareContent(val label: String, val category: String, val days: String, val brand: String) {
+    fun texts(): List<String> = listOf(label, category, days, brand)
+}
+
+fun wishFulfilledShareContent(category: com.iching.ai.domain.wish.WishCategory, days: Int, strings: com.iching.ai.ui.strings.WishStrings) =
+    WishFulfilledShareContent(strings.fulfilledShareLabel, strings.category(category), strings.fulfilledShareDays(days), strings.shareBrand)
