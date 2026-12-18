@@ -32,6 +32,11 @@ interface WishStrings {
     val start: String
     /** The step counter at the top right: "๑/๕". */
     fun stepOf(step: Int, of: Int): String
+    /** Asked when back would drop a rite under way (the cast is not made yet, so nothing is kept). */
+    val leaveTitle: String
+    val leaveBody: String
+    val leaveStay: String
+    val leaveGo: String
 
     // ---- screen 3: offerings ----
     val offeringsTitle: String
@@ -145,6 +150,8 @@ interface WishStrings {
     val statusThanked: String
     val statusWithdrawn: String
     val actionHearSage: String
+    /** The row's pill once the reminder came round: say whether the wish came true. */
+    val actionAnswer: String
     val outcomeTitle: String
     val cameTrue: String
     val notYet: String
@@ -183,7 +190,7 @@ object ThWishStrings : WishStrings {
     private fun n(count: Int) = formatNumber(count, lang)
 
     override val title = "ไหว้ขอพร"
-    override val cardTagline = "จุดธูป ตั้งคำขอต่อฟ้าดิน ให้นักพรตอ่านทางของคำขอ"
+    override val cardTagline = "จุดธูป ตั้งคำขอต่อฟ้าดิน\nให้นักพรตอ่านทางของคำขอ"
     override val newBadge = "ใหม่"
 
     override val chooseTitle = "ท่านมาขอพรเรื่องใด"
@@ -208,6 +215,10 @@ object ThWishStrings : WishStrings {
         WishPayState.AiOff -> "นักพรตพักชั่วคราว ไหว้และอ่านตัวบทได้ตามปกติ"
     }
     override val start = "เริ่มไหว้"
+    override val leaveTitle = "ออกจากพิธี?"
+    override val leaveBody = "ยังไม่ได้เสี่ยงกวา คำขอนี้จึงยังไม่ถูกเก็บ ออกแล้วต้องเริ่มไหว้ใหม่"
+    override val leaveStay = "ไหว้ต่อ"
+    override val leaveGo = "ออก"
     override fun stepOf(step: Int, of: Int) = "${n(step)}/${n(of)}"
 
     override val offeringsTitle = "จัดของไหว้บนโต๊ะ"
@@ -266,7 +277,7 @@ object ThWishStrings : WishStrings {
     }
     override val editWish = "แก้คำขอ"
     override val tossAgain = "โยนอีกครั้ง"
-    override val goOn = "ไปต่อ"
+    override val goOn = "รับพร"
 
     override val acceptedTitle = "เทพรับคำขอของท่านแล้ว"
     override val acceptedBody = "ไม้ปัวตกศักดิ์ คำขอของท่านถูกรับไว้ ขั้นสุดท้าย เสี่ยงกวาเพื่อดูว่าฟ้าดินชี้ทางให้คำขอนี้อย่างไร"
@@ -335,6 +346,7 @@ object ThWishStrings : WishStrings {
     override val statusThanked = "แก้บนแล้ว"
     override val statusWithdrawn = "ไม่ขอแล้ว"
     override val actionHearSage = "ฟังนักพรต"
+    override val actionAnswer = "บอกผล"
     override val outcomeTitle = "คำขอนี้เป็นอย่างไรบ้าง"
     override val cameTrue = "สมหวังแล้ว"
     override val notYet = "ยังไม่สมหวัง"
@@ -390,6 +402,10 @@ object EnWishStrings : WishStrings {
         WishPayState.AiOff -> "The sage is resting for now; the rite and the scripture are open as usual"
     }
     override val start = "Begin"
+    override val leaveTitle = "Leave the rite?"
+    override val leaveBody = "The hexagram is not cast yet, so this wish is not kept. If you leave, you will start the rite again."
+    override val leaveStay = "Stay"
+    override val leaveGo = "Leave"
     override fun stepOf(step: Int, of: Int) = "$step/$of"
 
     override val offeringsTitle = "Set the altar"
@@ -448,7 +464,7 @@ object EnWishStrings : WishStrings {
     }
     override val editWish = "Edit my wish"
     override val tossAgain = "Toss again"
-    override val goOn = "Continue"
+    override val goOn = "Receive the blessing"
 
     override val acceptedTitle = "The gods have accepted your wish"
     override val acceptedBody = "The blocks fell sak, and your wish is received. One last step: cast a hexagram to see the path heaven and earth show for it."
@@ -517,6 +533,7 @@ object EnWishStrings : WishStrings {
     override val statusThanked = "Thanks given"
     override val statusWithdrawn = "Withdrawn"
     override val actionHearSage = "Hear the sage"
+    override val actionAnswer = "Answer"
     override val outcomeTitle = "How is this wish going?"
     override val cameTrue = "It came true"
     override val notYet = "Not yet"

@@ -8,6 +8,8 @@ import com.iching.ai.domain.wish.WishCategory
 import com.iching.ai.domain.wish.WishInfo
 import com.iching.ai.domain.wish.WishStatus
 import com.iching.ai.navigation.WishRoute
+import com.iching.ai.navigation.JournalEntryRoute
+import com.iching.ai.navigation.WishFulfilledRoute
 import com.iching.ai.domain.model.AppLanguage
 import com.iching.ai.ui.strings.stringsFor
 import com.iching.ai.ui.strings.TH_STRINGS
@@ -74,6 +76,24 @@ class JournalWishFilterTest {
 
     @Test
     fun aReadWishHasNoPill() = assertNull(journalAction(entry(wish(2)), now = 3 * DAY))
+
+    @Test
+    fun aWishWhoseReminderCameRoundAsksForTheAnswer() {
+        val e = entry(wish(2, remindAt = 5 * DAY))
+        assertEquals(JournalAction.AnswerWish(JournalEntryRoute(2)), journalAction(e, now = 6 * DAY))
+    }
+
+    @Test
+    fun aWishThatCameTrueAsksForThanks() {
+        val e = entry(wish(2, WishStatus.FULFILLED))
+        assertEquals(JournalAction.GiveThanks(WishFulfilledRoute(2)), journalAction(e, now = 6 * DAY))
+    }
+
+    @Test
+    fun aThankedOrWithdrawnWishHasNoPill() {
+        assertNull(journalAction(entry(wish(2, WishStatus.THANKED)), now = 6 * DAY))
+        assertNull(journalAction(entry(wish(2, WishStatus.WITHDRAWN)), now = 6 * DAY))
+    }
 
     @Test
     fun theStatusNeverSaysTheWish() {

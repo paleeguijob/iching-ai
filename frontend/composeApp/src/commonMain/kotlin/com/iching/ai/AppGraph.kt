@@ -329,6 +329,8 @@ private fun EntryProviderScope<NavKey>.journalScreens(navigator: Navigator) {
                     is JournalAction.Interpret -> navigator.navigate(action.route)
                     is JournalAction.TossAgain -> navigator.navigate(action.route)
                     is JournalAction.HearSage -> navigator.navigate(action.route)
+                    is JournalAction.AnswerWish -> navigator.openDetail(action.route)
+                    is JournalAction.GiveThanks -> navigator.navigate(action.route)
                 }
             },
             onStartIching = { navigator.navigate(IChingRoute()) },

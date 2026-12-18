@@ -12,7 +12,7 @@ import kotlin.test.assertTrue
 /** Every string the wish rite's screens 2–7 can show, called with sample values. */
 internal fun wishSamples(s: WishStrings): List<String> = listOf(
     s.title, s.cardTagline, s.newBadge, s.chooseTitle, s.chooseBody, s.chooseDuration, s.steps, s.priceFree, s.priceCoins(2),
-    s.start, s.stepOf(1, 5), s.offeringsTitle, s.offeringsBody, s.festivalOfferings("ตรุษจีน"), s.skipOfferings,
+    s.start, s.stepOf(1, 5), s.leaveTitle, s.leaveBody, s.leaveStay, s.leaveGo, s.offeringsTitle, s.offeringsBody, s.festivalOfferings("ตรุษจีน"), s.skipOfferings,
     s.incenseTitle, s.incenseBody, s.incenseNext(3), s.plant, s.wishTitle, s.wishBody, s.wishHint, s.count(42, 300),
     s.vowTitle, s.vowOptional, s.vowOtherHint, s.or, s.silentWish, s.silentWishNote, s.offerWish, s.puaTitle, s.puaPrompt,
     s.puaToss, s.editWish, s.tossAgain, s.goOn, s.acceptedTitle, s.acceptedBody, s.castSix, s.casting, s.castFailed,
@@ -22,7 +22,7 @@ internal fun wishSamples(s: WishStrings): List<String> = listOf(
     s.sectionTiming, s.sectionActions, s.actionNumber(3), s.sectionCaution, s.referencePrefix, s.aiNote, s.remindTitle, s.remindMonths(1),
     s.remindMonths(3), s.remindNone, s.reminderSet(1), s.reminderSet(null), s.keepSlip, s.share, s.shareLabel, s.shareBlessing,
     s.shareBrand, s.filterWish, s.silentWishTitle, s.statusUnpaid, s.statusExpired, s.statusWaiting, s.statusAsk,
-    s.statusFulfilled, s.statusThanked, s.statusWithdrawn, s.actionHearSage, s.outcomeTitle, s.cameTrue, s.notYet,
+    s.statusFulfilled, s.statusThanked, s.statusWithdrawn, s.actionHearSage, s.actionAnswer, s.outcomeTitle, s.cameTrue, s.notYet,
     s.notYetDone, s.withdraw, s.withdrawTitle, s.withdrawBody, s.giveThanks, s.thanksTitle, s.thanksDays(1), s.thanksDays(45),
     s.vowPromise("VOW"), s.noVow, s.lightThanks, s.thanksDone, s.shareFulfilled, s.backToJournal, s.fulfilledShareLabel,
     s.fulfilledShareDays(1), s.fulfilledShareDays(45), s.reminderTitle, s.remindersSetting, s.remindersSettingSubtitle, s.remindBlocked,

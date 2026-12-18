@@ -691,12 +691,13 @@ wish.fulfilledShareDays(1)	ขอ–สมหวัง ๑ วัน	Wished and 
 wish.fulfilledShareDays(3)	ขอ–สมหวัง ๓ วัน	Wished to fulfilled: 3 days
 wish.acceptedBody	ไม้ปัวตกศักดิ์ คำขอของท่านถูกรับไว้ ขั้นสุดท้าย เสี่ยงกวาเพื่อดูว่าฟ้าดินชี้ทางให้คำขอนี้อย่างไร	The blocks fell sak, and your wish is received. One last step: cast a hexagram to see the path heaven and earth show for it.
 wish.acceptedTitle	เทพรับคำขอของท่านแล้ว	The gods have accepted your wish
+wish.actionAnswer	บอกผล	Answer
 wish.actionHearSage	ฟังนักพรต	Hear the sage
 wish.aiNote	ตีความโดย AI จากคัมภีร์อี้จิง	Interpreted by AI from the I Ching
 wish.altarLabel	โต๊ะบูชา	The altar
 wish.backToJournal	กลับบันทึกชะตา	Back to the journal
 wish.cameTrue	สมหวังแล้ว	It came true
-wish.cardTagline	จุดธูป ตั้งคำขอต่อฟ้าดิน ให้นักพรตอ่านทางของคำขอ	Light incense, offer a wish, hear the sage read its path
+wish.cardTagline	จุดธูป ตั้งคำขอต่อฟ้าดิน\nให้นักพรตอ่านทางของคำขอ	Light incense, offer a wish, hear the sage read its path
 wish.castFailed	เสี่ยงกวาไม่สำเร็จ ลองอีกครั้ง	The cast did not go through. Please try again.
 wish.castSix	เสี่ยงกวา ๖ ครั้ง	Cast six times
 wish.castTitle	กวาของคำขอ	The hexagram of your wish
@@ -708,11 +709,15 @@ wish.editWish	แก้คำขอ	Edit my wish
 wish.filterWish	คำขอ	Wishes
 wish.fulfilledShareLabel	คำขอสมหวังแล้ว	A wish came true
 wish.giveThanks	แก้บน	Give thanks
-wish.goOn	ไปต่อ	Continue
+wish.goOn	รับพร	Receive the blessing
 wish.incenseBody	แตะธูปทีละดอก หายใจช้า ๆ ตั้งจิตให้สงบ	Tap each stick in turn. Breathe slowly and let your mind settle.
 wish.incenseTitle	จุดธูป ๓ ดอก	Light three sticks
 wish.judgment	ตัวบท	Judgment
 wish.keepSlip	เก็บใบคำขอ	Keep my wish slip
+wish.leaveBody	ยังไม่ได้เสี่ยงกวา คำขอนี้จึงยังไม่ถูกเก็บ ออกแล้วต้องเริ่มไหว้ใหม่	The hexagram is not cast yet, so this wish is not kept. If you leave, you will start the rite again.
+wish.leaveGo	ออก	Leave
+wish.leaveStay	ไหว้ต่อ	Stay
+wish.leaveTitle	ออกจากพิธี?	Leave the rite?
 wish.leaveUnpaid	คำขอเก็บไว้ในบันทึกชะตา กลับมาฟังนักพรตได้ภายใน ๗ วัน	Your wish is kept in the journal. You can hear the sage within 7 days.
 wish.lightThanks	จุดธูปขอบคุณ	Light incense in thanks
 wish.newBadge	ใหม่	New

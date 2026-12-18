@@ -66,6 +66,12 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
+import com.iching.ai.ui.components.ZenDialog
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -105,8 +111,8 @@ private fun RiteStep.counted(): Int? = when (this) {
     RiteStep.INCENSE -> 2
     RiteStep.WISH -> 3
     RiteStep.PUA -> 4
-    RiteStep.CAST, RiteStep.PAY -> 5
-    RiteStep.CHOOSE, RiteStep.ACCEPTED -> null
+    RiteStep.ACCEPTED, RiteStep.CAST, RiteStep.PAY -> 5
+    RiteStep.CHOOSE -> null
 }
 
 /**
@@ -137,16 +143,39 @@ fun WishScreen(
         rite.step == RiteStep.ACCEPTED && !blessed -> RiteStep.PUA
         else -> rite.step
     }
+    // Until the cast is made nothing of the rite is kept, so back asks before it drops the offerings, incense and wish.
+    var confirmLeave by rememberSaveable { mutableStateOf(false) }
+    val underWay = rite.step != RiteStep.CHOOSE && rite.step != RiteStep.PAY
+    val requestBack: () -> Unit = { if (underWay) { confirmLeave = true } else onBack() }
+    NavigationBackHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = underWay,
+        onBackCompleted = { confirmLeave = true },
+    )
+    if (confirmLeave) {
+        ZenDialog(
+            title = strings.leaveTitle,
+            body = strings.leaveBody,
+            confirmLabel = strings.leaveStay,
+            onConfirm = { confirmLeave = false },
+            dismissLabel = strings.leaveGo,
+            onDismiss = {
+                confirmLeave = false
+                onBack()
+            },
+            onDismissRequest = { confirmLeave = false },
+        )
+    }
     PaperBackground {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             Box(Modifier.fillMaxWidth()) {
-                WarmTopBar(strings.title, onBack = onBack, modifier = Modifier.padding(horizontal = ZenSpacing.screen), trailing = {
+                WarmTopBar(strings.title, onBack = requestBack, modifier = Modifier.padding(horizontal = ZenSpacing.screen), trailing = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         // From the wish on, a little smoke rises beside the count: the seeker is still before the altar.
                         if (page >= RiteStep.WISH) {
                             IncenseSmoke(
                                 Modifier.width(28.dp).height(36.dp).semantics { contentDescription = strings.smokeLabel },
-                                puffs = 14,
+                                puffs = 22,
                             )
                         }
                         page.counted()?.let {
@@ -205,6 +234,21 @@ internal fun Heading(title: String, body: String? = null) {
     }
 }
 
+/** The seeker's wish as a short quote, or the silent wish's name; two lines at most. */
+@Composable
+internal fun WishQuote(wish: String) {
+    val strings = LocalStrings.current.wish
+    Text(
+        if (wish.isBlank()) strings.silentWishTitle else "“$wish”",
+        style = MaterialTheme.typography.bodyLarge,
+        fontStyle = FontStyle.Italic,
+        color = ZenColors.InkBlack,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
 // ---------- screen 2 ----------
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -227,9 +271,9 @@ private fun ChooseStep(units: Int, pay: WishPayState, onStart: (WishCategory) ->
         Heading(strings.chooseTitle, strings.chooseBody)
         Text(strings.chooseDuration, style = MaterialTheme.typography.bodySmall, color = ZenColors.InkFaint)
         Spacer(Modifier.height(ZenSpacing.lg))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(ZenSpacing.sm), verticalArrangement = Arrangement.spacedBy(ZenSpacing.sm)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(ZenSpacing.sm), maxItemsInEachRow = 3) {
             WishCategory.entries.forEach { c ->
-                ZenChip(strings.category(c), selected = c == category, onClick = { picked = c.wire }, modifier = Modifier.heightIn(min = 48.dp))
+                ZenChip(strings.category(c), selected = c == category, onClick = { picked = c.wire })
             }
         }
         Spacer(Modifier.height(ZenSpacing.lg))
@@ -356,10 +400,10 @@ private fun WishStep(viewModel: WishViewModel, rite: WishRite) {
             Text(strings.vowOptional, style = MaterialTheme.typography.bodySmall, color = ZenColors.InkFaint)
         }
         Spacer(Modifier.height(ZenSpacing.sm))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(ZenSpacing.sm), verticalArrangement = Arrangement.spacedBy(ZenSpacing.sm)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(ZenSpacing.sm), maxItemsInEachRow = 3) {
             WishVow.entries.forEach { v ->
                 // Tapping the chosen vow again takes it back: the vow is optional.
-                ZenChip(strings.vow(v), selected = v == vow, onClick = { vowWire = if (v == vow) null else v.wire }, modifier = Modifier.heightIn(min = 48.dp))
+                ZenChip(strings.vow(v), selected = v == vow, onClick = { vowWire = if (v == vow) null else v.wire }, role = Role.Checkbox)
             }
         }
         if (vow == WishVow.OTHER) {
@@ -398,7 +442,7 @@ private fun PuaStep(viewModel: WishViewModel, rite: WishRite, onGoOn: () -> Unit
     StepPage(foot = {
         when {
             !down -> Unit
-            rite.step == RiteStep.ACCEPTED -> ZenPrimaryButton(strings.goOn, onClick = onGoOn, modifier = Modifier.fillMaxWidth())
+            rite.step == RiteStep.ACCEPTED -> ZenPrimaryButton(strings.goOn, onClick = onGoOn, color = ZenColors.CinnabarRed, modifier = Modifier.fillMaxWidth())
             shown == null -> ZenPrimaryButton(strings.puaToss, onClick = viewModel::toss, modifier = Modifier.fillMaxWidth())
             else -> {
                 ZenPrimaryButton(strings.tossAgain, onClick = viewModel::toss, modifier = Modifier.fillMaxWidth())
@@ -407,7 +451,10 @@ private fun PuaStep(viewModel: WishViewModel, rite: WishRite, onGoOn: () -> Unit
         }
     }) {
         Heading(strings.puaTitle, strings.puaPrompt)
-        Spacer(Modifier.height(64.dp))
+        Spacer(Modifier.height(ZenSpacing.md))
+        // The gods are asked about these words, so they stay in sight while the blocks fall.
+        WishQuote(rite.wish)
+        Spacer(Modifier.height(ZenSpacing.xl))
         // A fresh pair of blocks for every throw: the count goes up when they leave the hand, not when they land.
         key(rite.tosses.size + if (landing != null) 1 else 0) {
             PuaBlocks(
@@ -420,8 +467,14 @@ private fun PuaStep(viewModel: WishViewModel, rite: WishRite, onGoOn: () -> Unit
             )
         }
         if (down && shown != null) {
-            ZenCard(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }) {
-                Text(strings.puaHeadline(shown), style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold), color = ZenColors.InkBlack)
+            // Sak is the answer the seeker waits for: it alone is marked in cinnabar.
+            val sak = shown == PuaResult.SAK
+            ZenCard(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, accentTop = sak) {
+                Text(
+                    strings.puaHeadline(shown),
+                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                    color = if (sak) ZenColors.CinnabarRed else ZenColors.InkBlack,
+                )
                 Spacer(Modifier.height(ZenSpacing.xs))
                 Text(strings.puaMeaning(shown), style = MaterialTheme.typography.bodyMedium, color = ZenColors.InkSoft)
             }

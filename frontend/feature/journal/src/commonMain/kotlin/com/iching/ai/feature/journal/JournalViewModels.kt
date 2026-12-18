@@ -11,6 +11,8 @@ import com.iching.ai.domain.wish.WishStatus
 import com.iching.ai.domain.wish.wishBadge
 import com.iching.ai.domain.wish.wishReadExpired
 import com.iching.ai.navigation.WishRoute
+import com.iching.ai.navigation.JournalEntryRoute
+import com.iching.ai.navigation.WishFulfilledRoute
 import com.iching.ai.ui.strings.WishStrings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -160,6 +162,12 @@ sealed interface JournalAction {
 
     /** A wish cast but not paid for: back to screen 8 on the same cast, within the seven days. */
     data class HearSage(val route: WishRoute) : JournalAction
+
+    /** The reminder came round: open the wish so the seeker can say whether it came true. */
+    data class AnswerWish(val route: JournalEntryRoute) : JournalAction
+
+    /** The wish came true and the thanks are still to be given. */
+    data class GiveThanks(val route: WishFulfilledRoute) : JournalAction
 }
 
 fun journalStatus(entry: JournalEntry): JournalStatus {
@@ -179,9 +187,15 @@ fun journalAction(entry: JournalEntry, now: Long = Clock.System.now().toEpochMil
     val reading = entry.reading
     if (entry.pua != null) return JournalAction.TossAgain(PuaRoute)
     entry.wish?.let { wish ->
-        // A wish is carried on from its own page; only an unpaid one has somewhere to go back to.
-        val open = wish.status == WishStatus.CAST && !wishReadExpired(reading.createdAtMillis, now)
-        return if (open) JournalAction.HearSage(WishRoute(journalId = reading.id)) else null
+        // A wish's row carries on only where the seeker has something to do: hear the sage on an unpaid cast within
+        // the seven days, answer the reminder, or give thanks.
+        return when {
+            wish.status == WishStatus.CAST ->
+                JournalAction.HearSage(WishRoute(journalId = reading.id)).takeIf { !wishReadExpired(reading.createdAtMillis, now) }
+            wish.status == WishStatus.FULFILLED -> JournalAction.GiveThanks(WishFulfilledRoute(reading.id))
+            wishBadge(wish, now) == WishBadge.ASK -> JournalAction.AnswerWish(JournalEntryRoute(reading.id))
+            else -> null
+        }
     }
     val slip = entry.siamsi
     if (slip != null) {

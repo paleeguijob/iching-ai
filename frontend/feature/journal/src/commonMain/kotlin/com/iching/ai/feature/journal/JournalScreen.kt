@@ -1,9 +1,10 @@
 package com.iching.ai.feature.journal
 
-import androidx.compose.ui.draw.alpha
+import androidx.compose.material3.minimumInteractiveComponentSize
 import com.iching.ai.domain.wish.WishBadge
 import com.iching.ai.domain.wish.WishStatus
 import com.iching.ai.domain.wish.wishBadge
+import com.iching.ai.domain.wish.wishReadExpired
 import com.iching.ai.ui.components.rememberArt
 import com.iching.ai.ui.strings.WishStrings
 import kotlin.time.Clock
@@ -574,7 +575,9 @@ private fun statusLine(entry: JournalEntry, strings: JournalStrings, common: Com
         val now = Clock.System.now().toEpochMilliseconds()
         val color = when (wishBadge(wish, now)) {
             WishBadge.WAITING -> ZenColors.BambooDeep
-            WishBadge.UNPAID, WishBadge.ASK -> ZenColors.CinnabarRed
+            // Past the seven days there is nothing left to do, so the row stops calling for attention.
+            WishBadge.UNPAID -> if (wishReadExpired(entry.reading.createdAtMillis, now)) ZenColors.InkSoft else ZenColors.CinnabarRed
+            WishBadge.ASK -> ZenColors.CinnabarRed
             WishBadge.THANKED, WishBadge.WITHDRAWN -> ZenColors.InkSoft
         }
         return wishStatusLabel(entry, now, LocalStrings.current.wish) to color
@@ -599,6 +602,8 @@ private fun actionLabel(action: JournalAction, strings: JournalStrings) = when (
     is JournalAction.Interpret -> strings.actionInterpret
     is JournalAction.TossAgain -> LocalStrings.current.pua.journalAction
     is JournalAction.HearSage -> LocalStrings.current.wish.actionHearSage
+    is JournalAction.AnswerWish -> LocalStrings.current.wish.actionAnswer
+    is JournalAction.GiveThanks -> LocalStrings.current.wish.giveThanks
 }
 
 /** The small cinnabar pill at the end of a row: "ถามอีกครั้ง ›". */
@@ -606,9 +611,10 @@ private fun actionLabel(action: JournalAction, strings: JournalStrings) = when (
 private fun ActionPill(label: String, onClick: () -> Unit) {
     Row(
         Modifier
+            .minimumInteractiveComponentSize()
             .clip(RoundedCornerShape(percent = 50))
             .background(ZenColors.CinnabarRed.copy(alpha = 0.1f))
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(start = 12.dp, end = 8.dp, top = 5.dp, bottom = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -632,7 +638,7 @@ private fun RowArt(entry: JournalEntry) {
         if (wish != null) {
             val thanked = wish.status == WishStatus.THANKED
             rememberArt(if (thanked) ArtPaths.WISH_SLIP_FULFILLED else ArtPaths.WISH_SLIP)?.let {
-                Image(it, contentDescription = null, modifier = Modifier.size(40.dp).alpha(if (thanked) 0.55f else 1f))
+                Image(it, contentDescription = null, modifier = Modifier.size(40.dp))
             }
         } else if (primary != null) {
             HexagramFigure(

@@ -30,9 +30,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -70,6 +72,21 @@ fun AltarScene(
                     radius = size.width * 0.55f,
                 ),
             )
+        }
+        // One soft shadow on the floor under the four feet; the table picture carries none of its own.
+        Canvas(Modifier.fillMaxSize()) {
+            val t = AltarLayout.table
+            val cy = size.width * (t.top + t.height) - size.width * 0.018f
+            val rx = size.width * 0.47f
+            val center = Offset(size.width / 2, cy)
+            // A round soft spot squashed flat, so it fades out on every side.
+            scale(scaleX = 1f, scaleY = 0.06f, pivot = center) {
+                drawCircle(
+                    Brush.radialGradient(listOf(FLOOR_SHADOW.copy(alpha = 0.22f), FLOOR_SHADOW.copy(alpha = 0f)), center = center, radius = rx),
+                    radius = rx,
+                    center = center,
+                )
+            }
         }
         Piece(ArtPaths.ALTAR_TABLE, AltarLayout.table, w, shadow = false)
         if (Offering.CANDLE in placed) {
@@ -236,11 +253,29 @@ private fun IncenseSticks(lit: Int, onLight: ((Int) -> Unit)?, w: Dp) {
                 .then(if (tap != null) Modifier.clickable { tap(n) } else Modifier),
         )
     }
+    // Only the next stick takes a tap, so a finger anywhere over the three lights it: the sticks stand too close for
+    // a slot each. A screen reader keeps the per-stick buttons above.
+    if (onLight != null && lit < AltarLayout.sticks.size) {
+        val tips = AltarLayout.sticks.map { stickTip(it) }
+        val left = minOf(AltarLayout.sticks.minOf { it.x }, tips.minOf { it.first })
+        val right = maxOf(AltarLayout.sticks.maxOf { it.x }, tips.maxOf { it.first })
+        val top = tips.minOf { it.second }
+        val bottom = AltarLayout.sticks.minOf { it.y }
+        Box(
+            Modifier
+                .offset(w * left - STICK_SLOT / 2, w * top)
+                .width(w * (right - left) + STICK_SLOT)
+                .height(w * (bottom - top) * 0.85f)
+                .clearAndSetSemantics {}
+                .clickable(interactionSource = null, indication = null) { onLight(lit + 1) },
+        )
+    }
 }
 
 /** The stick picture's width over its height (files/art/altar_stick.png, 13 x 328). */
 private const val STICK_PICTURE_RATIO = 13f / 328f
 private val EMBER = androidx.compose.ui.graphics.Color(0xFFFF8A3C)
+private val FLOOR_SHADOW = androidx.compose.ui.graphics.Color(0xFF3A2A20)
 private val EMBER_CORE = androidx.compose.ui.graphics.Color(0xFFFFF1C0)
 
 /**

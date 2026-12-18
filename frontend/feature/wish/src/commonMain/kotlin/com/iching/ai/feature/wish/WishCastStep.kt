@@ -71,6 +71,8 @@ private fun PayPage(viewModel: WishViewModel, cast: WishCast, units: Int, readin
         SectionLabel(strings.castTitle, color = ZenColors.CinnabarRed)
         Spacer(Modifier.height(ZenSpacing.xs))
         Heading(strings.castHeading(cast.primaryId, rite.category!!))
+        Spacer(Modifier.height(ZenSpacing.xs))
+        WishQuote(rite.wish)
         hexagram?.let { h ->
             val changing = cast.lines.mapIndexedNotNull { i, l -> if (l.isChanging) i + 1 else null }
             Text("${h.nameTh} · ${strings.castSub(h.nameCn, changing)}", style = MaterialTheme.typography.bodyMedium, color = ZenColors.InkSoft)
