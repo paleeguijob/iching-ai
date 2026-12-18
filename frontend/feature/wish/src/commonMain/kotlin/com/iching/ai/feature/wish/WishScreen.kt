@@ -15,6 +15,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -175,11 +176,16 @@ fun WishScreen(
 @Composable
 internal fun StepPage(foot: @Composable ColumnScope.() -> Unit, body: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize()) {
-        Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
-                .padding(horizontal = ZenSpacing.screen).padding(top = ZenSpacing.sm, bottom = ZenSpacing.md),
-            content = body,
-        )
+        // The body is at least as tall as the room it has, so a step can put weighted spacers round its centrepiece
+        // (they share the spare room, and shrink to nothing once the page has to scroll).
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            val room = maxHeight
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = room)
+                    .padding(horizontal = ZenSpacing.screen).padding(top = ZenSpacing.sm, bottom = ZenSpacing.md),
+                content = body,
+            )
+        }
         Column(
             Modifier.fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime).only(WindowInsetsSides.Bottom))
@@ -242,6 +248,7 @@ private fun OfferingsStep(rite: WishRite, tray: List<Offering>, festival: Festiv
         ZenSecondaryButton(strings.skipOfferings, onClick = onSkip, modifier = Modifier.fillMaxWidth())
     }) {
         Heading(strings.offeringsTitle, strings.offeringsBody)
+        Spacer(Modifier.weight(1f))
         AltarScene(rite.placed, incenseLit = 0, modifier = Modifier.padding(vertical = ZenSpacing.md))
         if (festival != null && tray.size > 4) {
             Text(
@@ -276,6 +283,7 @@ private fun OfferingsStep(rite: WishRite, tray: List<Offering>, festival: Festiv
                 }
             }
         }
+        Spacer(Modifier.weight(1f))
     }
 }
 
@@ -290,6 +298,7 @@ private fun IncenseStep(rite: WishRite, onLight: () -> Unit, onPlant: () -> Unit
         ZenPrimaryButton(strings.plant, onClick = onPlant, enabled = ready, modifier = Modifier.fillMaxWidth())
     }) {
         Heading(strings.incenseTitle, strings.incenseBody)
+        Spacer(Modifier.weight(1f))
         AltarScene(
             rite.placed,
             incenseLit = rite.incenseLit,
@@ -308,6 +317,7 @@ private fun IncenseStep(rite: WishRite, onLight: () -> Unit, onPlant: () -> Unit
                 modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
+        Spacer(Modifier.weight(1f))
     }
 }
 

@@ -81,6 +81,11 @@ object ArtPaths {
     const val HOME_WISH_FESTIVAL = "files/art/home_wish_festival.png"
     const val ALTAR_TABLE = "files/art/altar_table.png"
     const val ALTAR_BURNER = "files/art/altar_burner.png"
+    const val ALTAR_CANDLE = "files/art/altar_candle.png"
+    const val ALTAR_STICK = "files/art/altar_stick.png"
+
+    /** An offering as it stands on the altar, cut out and lit like the table (the tray uses [offering]). */
+    fun altarOffering(o: com.iching.ai.domain.wish.Offering): String = "files/art/altar_" + o.name.lowercase() + ".png"
     const val SAGE_PRAYING = "files/art/sage_praying.png"
     const val SAGE_BLESSING = "files/art/sage_blessing.png"
     const val SAGE_THANKS = "files/art/sage_thanks.png"
