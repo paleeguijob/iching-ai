@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,7 +34,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -45,8 +46,6 @@ import com.iching.ai.ui.components.ArtPaths
 import com.iching.ai.ui.components.Illustration
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.theme.ZenColors
-import kotlin.math.PI
-import kotlin.math.sin
 
 /** Where each offering stands on the table, as fractions of the table's width and height (its top edge is ~0.3). */
 private val SPOTS = mapOf(
@@ -92,8 +91,21 @@ fun AltarScene(
             onLight = onLight,
             modifier = Modifier.offset(w * 0.5f - burner / 2, h * 0.02f).width(burner).height(h * 0.40f),
         )
+        // The smoke has the room above the tips to rise in, past the top of the scene if it likes.
+        val tipY = h * 0.02f + h * 0.40f * STICK_TIP
+        val gap = (burner - STICK_SLOT * INCENSE_STICKS) / (INCENSE_STICKS + 1)
+        repeat(minOf(incenseLit, INCENSE_STICKS)) { i ->
+            val tipX = w * 0.5f - burner / 2 + gap * (i + 1) + STICK_SLOT * i + STICK_SLOT / 2
+            IncenseSmoke(Modifier.offset(tipX - SMOKE_WIDTH / 2, tipY - SMOKE_RISE).size(SMOKE_WIDTH, SMOKE_RISE))
+        }
     }
 }
+
+/** Each stick's tap target, and where its glowing tip stands within the sticks' box (from the top). */
+private val STICK_SLOT = 48.dp
+private const val STICK_TIP = 0.45f
+private val SMOKE_WIDTH = 120.dp
+private val SMOKE_RISE = 150.dp
 
 /** An offering that drops onto the table with a small bounce the moment it is placed. */
 @Composable
@@ -153,7 +165,7 @@ private fun IncenseSticks(lit: Int, onLight: ((Int) -> Unit)?, modifier: Modifie
             val tap = onLight?.takeIf { n == lit + 1 }
             Box(
                 Modifier
-                    .width(48.dp)
+                    .width(STICK_SLOT)
                     .fillMaxSize()
                     .semantics {
                         contentDescription = strings.incenseStick(n, isLit)
@@ -164,40 +176,48 @@ private fun IncenseSticks(lit: Int, onLight: ((Int) -> Unit)?, modifier: Modifie
             ) {
                 Canvas(Modifier.fillMaxSize()) {
                     val x = size.width / 2
-                    val top = size.height * 0.45f
+                    val top = size.height * STICK_TIP
                     drawLine(palette.bronzeDark, Offset(x, size.height * 0.98f), Offset(x, top), strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round)
                     drawLine(palette.cinnabarRed, Offset(x, top + 10.dp.toPx()), Offset(x, top), strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round)
                     if (isLit) drawCircle(palette.bronzeLight, radius = 3.dp.toPx(), center = Offset(x, top))
                 }
-                if (isLit) IncenseSmoke(Modifier.align(Alignment.TopCenter).width(40.dp).fillMaxSize(0.5f))
             }
         }
     }
 }
 
 /**
- * Smoke rising from a stick: a few soft wisps drifting up and swaying, drawn on a loop. From the wish on, a small one
- * stays in the corner of each screen, so the seeker still stands before the altar.
+ * Smoke rising from a stick's tip at the bottom centre of [modifier]: soft puffs that leave the tip faint, swell and
+ * sway as they rise, drift a little with the air and thin away. From the wish on, a small one stays by the step count,
+ * so the seeker still stands before the altar. [puffs] sets how thick it is.
  */
 @Composable
-fun IncenseSmoke(modifier: Modifier, wisps: Int = 3) {
-    val ink = ZenColors.InkFaint
-    val t = rememberInfiniteTransition()
-    val phase by t.animateFloat(0f, 1f, infiniteRepeatable(tween(4200, easing = LinearEasing)))
+fun IncenseSmoke(modifier: Modifier, puffs: Int = 30) {
+    val time by produceState(0f) {
+        val start = withFrameNanos { it }
+        while (true) withFrameNanos { value = (it - start) / 1_000_000_000f }
+    }
     Canvas(modifier) {
-        repeat(wisps) { k ->
-            val p = (phase + k.toFloat() / wisps) % 1f
-            val path = Path()
-            val steps = 24
-            for (s in 0..steps) {
-                val f = s / steps.toFloat()
-                val y = size.height * (1f - f)
-                val x = size.width / 2 + sin((f * 3f + p) * 2 * PI).toFloat() * size.width * 0.22f * f
-                if (s == 0) path.moveTo(x, y) else path.lineTo(x, y)
-            }
-            // Each wisp fades in as it rises and fades away near the top.
-            val alpha = (sin(p * PI).toFloat() * 0.45f).coerceAtLeast(0f)
-            drawPath(path, ink.copy(alpha = alpha), style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
+        repeat(puffs) { i ->
+            val age = smokeAge(i, puffs, time)
+            val seed = (i * 0.618034f) % 1f
+            val p = smokePuff(age, seed, size.width, size.height)
+            if (p.alpha <= 0.002f) return@repeat
+            val center = Offset(p.x, p.y)
+            drawCircle(
+                Brush.radialGradient(
+                    0f to SMOKE.copy(alpha = p.alpha),
+                    0.6f to SMOKE.copy(alpha = p.alpha * 0.55f),
+                    1f to SMOKE.copy(alpha = 0f),
+                    center = center,
+                    radius = p.radius,
+                ),
+                radius = p.radius,
+                center = center,
+            )
         }
     }
 }
+
+/** Warm grey, so the smoke shows on the pale paper without reading as dirt. */
+private val SMOKE = androidx.compose.ui.graphics.Color(0xFFA9A39A)

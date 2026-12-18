@@ -140,8 +140,17 @@ fun WishScreen(
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             Box(Modifier.fillMaxWidth()) {
                 WarmTopBar(strings.title, onBack = onBack, modifier = Modifier.padding(horizontal = ZenSpacing.screen), trailing = {
-                    page.counted()?.let {
-                        Text(strings.stepOf(it, COUNTED_STEPS), style = MaterialTheme.typography.labelMedium, color = ZenColors.InkFaint)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        // From the wish on, a little smoke rises beside the count: the seeker is still before the altar.
+                        if (page >= RiteStep.WISH) {
+                            IncenseSmoke(
+                                Modifier.width(28.dp).height(36.dp).semantics { contentDescription = strings.smokeLabel },
+                                puffs = 14,
+                            )
+                        }
+                        page.counted()?.let {
+                            Text(strings.stepOf(it, COUNTED_STEPS), style = MaterialTheme.typography.labelMedium, color = ZenColors.InkFaint)
+                        }
                     }
                 })
             }
@@ -156,14 +165,6 @@ fun WishScreen(
                         RiteStep.ACCEPTED, RiteStep.CAST -> AcceptedStep(viewModel, rite)
                         RiteStep.PAY -> cast?.let { WishCastStep(viewModel, it, units, onPremium = onPremium, onKeep = onKeep) }
                     }
-                }
-                // From the wish on, a little smoke stays in the corner: the seeker is still before the altar.
-                if (page >= RiteStep.WISH) {
-                    IncenseSmoke(
-                        Modifier.align(Alignment.TopEnd).padding(end = ZenSpacing.screen).width(36.dp).height(72.dp)
-                            .semantics { contentDescription = strings.smokeLabel },
-                        wisps = 2,
-                    )
                 }
             }
         }

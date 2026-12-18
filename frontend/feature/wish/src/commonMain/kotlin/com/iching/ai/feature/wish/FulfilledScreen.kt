@@ -95,7 +95,7 @@ fun FulfilledScreen(viewModel: FulfilledViewModel, onDone: () -> Unit) {
                 }
                 if (lit || u.thanked) {
                     Box(Modifier.height(96.dp).width(48.dp), contentAlignment = Alignment.BottomCenter) {
-                        IncenseSmoke(Modifier.fillMaxSize(), wisps = 3)
+                        IncenseSmoke(Modifier.fillMaxSize())
                         Flame(Modifier.size(10.dp, 16.dp))
                     }
                 }
