@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -67,6 +68,8 @@ private fun PayPage(viewModel: WishViewModel, cast: WishCast, units: Int, readin
     val buying by viewModel.buying.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.paywallShown() }
     var expanded by rememberSaveable { mutableStateOf(false) }
+    // Only a judgment cut short at three lines has more to read.
+    var clipped by remember { mutableStateOf(false) }
     StepPage(foot = {}) {
         SectionLabel(strings.castTitle, color = ZenColors.CinnabarRed)
         Spacer(Modifier.height(ZenSpacing.xs))
@@ -85,10 +88,13 @@ private fun PayPage(viewModel: WishViewModel, cast: WishCast, units: Int, readin
                     color = ZenColors.InkBlack,
                     maxLines = if (expanded) Int.MAX_VALUE else 3,
                     overflow = TextOverflow.Ellipsis,
+                    onTextLayout = { if (!expanded) clipped = it.hasVisualOverflow },
                     modifier = Modifier.padding(top = ZenSpacing.xs),
                 )
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-                    ZenTextButton(if (expanded) strings.readLess else strings.readMore, onClick = { expanded = !expanded })
+                if (expanded || clipped) {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+                        ZenTextButton(if (expanded) strings.readLess else strings.readMore, onClick = { expanded = !expanded })
+                    }
                 }
             }
         }
