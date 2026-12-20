@@ -472,7 +472,14 @@ export function createApi(deps: Deps) {
     sse.end();
   }
 
-  /** The app moves a wish along: reminder set, fulfilled, thanked or withdrawn. */
+  /** The ticked tasks as sent: whole numbers 0–8, each once and in order. An app that sends none changes none. */
+  function tasksDoneOf(v: unknown): { tasksDone?: number[] } {
+    if (v === undefined) return {};
+    if (!Array.isArray(v) || v.some((n) => !Number.isInteger(n) || n < 0 || n > 8)) throw new HttpError(400, "bad_request");
+    return { tasksDone: [...new Set(v as number[])].sort((x, y) => x - y) };
+  }
+
+  /** The app moves a wish along: reminder set, tasks ticked, fulfilled, thanked or withdrawn. */
   async function wishOutcome(uid: string, reading: StoredReading, b: Record<string, unknown>) {
     const next = b.wishStatus;
     if (next !== "read" && next !== "fulfilled" && next !== "thanked" && next !== "withdrawn") throw new HttpError(400, "bad_request");
@@ -483,6 +490,7 @@ export function createApi(deps: Deps) {
         ...reading.wish!,
         status: next,
         remindAt,
+        ...tasksDoneOf(b.tasksDone),
         fulfilledAt: next === "fulfilled" ? at : reading.wish!.fulfilledAt,
         thankedAt: next === "thanked" ? at : reading.wish!.thankedAt,
       },

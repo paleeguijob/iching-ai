@@ -1910,6 +1910,27 @@ describe("api", () => {
       assert.equal(bad.code, 400);
     });
 
+    it("keeps the ticked tasks, and leaves them alone for an app that sends none", async () => {
+      giveCoins(5);
+      const id = ((await cast()).payload as { readingId: string }).readingId;
+      await read(id);
+      const post = async (extra: object) => {
+        const res = new FakeRes();
+        await handle(req("POST", `/readings/${id}/outcome`, { wishStatus: "read", ...extra }), res);
+        return res.code;
+      };
+      assert.equal(await post({}), 200);
+      assert.equal("tasksDone" in stored(id).wish!, false);
+      assert.equal(await post({ tasksDone: [2, 0, 2] }), 200);
+      assert.deepEqual(stored(id).wish!.tasksDone, [0, 2]);
+      assert.equal(await post({}), 200);
+      assert.deepEqual(stored(id).wish!.tasksDone, [0, 2]);
+      for (const bad of [[9], [-1], [1.5], ["1"], "0", null]) assert.equal(await post({ tasksDone: bad }), 400);
+      assert.deepEqual(stored(id).wish!.tasksDone, [0, 2]);
+      assert.equal(await post({ tasksDone: [] }), 200);
+      assert.deepEqual(stored(id).wish!.tasksDone, []);
+    });
+
     it("a free journal still lists wishes older than its days", async () => {
       giveCoins(5);
       const id = ((await cast()).payload as { readingId: string }).readingId;

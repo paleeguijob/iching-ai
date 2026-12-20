@@ -55,6 +55,8 @@ export interface WishInfo {
   readAt: number | null;
   fulfilledAt: number | null;
   thankedAt: number | null;
+  /** The sage's things to do that the seeker has ticked, counted from 0 and in order; absent until one is. */
+  tasksDone?: number[];
 }
 
 export interface StoredReading {
