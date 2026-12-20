@@ -80,11 +80,12 @@ internal data class WishInfoDto(
     val readAt: Long? = null,
     val fulfilledAt: Long? = null,
     val thankedAt: Long? = null,
+    val tasksDone: List<Int>? = null,
 ) {
     fun toDomain(): WishInfo? {
         val c = WishCategory.fromWire(category) ?: return null
         val st = WishStatus.fromWire(status) ?: return null
-        return WishInfo(c, WishVow.fromWire(vow), vowText, puaTosses, festivalId, st, remindAt, readAt, fulfilledAt, thankedAt)
+        return WishInfo(c, WishVow.fromWire(vow), vowText, puaTosses, festivalId, st, remindAt, readAt, fulfilledAt, thankedAt, tasksDone.orEmpty().toSet())
     }
 }
 

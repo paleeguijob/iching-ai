@@ -1,5 +1,8 @@
 package com.iching.ai.domain.wish
 
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
 private const val DAY_MILLIS = 86_400_000L
 
 /** A month as the reminders count it. */
@@ -39,19 +42,27 @@ fun WishInfo.thanked(now: Long) =
 /**
  * Changes a wish's state from the journal or screen 11: on the device first, from the row as stored, then on the
  * server. Offline, the device keeps the change and the server copy catches up the next time it is changed.
+ * One instance serves the whole app, so quick changes never write over each other and the server hears the last one last.
  */
 class SaveWishStatusUseCase(
     private val journal: com.iching.ai.domain.repository.JournalRepository,
-    private val saveOnServer: suspend (String, WishStatus, Long?) -> Unit,
+    private val saveOnServer: suspend (String, WishInfo) -> Unit,
 ) {
+    private val onDevice = Mutex()
+    private val toServer = Mutex()
+
     suspend operator fun invoke(id: Long, change: (WishInfo) -> WishInfo): com.iching.ai.domain.model.Reading? {
-        val stored = journal.get(id) ?: return null
-        val wish = stored.wish ?: return null
-        val next = stored.copy(wish = change(wish))
-        journal.save(next)
+        val next = onDevice.withLock {
+            val stored = journal.get(id) ?: return null
+            val wish = stored.wish ?: return null
+            stored.copy(wish = change(wish)).also { journal.save(it) }
+        }
         val serverId = next.serverId ?: return next
         try {
-            saveOnServer(serverId, next.wish!!.status, next.wish.remindAtMillis)
+            toServer.withLock {
+                // As it stands now: another change may have come while this one waited its turn.
+                journal.get(id)?.wish?.let { saveOnServer(serverId, it) }
+            }
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {

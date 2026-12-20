@@ -87,7 +87,11 @@ val domainModule = module {
     factoryOf(::SaveReadingUseCase)
     factory { DeleteReadingUseCase(get(), get<OracleApi>()::deleteReading) }
     factory { SaveOutcomeUseCase(get(), get<OracleApi>()::saveOutcome) }
-    factory { SaveWishStatusUseCase(get(), get<OracleApi>()::saveWishStatus) }
+    // One for the whole app: it keeps quick changes to a wish in order.
+    single {
+        val api = get<OracleApi>()
+        SaveWishStatusUseCase(get()) { id, wish -> api.saveWishStatus(id, wish.status, wish.remindAtMillis, wish.tasksDone) }
+    }
     factory { FilterJournalUseCase() }
     factoryOf(::ObserveSettingsUseCase)
     factoryOf(::UpdateSettingsUseCase)

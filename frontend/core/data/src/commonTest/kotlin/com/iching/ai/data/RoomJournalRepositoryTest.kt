@@ -206,4 +206,19 @@ class RoomJournalRepositoryTest {
         assertEquals(wish, repo.get(id)!!.wish)
         assertEquals(null, repo.get(repo.save(serverReading("plain")))!!.wish)
     }
+
+    @Test
+    fun theTickedTasksAreOneColumn() {
+        val row = serverReading("w1").copy(
+            wish = com.iching.ai.domain.wish.WishInfo(
+                com.iching.ai.domain.wish.WishCategory.WORK, null, null, 1, null, com.iching.ai.domain.wish.WishStatus.READ, null, 6L, null, null,
+                tasksDone = setOf(2, 0),
+            ),
+        )
+        assertEquals("0,2", row.toEntity().wishTasksDone)
+        assertEquals(setOf(0, 2), row.toEntity().toDomain().wish!!.tasksDone)
+        assertEquals(null, row.copy(wish = row.wish!!.copy(tasksDone = emptySet())).toEntity().wishTasksDone)
+        // A wish kept before the ticks has none.
+        assertEquals(emptySet(), row.toEntity().copy(wishTasksDone = null).toDomain().wish!!.tasksDone)
+    }
 }

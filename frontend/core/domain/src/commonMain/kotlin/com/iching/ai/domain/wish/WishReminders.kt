@@ -15,11 +15,12 @@ interface WishAlarms {
     fun cancel(key: String)
 }
 
+internal fun bangkokDay(millis: Long): Long = (millis + BANGKOK_OFFSET_MILLIS).floorDiv(DAY_MILLIS)
+
 /** [months] of thirty days after [fromMillis], at nine in the morning of that day in Thailand. */
 fun wishRemindAt(fromMillis: Long, months: Int): Long {
     val target = fromMillis + months * WISH_MONTH_MILLIS
-    val bangkokDay = (target + BANGKOK_OFFSET_MILLIS).floorDiv(DAY_MILLIS)
-    return bangkokDay * DAY_MILLIS - BANGKOK_OFFSET_MILLIS + REMIND_HOUR * HOUR_MILLIS
+    return bangkokDay(target) * DAY_MILLIS - BANGKOK_OFFSET_MILLIS + REMIND_HOUR * HOUR_MILLIS
 }
 
 /**

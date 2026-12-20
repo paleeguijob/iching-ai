@@ -78,6 +78,8 @@ data class ReadingEntity(
     val wishReadAt: Long? = null,
     val wishFulfilledAt: Long? = null,
     val wishThankedAt: Long? = null,
+    /** The ticked tasks in order, "0,2"; null for none (added in version 11). */
+    val wishTasksDone: String? = null,
     // ---- added in version 10 ----
     /** How the moon blocks were asked: the [PuaMode] name; null on rows from before there was a choice. */
     val puaMode: String? = null,
@@ -139,7 +141,7 @@ interface ReadingDao {
     suspend fun clearUnsyncedOutcomes()
 }
 
-@Database(entities = [ReadingEntity::class, DeletedReadingEntity::class, UnsyncedOutcomeEntity::class], version = 10)
+@Database(entities = [ReadingEntity::class, DeletedReadingEntity::class, UnsyncedOutcomeEntity::class], version = 11)
 @ConstructedBy(JournalDatabaseConstructor::class)
 abstract class JournalDatabase : RoomDatabase() {
     abstract fun readingDao(): ReadingDao
@@ -218,6 +220,13 @@ val MIGRATION_9_10 = object : Migration(9, 10) {
     }
 }
 
+/** v10 → v11: which of the sage's tasks are ticked. */
+val MIGRATION_10_11 = object : Migration(10, 11) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("ALTER TABLE readings ADD COLUMN wishTasksDone TEXT")
+    }
+}
+
 // Room generates the actual implementations for each platform.
 @Suppress("KotlinNoActualForExpect")
 expect object JournalDatabaseConstructor : RoomDatabaseConstructor<JournalDatabase> {
@@ -268,6 +277,7 @@ private fun ReadingEntity.wishOf(): WishInfo? {
         readAtMillis = wishReadAt,
         fulfilledAtMillis = wishFulfilledAt,
         thankedAtMillis = wishThankedAt,
+        tasksDone = wishTasksDone?.split(',')?.mapNotNull { it.toIntOrNull() }?.toSet().orEmpty(),
     )
 }
 
@@ -301,6 +311,7 @@ internal fun Reading.toEntity() = ReadingEntity(
     wishReadAt = wish?.readAtMillis,
     wishFulfilledAt = wish?.fulfilledAtMillis,
     wishThankedAt = wish?.thankedAtMillis,
+    wishTasksDone = wish?.tasksDone?.takeIf { it.isNotEmpty() }?.sorted()?.joinToString(","),
 )
 
 class RoomJournalRepository(private val dao: ReadingDao) : JournalRepository {

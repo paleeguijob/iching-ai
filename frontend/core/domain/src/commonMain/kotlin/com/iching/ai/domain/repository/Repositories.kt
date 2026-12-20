@@ -93,7 +93,8 @@ interface OracleApi {
     ): com.iching.ai.domain.wish.WishCastResult
     /** The sage's reading of a cast wish: two units the first time, the same text again after. */
     fun readWish(readingId: String): Flow<DivinationEvent>
-    suspend fun saveWishStatus(readingId: String, status: com.iching.ai.domain.wish.WishStatus, remindAtMillis: Long?)
+    /** [tasksDone] null leaves the ticks the server has as they are. */
+    suspend fun saveWishStatus(readingId: String, status: com.iching.ai.domain.wish.WishStatus, remindAtMillis: Long?, tasksDone: Set<Int>? = null)
 }
 
 interface JournalRepository {

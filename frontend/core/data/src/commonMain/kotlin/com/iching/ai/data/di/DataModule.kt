@@ -8,6 +8,7 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.iching.ai.data.BuildConfig
 import com.iching.ai.data.api.HttpOracleApi
 import com.iching.ai.data.journal.JournalDatabase
+import com.iching.ai.data.journal.MIGRATION_10_11
 import com.iching.ai.data.journal.MIGRATION_1_2
 import com.iching.ai.data.journal.MIGRATION_2_3
 import com.iching.ai.data.journal.MIGRATION_3_4
@@ -60,7 +61,7 @@ internal fun HttpClient.configured(): HttpClient = config {
 
 internal fun buildDatabase(builder: RoomDatabase.Builder<JournalDatabase>): JournalDatabase =
     builder
-        .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
+        .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
         .setDriver(BundledSQLiteDriver())
         .setQueryCoroutineContext(Dispatchers.IO)
         .build()

@@ -133,4 +133,19 @@ class WishApiTest {
         assertEquals("read", sentBody()["wishStatus"]!!.jsonPrimitive.content)
         assertEquals(1234L, sentBody()["remindAt"]!!.jsonPrimitive.content.toLong())
     }
+
+    @Test
+    fun theTicksAreSentInOrderAndOnlyWhenGiven() = runTest {
+        api { """{"ok":true}""" }.saveWishStatus("w9", WishStatus.READ, 1234L, setOf(2, 0))
+        assertEquals("[0,2]", sentBody()["tasksDone"].toString())
+        api { """{"ok":true}""" }.saveWishStatus("w9", WishStatus.READ, 1234L)
+        assertEquals(false, "tasksDone" in sentBody(1))
+    }
+
+    @Test
+    fun theTicksComeBackWithTheJournal() = runTest {
+        fun body(extra: String) = """{"readings":[{"id":"w1","lines":[7,7,7,7,7,7],"primaryId":1,"createdAt":5,"wish":{"category":"work","status":"read","puaTosses":1$extra}}]}"""
+        assertEquals(setOf(0, 2), api { body(""","tasksDone":[0,2]""") }.readings().single().wish!!.tasksDone)
+        assertEquals(emptySet(), api { body("") }.readings().single().wish!!.tasksDone)
+    }
 }
