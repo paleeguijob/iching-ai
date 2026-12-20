@@ -85,6 +85,7 @@ import com.iching.ai.domain.wish.WishCast
 import com.iching.ai.domain.wish.WishCategory
 import com.iching.ai.domain.wish.WishRite
 import com.iching.ai.domain.wish.WishVow
+import com.iching.ai.domain.wish.page
 import com.iching.ai.oracle.PuaBlocks
 import com.iching.ai.platform.rememberHaptics
 import com.iching.ai.ui.components.ArtPaths
@@ -137,12 +138,7 @@ fun WishScreen(
     val rite by viewModel.rite.collectAsStateWithLifecycle()
     val cast by viewModel.cast.collectAsStateWithLifecycle()
     val pay by viewModel.payState.collectAsStateWithLifecycle()
-    // The moon blocks' sak stays on screen until the seeker goes on to the gods' yes.
-    var blessed by rememberSaveable { mutableStateOf(false) }
-    val page = when {
-        rite.step == RiteStep.ACCEPTED && !blessed -> RiteStep.PUA
-        else -> rite.step
-    }
+    val page = rite.page
     // Until the cast is made nothing of the rite is kept, so back asks before it drops the offerings, incense and wish.
     var confirmLeave by rememberSaveable { mutableStateOf(false) }
     val underWay = rite.step != RiteStep.CHOOSE && rite.step != RiteStep.PAY
@@ -191,7 +187,7 @@ fun WishScreen(
                         RiteStep.OFFERINGS -> OfferingsStep(rite, viewModel.tray, festival, onPlace = viewModel::place, onSkip = viewModel::skipOfferings)
                         RiteStep.INCENSE -> IncenseStep(rite, onLight = { viewModel.light() }, onPlant = viewModel::plant)
                         RiteStep.WISH -> WishStep(viewModel, rite)
-                        RiteStep.PUA -> PuaStep(viewModel, rite, onGoOn = { blessed = true })
+                        RiteStep.PUA -> PuaStep(viewModel, rite, onGoOn = viewModel::receiveBlessing)
                         RiteStep.ACCEPTED, RiteStep.CAST -> AcceptedStep(viewModel, rite)
                         RiteStep.PAY -> cast?.let { WishCastStep(viewModel, it, units, onPremium = onPremium, onKeep = onKeep) }
                     }

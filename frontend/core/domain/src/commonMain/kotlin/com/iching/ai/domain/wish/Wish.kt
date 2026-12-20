@@ -44,6 +44,9 @@ data class WishInfo(
     val thankedAtMillis: Long?,
 )
 
+/** The vow as it was really made: a wish kept before blank vows were dropped may hold an empty one of the seeker's own. */
+val WishInfo.keptVow: WishVow? get() = vow.takeUnless { it == WishVow.OTHER && vowText.isNullOrBlank() }
+
 /** The free cast of a wish rite, before the sage reads it. */
 data class WishCast(
     val readingId: String,

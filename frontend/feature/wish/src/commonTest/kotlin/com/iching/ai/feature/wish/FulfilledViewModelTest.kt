@@ -82,4 +82,12 @@ class FulfilledViewModelTest {
         scheduler.advanceUntilIdle()
         assertTrue(vm.state.value!!.thanked)
     }
+
+    @Test
+    fun anOldBlankOtherVowIsShownAsNoVow() {
+        rows[4] = row().let { it.copy(wish = it.wish!!.copy(vow = WishVow.OTHER, vowText = null)) }
+        val vm = viewModel()
+        scheduler.advanceUntilIdle()
+        assertEquals(null, vm.state.value!!.vow)
+    }
 }

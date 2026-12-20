@@ -8,6 +8,7 @@ import com.iching.ai.domain.wish.Offering.ORANGES
 import com.iching.ai.domain.wish.Offering.SWEETS
 import com.iching.ai.domain.wish.Offering.TEA
 import kotlin.test.Test
+import kotlin.test.assertNull
 import kotlin.test.assertEquals
 
 class WishRiteTest {
@@ -92,5 +93,19 @@ class WishRiteTest {
     @Test fun stepsOutOfTurnChangeNothing() {
         val r = WishRite()
         assertEquals(r, r.light().plant().toss(PuaResult.SAK).place(CANDLE, tray).submitWish("x", null, null))
+    }
+
+    @Test fun anEmptyOtherVowIsNoVow() {
+        val r = WishRite(step = RiteStep.WISH).submitWish("ขอ", WishVow.OTHER, "  ")
+        assertNull(r.vow)
+        assertNull(r.vowText)
+    }
+
+    @Test fun everySakIsShownBeforeTheBlessing() {
+        val first = WishRite(step = RiteStep.PUA).toss(PuaResult.SAK)
+        assertEquals(RiteStep.PUA, first.page)
+        assertEquals(RiteStep.ACCEPTED, first.receiveBlessing().page)
+        val again = first.receiveBlessing().startCast().backToWish().submitWish("ขอใหม่", null, null).toss(PuaResult.SAK)
+        assertEquals(RiteStep.PUA, again.page)
     }
 }

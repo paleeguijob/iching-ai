@@ -3,6 +3,7 @@ package com.iching.ai.feature.journal
 import androidx.navigation3.runtime.NavKey
 import com.iching.ai.domain.wish.WishInfo
 import com.iching.ai.domain.wish.WishStatus
+import com.iching.ai.domain.wish.keptVow
 import com.iching.ai.navigation.WishFulfilledRoute
 import com.iching.ai.oracle.WishReadingSections
 import kotlin.time.Clock
@@ -239,7 +240,7 @@ private fun WishJournalDetail(
             style = MaterialTheme.typography.titleMedium,
             color = ZenColors.InkBlack,
         )
-        wish.vow?.let {
+        wish.keptVow?.let {
             Spacer(Modifier.height(4.dp))
             Text(w.vowPromise(wish.vowText ?: w.vow(it)), style = MaterialTheme.typography.bodySmall, color = ZenColors.InkSoft)
         }

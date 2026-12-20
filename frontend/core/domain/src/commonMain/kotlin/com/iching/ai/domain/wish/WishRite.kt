@@ -34,6 +34,8 @@ data class WishRite(
     val vow: WishVow? = null,
     val vowText: String? = null,
     val tosses: List<PuaResult> = emptyList(),
+    /** The seeker has seen the sak and gone on to the gods' yes. */
+    val blessed: Boolean = false,
 ) {
     private inline fun on(at: RiteStep, next: () -> WishRite) = if (step == at) next() else this
 
@@ -51,10 +53,12 @@ data class WishRite(
     fun plant() = on(RiteStep.INCENSE) { if (incenseLit < INCENSE_STICKS) this else copy(step = RiteStep.WISH) }
 
     fun submitWish(text: String, vow: WishVow?, vowText: String?) = on(RiteStep.WISH) {
+        val words = if (vow == WishVow.OTHER) vowText?.trim()?.take(MAX_VOW_CHARS)?.ifEmpty { null } else null
         copy(
             wish = text.trim().take(MAX_WISH_CHARS),
-            vow = vow,
-            vowText = if (vow == WishVow.OTHER) vowText?.trim()?.take(MAX_VOW_CHARS)?.ifEmpty { null } else null,
+            // A vow "of my own" left blank promises nothing.
+            vow = vow.takeUnless { it == WishVow.OTHER && words == null },
+            vowText = words,
             step = RiteStep.PUA,
         )
     }
@@ -66,5 +70,15 @@ data class WishRite(
     /** Back to the wish after a laugh or a no; the tosses so far are kept, since the server is told them all. */
     fun editWish() = on(RiteStep.PUA) { copy(step = RiteStep.WISH) }
 
+    /** "รับพร": from the blocks' sak on to the gods' yes. */
+    fun receiveBlessing() = on(RiteStep.ACCEPTED) { copy(blessed = true) }
+
     fun startCast() = on(RiteStep.ACCEPTED) { copy(step = RiteStep.CAST) }
+
+    /** The server answered the wish with a caring message: the wish is written, and the blocks thrown, again. */
+    fun backToWish() =
+        if (step == RiteStep.ACCEPTED || step == RiteStep.CAST) copy(step = RiteStep.WISH, blessed = false) else this
 }
+
+/** The screen to show: the sak stays with the blocks until the seeker goes on. */
+val WishRite.page: RiteStep get() = if (step == RiteStep.ACCEPTED && !blessed) RiteStep.PUA else step

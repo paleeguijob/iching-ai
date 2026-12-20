@@ -24,6 +24,7 @@ import com.iching.ai.session.FakeApi
 import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
+import com.iching.ai.domain.wish.page
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertEquals
@@ -501,5 +502,19 @@ class WishViewModelTest {
         vm.read()
         scheduler.advanceUntilIdle()
         assertFalse(vm.reading.value.reminderBlocked)
+    }
+
+    @Test
+    fun aSafetyReplyMakesTheNextSakShowAgain() {
+        api.wishCastResult = WishCastResult.Safety("self_harm", "โทร 1323")
+        val vm = viewModel(0, 0)
+        vm.toPua()
+        vm.tossAndLand()
+        vm.receiveBlessing()
+        vm.castNow()
+        scheduler.advanceUntilIdle()
+        vm.submitWish("ขอใหม่", null, null)
+        vm.tossAndLand()
+        assertEquals(RiteStep.PUA, vm.rite.value.page)
     }
 }

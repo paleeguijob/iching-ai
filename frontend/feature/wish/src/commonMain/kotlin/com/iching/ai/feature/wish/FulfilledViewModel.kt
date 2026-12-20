@@ -7,6 +7,7 @@ import com.iching.ai.domain.wish.WishCategory
 import com.iching.ai.domain.wish.WishInfo
 import com.iching.ai.domain.wish.WishStatus
 import com.iching.ai.domain.wish.WishVow
+import com.iching.ai.domain.wish.keptVow
 import com.iching.ai.domain.wish.daysBetween
 import com.iching.ai.domain.wish.thanked
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,7 +44,7 @@ class FulfilledViewModel(
             val wish = row.wish ?: return@launch
             _state.value = FulfilledUi(
                 category = wish.category,
-                vow = wish.vow,
+                vow = wish.keptVow,
                 vowText = wish.vowText,
                 days = daysBetween(row.createdAtMillis, wish.fulfilledAtMillis ?: now()),
                 thanked = wish.status == WishStatus.THANKED,

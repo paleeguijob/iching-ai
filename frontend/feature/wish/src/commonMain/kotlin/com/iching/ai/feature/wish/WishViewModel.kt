@@ -205,6 +205,9 @@ class WishViewModel(
         if (_rite.value.step == RiteStep.ACCEPTED) step("pua", skipped = false)
     }
 
+    /** On from the sak to the gods' yes. */
+    fun receiveBlessing() = _rite.update { it.receiveBlessing() }
+
     /** The free cast, once the gods accepted the wish; a second call while it runs does nothing. */
     fun castNow() {
         val r = _rite.value
@@ -225,7 +228,7 @@ class WishViewModel(
                     }
                     is WishCastResult.Safety -> {
                         _safety.value = res.message
-                        _rite.update { it.copy(step = RiteStep.WISH) }
+                        _rite.update { it.backToWish() }
                     }
                 }
             } catch (e: ApiException) {

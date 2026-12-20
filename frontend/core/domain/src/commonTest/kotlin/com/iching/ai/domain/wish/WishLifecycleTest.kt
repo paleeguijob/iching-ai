@@ -113,4 +113,11 @@ class SaveWishStatusTest {
         val journal = com.iching.ai.domain.FakeJournal(com.iching.ai.domain.fakeReading(1, "s1"))
         assertNull(SaveWishStatusUseCase(journal) { _, _, _ -> error("not a wish") }(1) { it.withdrawn() })
     }
+
+    @Test fun anOldBlankOtherVowReadsAsNone() {
+        val old = info(WishStatus.READ).copy(vow = WishVow.OTHER, vowText = null)
+        assertNull(old.keptVow)
+        assertEquals(WishVow.OTHER, old.copy(vowText = "สร้างศาลา").keptVow)
+        assertEquals(WishVow.MERIT, info(WishStatus.READ).keptVow)
+    }
 }
