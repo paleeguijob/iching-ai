@@ -6,13 +6,10 @@ import com.iching.ai.domain.wish.WishStatus
 import com.iching.ai.navigation.WishFulfilledRoute
 import com.iching.ai.oracle.WishReadingSections
 import kotlin.time.Clock
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.font.FontWeight
 import com.iching.ai.ui.components.ZenCard
 import com.iching.ai.feature.share.puaShareContent
 import com.iching.ai.feature.share.PuaShareSheet
 import com.iching.ai.domain.siamsi.PuaResult
-import com.iching.ai.domain.siamsi.PuaOutcome
 import com.iching.ai.domain.siamsi.PuaRite
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -93,6 +90,8 @@ import com.iching.ai.ui.strings.LocalAppLanguage
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.strings.formatShortDate
 import com.iching.ai.ui.strings.formatTime
+import com.iching.ai.oracle.PuaAnswerCard
+import com.iching.ai.ui.strings.answer
 import com.iching.ai.ui.theme.ZenColors
 import com.iching.ai.ui.theme.ZenSpacing
 import kotlinx.coroutines.flow.drop
@@ -127,7 +126,7 @@ fun JournalEntryScreen(
             }
             val e = entry ?: return@Column
             e.pua?.let { toss ->
-                PuaJournalDetail(e.reading, toss, viewModel::setOutcome, viewModel::logEvent)
+                PuaJournalDetail(e, toss, viewModel::setOutcome, viewModel::logEvent)
                 return@Column
             }
             e.wish?.let { wish ->
@@ -308,19 +307,21 @@ private fun WishJournalDetail(
     }
 }
 
-/** A moon-block entry: when, the question (or a silent prayer), the answer, and "did it come true?". */
+/** A moon-block entry: when, how it was asked, the question (or a silent prayer), the answer, and "did it come true?". */
 @Composable
 private fun PuaJournalDetail(
-    reading: Reading,
+    entry: JournalEntry,
     rite: PuaRite,
     onOutcome: (Outcome?, String?) -> Unit,
     log: (String, Map<String, String>) -> Unit,
 ) {
     var sharing by rememberSaveable { mutableStateOf(false) }
+    val reading = entry.reading
     val strings = LocalStrings.current
     val pua = strings.pua
     val lang = LocalAppLanguage.current
-    val shareable = rite.outcome == PuaOutcome.YES || rite.outcome == PuaOutcome.NO
+    // A laugh or a rite left halfway answered nothing: there is nothing to share, and nothing that could come true.
+    val answered = hasOutcomeQuestion(entry)
     Column(
         Modifier
             .fillMaxSize()
@@ -332,44 +333,34 @@ private fun PuaJournalDetail(
         Text(
             "${formatShortDate(reading.createdAtMillis, lang)} · ${formatTime(reading.createdAtMillis, lang)}",
             style = MaterialTheme.typography.bodySmall,
-            color = ZenColors.InkFaint,
+            color = ZenColors.InkSoft,
         )
         Spacer(Modifier.height(12.dp))
-        Text(pua.title, style = MaterialTheme.typography.labelLarge, color = ZenColors.CinnabarRed)
-        if (reading.question.isNotBlank()) {
-            Spacer(Modifier.height(4.dp))
-            Text("“${reading.question}”", style = MaterialTheme.typography.titleMedium, color = ZenColors.InkBlack)
-        }
+        Text("${pua.title} · ${pua.modeName(rite.mode)}", style = MaterialTheme.typography.labelLarge, color = ZenColors.CinnabarRed)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            if (reading.question.isBlank()) pua.silentPrayer else "“${reading.question}”",
+            style = MaterialTheme.typography.titleMedium,
+            color = ZenColors.InkBlack,
+        )
         Spacer(Modifier.height(16.dp))
-        ZenCard(Modifier.fillMaxWidth()) {
-            Text(
-                pua.headline(rite),
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                color = ZenColors.CinnabarRed,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Spacer(Modifier.height(4.dp))
-            rite.last?.let {
-                Text(pua.faces(it), style = MaterialTheme.typography.bodySmall, color = ZenColors.InkSoft, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-            }
-            Spacer(Modifier.height(12.dp))
-            Text(pua.journalMeaning(rite), style = MaterialTheme.typography.titleMedium, color = ZenColors.InkBlack, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-            pua.riteNote(rite)?.let {
-                Spacer(Modifier.height(8.dp))
-                Text(it, style = MaterialTheme.typography.bodySmall, color = ZenColors.InkSoft, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-            }
+        val outcome = rite.outcome
+        if (outcome != null) {
+            PuaAnswerCard(rite, pua.answer(outcome, reading.category, reading.question.isBlank(), reading.createdAtMillis), pua)
+        } else {
+            ZenCard { Text(pua.rowTitle(rite), style = MaterialTheme.typography.titleMedium, color = ZenColors.InkBlack) }
         }
-        // A laugh or a rite left halfway has no answer to share.
-        if (shareable) {
+        if (answered) {
             Spacer(Modifier.height(16.dp))
             ZenSecondaryButton(pua.share, onClick = { sharing = true }, modifier = Modifier.fillMaxWidth())
         }
-        Spacer(Modifier.height(24.dp))
-        OutcomeSection(reading.outcome, reading.outcomeNote, onOutcome)
+        if (answered) {
+            Spacer(Modifier.height(24.dp))
+            OutcomeSection(reading.outcome, reading.outcomeNote, onOutcome)
+        }
         Spacer(Modifier.height(40.dp))
     }
-    if (sharing && shareable) {
+    if (sharing && answered) {
         PuaShareSheet(puaShareContent(rite, reading.createdAtMillis, pua), log = log, onDismiss = { sharing = false })
     }
 }

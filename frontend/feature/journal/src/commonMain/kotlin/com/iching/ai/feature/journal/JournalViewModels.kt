@@ -23,6 +23,7 @@ import com.iching.ai.domain.model.QuestionCategory
 import com.iching.ai.domain.model.Reading
 import com.iching.ai.domain.repository.SiamSiRepository
 import com.iching.ai.domain.siamsi.PuaResult
+import com.iching.ai.domain.siamsi.PuaOutcome
 import com.iching.ai.domain.siamsi.PuaRite
 import com.iching.ai.domain.siamsi.SiamSiLevel
 import com.iching.ai.domain.siamsi.SiamSiPick
@@ -46,6 +47,7 @@ import com.iching.ai.session.AppSession
 import com.iching.ai.ui.strings.AppLanguageHolder
 import com.iching.ai.ui.strings.CommonStrings
 import com.iching.ai.ui.strings.JournalStrings
+import com.iching.ai.ui.strings.answer
 import com.iching.ai.ui.strings.formatMonth
 import com.iching.ai.ui.strings.stringsFor
 import kotlinx.coroutines.Dispatchers
@@ -74,13 +76,14 @@ data class JournalEntry(
 /** A Siam Si reading in the journal. [set] and [stick] are null when that set is no longer on the device. */
 data class SiamSiJournal(val pick: SiamSiPick, val set: SiamSiSet?, val stick: SiamSiStick?, val label: String)
 
-enum class JournalFilter { ALL, ICHING, SIAMSI, WISH }
+enum class JournalFilter { ALL, ICHING, SIAMSI, WISH, PUA }
 
 fun filterJournal(readings: List<Reading>, filter: JournalFilter): List<Reading> = when (filter) {
     JournalFilter.ALL -> readings
     JournalFilter.ICHING -> readings.filter { it.siamsi == null && it.pua == null && it.wish == null }
     JournalFilter.SIAMSI -> readings.filter { it.siamsi != null }
     JournalFilter.WISH -> readings.filter { it.wish != null }
+    JournalFilter.PUA -> readings.filter { it.pua != null }
 }
 
 /** "Guanyin slip 17 · Good · Interpreted" in the language of [strings]; [level] is null when the slip itself is no longer on the device. */
@@ -96,8 +99,7 @@ fun siamsiRowLabel(
 
 /** The row for [reading], or null for a cast whose hexagram cannot be found. */
 fun journalEntry(reading: Reading, hexagrams: Map<Int, Hexagram>, sets: Map<String, SiamSiSet>, strings: JournalStrings, common: CommonStrings): JournalEntry? {
-    // A toss has neither tab of its own: it shows under All only.
-    reading.pua?.let { return JournalEntry(reading, primary = null, relating = null, pua = PuaRite.of(it, reading.puaSaks)) }
+    reading.pua?.let { return JournalEntry(reading, primary = null, relating = null, pua = PuaRite.of(it, reading.puaSaks, reading.puaMode)) }
     val pick = reading.siamsi
     if (pick != null) {
         val set = sets[pick.setId]
@@ -135,6 +137,7 @@ fun journalMonths(entries: List<JournalEntry>, filter: JournalFilter, lang: AppL
                 JournalFilter.ICHING -> it.siamsi == null && it.pua == null && it.wish == null
                 JournalFilter.SIAMSI -> it.siamsi != null
                 JournalFilter.WISH -> it.wish != null
+                JournalFilter.PUA -> it.pua != null
             }
         }
         .groupBy { formatMonth(it.reading.createdAtMillis, lang) }
@@ -157,7 +160,7 @@ sealed interface JournalAction {
     /** The slip has no interpretation yet. */
     data class Interpret(val route: SiamSiRoute) : JournalAction
 
-    /** Toss the moon blocks again, with a new question. */
+    /** Toss the moon blocks again, on the same question asked the same way. */
     data class TossAgain(val route: PuaRoute) : JournalAction
 
     /** A wish cast but not paid for: back to screen 8 on the same cast, within the seven days. */
@@ -185,7 +188,9 @@ fun journalStatus(entry: JournalEntry): JournalStatus {
 /** The row's pill, or null where there is nothing to carry on: a year reading, or a slip whose set is gone. */
 fun journalAction(entry: JournalEntry, now: Long = Clock.System.now().toEpochMilliseconds()): JournalAction? {
     val reading = entry.reading
-    if (entry.pua != null) return JournalAction.TossAgain(PuaRoute())
+    entry.pua?.let {
+        return JournalAction.TossAgain(PuaRoute(reading.question, reading.category?.takeIf { c -> c.pickable }?.wire, it.mode.name))
+    }
     entry.wish?.let { wish ->
         // A wish's row carries on only where the seeker has something to do: hear the sage on an unpaid cast within
         // the seven days, answer the reminder, or give thanks.
@@ -207,6 +212,12 @@ fun journalAction(entry: JournalEntry, now: Long = Clock.System.now().toEpochMil
         return JournalAction.HearHermit(DivinationRoute(reading.question, reading.category?.wire, resumeId = reading.id))
     }
     return JournalAction.AskAgain(IChingRoute(reading.question, reading.category?.takeIf { it.pickable }?.wire))
+}
+
+/** Whether "did it come true?" makes sense: not for a laugh or a rite left halfway, which answered nothing. */
+fun hasOutcomeQuestion(entry: JournalEntry): Boolean {
+    val rite = entry.pua ?: return true
+    return rite.outcome == PuaOutcome.YES || rite.outcome == PuaOutcome.NO
 }
 
 /** The status line of a wish's row; never the wish itself, which a screen reader would read aloud with it. */
@@ -242,7 +253,8 @@ private fun journalHaystack(entry: JournalEntry, lang: AppLanguage, common: Comm
         }
         entry.pua?.let { r ->
             val pua = stringsFor(lang).pua
-            add(pua.journalTitle(r)); add(pua.headline(r)); add(pua.journalMeaning(r))
+            add(pua.title); add(pua.rowTitle(r)); add(pua.answerLine(r))
+            r.outcome?.let { add(pua.answer(it, entry.reading.category, entry.reading.question.isBlank(), entry.reading.createdAtMillis)) }
         }
         entry.reading.category?.let { add(common.category(it)); add(it.labelTh) }
         entry.wish?.let { add(stringsFor(lang).wish.category(it.category)); add(stringsFor(lang).wish.filterWish) }
@@ -276,6 +288,8 @@ sealed interface JournalUiState {
         val categories: List<QuestionCategory> = emptyList(),
         /** Whether any reading, before the search and the chip, is a wish: the wish tab shows only then. */
         val hasWishes: Boolean = false,
+        /** The same for moon-block tosses and their tab. */
+        val hasPua: Boolean = false,
     ) : JournalUiState {
         val isEmpty: Boolean get() = shownCount == 0 && hiddenCount == 0
     }
@@ -304,6 +318,7 @@ class JournalViewModel(
         val journalDays: Int?,
         val categories: List<QuestionCategory>,
         val hasWishes: Boolean,
+        val hasPua: Boolean,
     )
 
     private val base = combine(observeJournal(), session.status, languageHolder.language) { readings, status, lang ->
@@ -318,6 +333,7 @@ class JournalViewModel(
             journalDays = status.journalDays,
             categories = shown.mapNotNull { it.reading.category }.distinct().sortedBy { it.ordinal },
             hasWishes = shown.any { it.wish != null },
+            hasPua = shown.any { it.pua != null },
         )
     }
 
@@ -335,6 +351,7 @@ class JournalViewModel(
             journalDays = current.journalDays,
             categories = current.categories,
             hasWishes = current.hasWishes,
+            hasPua = current.hasPua,
         )
     }
         // Decoding and grouping every reading must not hold up the frame that opens this tab.
