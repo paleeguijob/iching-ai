@@ -62,6 +62,8 @@ fun FulfilledScreen(viewModel: FulfilledViewModel, onDone: () -> Unit) {
     var lit by rememberSaveable { mutableStateOf(false) }
     var sharing by rememberSaveable { mutableStateOf(false) }
     var burning by rememberSaveable { mutableStateOf(0) }
+    val missing by viewModel.missing.collectAsStateWithLifecycle()
+    LaunchedEffect(missing) { if (missing) onDone() }
     PlaySounds(viewModel.sounds)
     LaunchedEffect(lit) {
         if (!lit) return@LaunchedEffect

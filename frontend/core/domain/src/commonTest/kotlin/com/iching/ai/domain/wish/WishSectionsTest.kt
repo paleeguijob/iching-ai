@@ -84,4 +84,17 @@ class WishSectionsTest {
         )
         assertEquals(listOf("ทบทวนงาน ๓ เดือน", "พัก"), splitWishActions("๑ ทบทวนงาน ๓ เดือน ๒ พัก"))
     }
+
+    @Test
+    fun aNumberInsideATaskEqualToTheNextOneDoesNotStartIt() {
+        assertEquals(listOf("เขียนแผน", "ทบทวน ๓ เดือน", "พัก"), splitWishActions("๑ เขียนแผน ๒ ทบทวน ๓ เดือน ๓ พัก"))
+        assertEquals(listOf("ติดต่อ ๒ บริษัท", "โทรหาเพื่อน", "พัก"), splitWishActions("๑ ติดต่อ ๒ บริษัท ๒ โทรหาเพื่อน ๓ พัก"))
+        assertEquals(listOf("เขียนแผน", "ทบทวน ๓ เดือน"), splitWishActions("๑ เขียนแผน ๒ ทบทวน ๓ เดือน"))
+    }
+
+    @Test
+    fun aTaskThatBeginsLikeACountIsStillATask() {
+        assertEquals(listOf("เขียน", "วันนี้โทรหาเพื่อน", "ทบทวน ๒ ครั้ง"), splitWishActions("๑ เขียน ๒ วันนี้โทรหาเพื่อน ๓ ทบทวน ๒ ครั้ง"))
+        assertEquals(listOf("เขียน", "คุย", "ทบทวน ๓ เดือน"), splitWishActions("๑ เขียน ๒ คุย ๓ ทบทวน ๓ เดือน"))
+    }
 }

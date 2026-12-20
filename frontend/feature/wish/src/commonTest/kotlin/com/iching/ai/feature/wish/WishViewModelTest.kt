@@ -369,12 +369,10 @@ class WishViewModelTest {
         val at = com.iching.ai.domain.wish.wishRemindAt(1_000L, 1)
         assertEquals(Triple("w1", WishStatus.READ, at as Long?), api.wishStatuses.last())
         assertEquals(at, saved.values.single().wish!!.remindAtMillis)
-        assertEquals(at, reminded.last().wish!!.remindAtMillis)
         assertEquals("wish_reminder_set" to mapOf("months" to "1"), logged.last())
         vm.setReminder(null)
         scheduler.advanceUntilIdle()
         assertNull(saved.values.single().wish!!.remindAtMillis)
-        assertNull(reminded.last().wish!!.remindAtMillis)
         assertNull(api.wishStatuses.last().third)
     }
 
@@ -569,7 +567,6 @@ class WishViewModelTest {
         assertEquals(setOf(1), vm.reading.value.tasksDone)
         assertEquals(setOf(1), saved.values.single().wish!!.tasksDone)
         assertEquals(setOf(1), api.wishTasks.last())
-        assertEquals(setOf(1), reminded.last().wish!!.tasksDone)
         assertEquals("wish_task" to mapOf("done" to "true", "count" to "1", "total" to "3", "days" to "0"), logged.last())
         vm.toggleTask(1)
         scheduler.advanceUntilIdle()

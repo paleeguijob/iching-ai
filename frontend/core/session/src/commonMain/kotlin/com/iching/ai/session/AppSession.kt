@@ -13,6 +13,7 @@ import com.iching.ai.domain.repository.FailureReason
 import com.iching.ai.domain.repository.JournalRepository
 import com.iching.ai.domain.repository.OracleApi
 import com.iching.ai.domain.repository.SettingsRepository
+import com.iching.ai.domain.wish.WishRows
 import com.iching.ai.platform.NativeBridges
 import com.iching.ai.platform.NativeException
 import com.iching.ai.platform.awaitNative
@@ -60,6 +61,8 @@ class AppSession(
     private val onJournalMerged: suspend () -> Unit = {},
     /** Runs while the journal is still whole, just before it is wiped from this device. */
     private val beforeJournalCleared: suspend () -> Unit = {},
+    /** Held while the journal is wiped, so a wish still being saved neither comes back nor sets an alarm. */
+    private val wishRows: WishRows = WishRows(),
 ) {
     private val _status = MutableStateFlow(AccountStatus.UNKNOWN_FREE)
     val status: StateFlow<AccountStatus> = _status.asStateFlow()
@@ -456,6 +459,11 @@ class AppSession(
         false
     }
 
+    private suspend fun clearJournal() = wishRows.hold {
+        attempt("before_journal_cleared") { beforeJournalCleared() }
+        journal.clear()
+    }
+
     /**
      * Leaves the Apple/Google account and starts a fresh anonymous session. The journal on this device
      * belongs to that account (the server keeps it), so it is cleared here and comes back on the next sign-in;
@@ -466,8 +474,7 @@ class AppSession(
         purchaserUid = null
         unmergedToken = null
         bridges.auth.signOut()
-        attempt("before_journal_cleared") { beforeJournalCleared() }
-        journal.clear()
+        clearJournal()
         _account.value = null
         _status.value = AccountStatus.UNKNOWN_FREE
         _online.value = false
@@ -490,8 +497,7 @@ class AppSession(
         purchaserUid = null
         unmergedToken = null
         bridges.auth.signOut()
-        attempt("before_journal_cleared") { beforeJournalCleared() }
-        journal.clear()
+        clearJournal()
         settings.clear()
         if (pushWasOn) {
             settings.update { it.copy(dailyPushEnabled = false, dailyPushSynced = false) }

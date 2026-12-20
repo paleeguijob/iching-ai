@@ -106,9 +106,9 @@ class WishViewModel(
     private val hexagram: suspend (Int) -> Hexagram? = { null },
     /** Reads a wish back from the journal, for [resume]. */
     private val load: suspend (Long) -> Reading? = { null },
-    /** Changes a wish kept in the journal, on the device and then the server; answers it as saved. */
+    /** Changes a wish kept in the journal, on the device with its alarms and then the server; answers it as saved. */
     private val saveStatus: suspend (Long, (WishInfo) -> WishInfo) -> Reading? = { _, _ -> null },
-    /** Sets the device's own reminder to match a saved wish. */
+    /** Sets the device's own reminder for a wish just read, before anything else may take its time. */
     private val remind: suspend (Reading) -> Unit = {},
     /** Whether notifications may show, asking the system for them first if they were never allowed. */
     private val notificationsAllowed: suspend () -> Boolean = { true },
@@ -494,10 +494,7 @@ class WishViewModel(
     /** Changes the wish from the row as it stands, so a tick and a reminder never write over each other. */
     private suspend fun changeWish(change: (WishInfo) -> WishInfo): Reading? {
         val id = journal?.id ?: return null
-        return saveStatus(id, change)?.also {
-            journal = it
-            remind(it)
-        }
+        return saveStatus(id, change)?.also { journal = it }
     }
 
     /** Ticks or unticks one of the sage's things to do. */

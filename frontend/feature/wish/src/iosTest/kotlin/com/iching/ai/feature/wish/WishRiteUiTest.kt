@@ -162,4 +162,13 @@ class WishRiteUiTest {
         onNodeWithText(wish.shareFulfilled).assertExists()
         onNodeWithText(wish.backToJournal).assertExists()
     }
+
+    @Test
+    fun theThanksPageOfADeletedWishCloses() = runComposeUiTest {
+        var closed = 0
+        val viewModel = FulfilledViewModel(journalId = 4, load = { null }, log = { _, _ -> }, now = { 3 }, saveStatus = { _, _ -> null })
+        show { FulfilledScreen(viewModel, onDone = { closed++ }) }
+        settle(200)
+        assertEquals(1, closed)
+    }
 }

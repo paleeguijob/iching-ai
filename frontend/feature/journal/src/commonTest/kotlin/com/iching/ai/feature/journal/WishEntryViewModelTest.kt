@@ -27,6 +27,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -48,6 +49,10 @@ class WishEntryViewModelTest {
     @BeforeTest fun setUp() = Dispatchers.setMain(StandardTestDispatcher(scheduler))
     @AfterTest fun tearDown() = Dispatchers.resetMain()
 
+    /** The server's answer to a change, held back when a test wants it slow. */
+    private var answer = CompletableDeferred(Unit)
+    private var deleted = false
+
     private var row = Reading(
         id = 4, question = "คำขอลับ", createdAtMillis = 0, lines = List(6) { LineType.YOUNG_YANG }, primaryId = 1, relatingId = null,
         interpretation = "[ทางของคำขอ] มีทาง [จังหวะเวลา] รอ [สิ่งที่ควรทำ] ๑ เขียน ๒ คุย ๓ ช่วย [สิ่งที่ต้องระวัง] ใจร้อน [อ้างอิง] กวาที่ ๑",
@@ -57,7 +62,7 @@ class WishEntryViewModelTest {
 
     private fun viewModel(): JournalEntryViewModel {
         val journal = object : JournalRepository by FakeJournal() {
-            override suspend fun get(id: Long): Reading? = row.takeIf { it.id == id }
+            override suspend fun get(id: Long): Reading? = row.takeIf { it.id == id && !deleted }
             override suspend fun save(reading: Reading): Long = reading.id.also { row = reading }
         }
         val hexagrams = object : HexagramRepository {
@@ -75,9 +80,8 @@ class WishEntryViewModelTest {
             SaveOutcomeUseCase(journal) { _, _, _ -> }, noSets,
             AppLanguageHolder(ObserveSettingsUseCase(NoSettings), flowOf(false), TestScope(scheduler).backgroundScope),
             log = { n, p -> logged += n to p },
-            saveWishStatus = SaveWishStatusUseCase(journal) { _, _ -> },
+            saveWishStatus = SaveWishStatusUseCase(journal, remind = { reminded += it }) { _, _ -> answer.await() },
             now = { 7 * DAY },
-            remind = { reminded += it },
         )
     }
 
@@ -116,5 +120,30 @@ class WishEntryViewModelTest {
         scheduler.advanceUntilIdle()
         assertTrue(logged.isEmpty())
         assertEquals(setOf(0), row.wish!!.tasksDone)
+    }
+
+    @Test
+    fun aTickRightAfterNotYetStays() {
+        val vm = viewModel()
+        vm.open()
+        answer = CompletableDeferred()
+        vm.wishNotYet()
+        scheduler.advanceUntilIdle()
+        vm.toggleTask(2)
+        answer.complete(Unit)
+        scheduler.advanceUntilIdle()
+        assertEquals(setOf(0, 2), vm.entry.value!!.wish!!.tasksDone)
+        assertEquals(row.wish, vm.entry.value!!.wish)
+        assertTrue(vm.snoozed.value)
+    }
+
+    @Test
+    fun aReadingThatIsGoneSaysSo() {
+        val vm = viewModel()
+        vm.open()
+        assertEquals(false, vm.missing.value)
+        deleted = true
+        vm.open()
+        assertTrue(vm.missing.value)
     }
 }

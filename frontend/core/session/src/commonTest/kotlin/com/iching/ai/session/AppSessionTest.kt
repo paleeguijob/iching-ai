@@ -12,15 +12,18 @@ import com.iching.ai.domain.model.StoreProduct
 import com.iching.ai.domain.model.StreakState
 import com.iching.ai.domain.repository.FailureReason
 import com.iching.ai.domain.repository.SettingsRepository
+import com.iching.ai.domain.wish.WishRows
 import com.iching.ai.platform.NativeBridges
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
@@ -43,6 +46,8 @@ class AppSessionTest {
 
     private var merges = 0
 
+    private val wishRows = WishRows()
+
     /** Whether the journal was already empty each time the session said it was about to clear it. */
     private val clearedBefore = mutableListOf<Boolean>()
 
@@ -51,6 +56,7 @@ class AppSessionTest {
             NativeBridges(auth, purchases, NoAds, NoAnalytics, NoNotifications), FirebaseApiSession(auth), api, journal, settings, scope,
             onJournalMerged = { merges++ },
             beforeJournalCleared = { clearedBefore += journal.cleared },
+            wishRows = wishRows,
         )
     }
 
@@ -275,4 +281,24 @@ class AppSessionTest {
         assertTrue(session.deleteAccount().isSuccess)
         assertEquals(listOf(false), clearedBefore)
     }
+
+    private fun TestScope.waitsForAWishBeingSaved(leave: suspend (AppSession) -> Unit) {
+        val session = started()
+        val saved = CompletableDeferred<Unit>()
+        backgroundScope.launch { wishRows.hold { saved.await() } }
+        testScheduler.runCurrent()
+        backgroundScope.launch { leave(session) }
+        testScheduler.runCurrent()
+        assertEquals(emptyList(), clearedBefore)
+        assertEquals(false, journal.cleared)
+        saved.complete(Unit)
+        testScheduler.runCurrent()
+        assertTrue(journal.cleared)
+    }
+
+    @Test
+    fun signingOutWaitsForAWishBeingSaved() = runTest { waitsForAWishBeingSaved { it.signOut() } }
+
+    @Test
+    fun deletingTheAccountWaitsForAWishBeingSaved() = runTest { waitsForAWishBeingSaved { it.deleteAccount() } }
 }

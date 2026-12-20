@@ -86,8 +86,10 @@ class WishReminderWorker(context: Context, params: WorkerParameters) : Coroutine
             WorkManager.getInstance(context).enqueueUniqueWork(workName(readingId), ExistingWorkPolicy.REPLACE, request)
         }
 
+        /** Drops a reminder still to come, and takes away the one already shown. */
         fun cancel(context: Context, readingId: String) {
             WorkManager.getInstance(context).cancelUniqueWork(workName(readingId))
+            NotificationManagerCompat.from(context).cancel(workName(readingId), 0)
         }
     }
 }

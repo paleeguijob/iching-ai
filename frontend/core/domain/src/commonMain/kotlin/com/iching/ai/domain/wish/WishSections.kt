@@ -12,9 +12,21 @@ private val LINE_ITEM = Regex("""(?:^|\n)[ \t]*([๑-๙1-9])[.)]?\s+""")
 
 private fun digit(c: Char): Int = if (c in '1'..'9') c - '0' else c - '๐'
 
+/** What a number inside a task counts: "๓ เดือน", "๒ บริษัท". */
+private val COUNTED = Regex(
+    """(?:วินาที|นาที|ชั่วโมง|วัน|คืน|สัปดาห์|อาทิตย์|เดือน|ปี|ครั้ง|รอบ|หน|คน|ท่าน|บริษัท|แห่ง|ที่|ข้อ|เรื่อง|อย่าง|สิ่ง|ชิ้น|อัน|ใบ|เล่ม|หน้า|บท|บาท|เท่า|ส่วน|ช่วง|ขั้น|ทาง|งาน|โครงการ|เปอร์เซ็นต์|%)""",
+)
+
+/** Whether the number of [m] counts something; [whole] wants the counted word to stand alone ("๓ เดือน", not "๓ วันนี้"). */
+private fun counts(text: String, m: MatchResult, whole: Boolean): Boolean {
+    val word = COUNTED.matchAt(text, m.range.last + 1) ?: return false
+    return !whole || text.getOrNull(word.range.last + 1)?.isWhitespace() != false
+}
+
 /**
  * The things to do, one each. A number starts an item only when it is the next one counted from ๑, so "ทบทวน ๓ เดือน"
- * stays inside its item; numbers that open their own lines are trusted over any inside the text.
+ * stays inside its item; numbers that open their own lines are trusted over any inside the text. Written in one
+ * line, a number that counts something ("๓ เดือน") gives way to the same number further on.
  */
 fun splitWishActions(text: String): List<String> {
     fun starts(pattern: Regex): List<MatchResult> {
@@ -31,7 +43,20 @@ fun splitWishActions(text: String): List<String> {
             at = m.range.last
         }
     }
-    val items = starts(LINE_ITEM).takeIf { it.size >= 2 } ?: starts(ITEM)
+    fun inline(): List<MatchResult> {
+        val all = generateSequence(ITEM.find(text)) { ITEM.find(text, it.range.last) }.toList()
+        val found = mutableListOf<MatchResult>()
+        fun after(m: MatchResult?, n: Int) = all.filter { digit(it.groupValues[1][0]) == n && (m == null || it.range.first >= m.range.last) }
+        while (true) {
+            val n = found.size + 1
+            val same = after(found.lastOrNull(), n)
+            val first = same.firstOrNull() ?: return found
+            // A later one is taken only if it does not skip over the item after it.
+            val plain = same.firstOrNull { !counts(text, it, whole = false) && (after(it, n + 1).isNotEmpty() || after(first, n + 1).isEmpty()) }
+            found += plain ?: first.takeUnless { counts(text, it, whole = true) } ?: return found
+        }
+    }
+    val items = starts(LINE_ITEM).takeIf { it.size >= 2 } ?: inline()
     return items.mapIndexed { i, m ->
         text.substring(m.range.last + 1, items.getOrNull(i + 1)?.range?.first ?: text.length).trim()
     }.filter { it.isNotEmpty() }.ifEmpty { listOf(text.trim()) }

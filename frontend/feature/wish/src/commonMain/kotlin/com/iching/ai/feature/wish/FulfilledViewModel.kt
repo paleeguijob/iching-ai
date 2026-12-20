@@ -37,8 +37,6 @@ class FulfilledViewModel(
     private val saveStatus: suspend (Long, (WishInfo) -> WishInfo) -> Reading?,
     private val log: (String, Map<String, String>) -> Unit,
     private val now: () -> Long,
-    /** Clears the device's reminder once the wish is closed. */
-    private val remind: suspend (Reading) -> Unit = {},
     soundEnabled: Flow<Boolean> = flowOf(true),
 ) : ViewModel() {
     private val sound = WishSounds(soundEnabled.stateIn(viewModelScope, SharingStarted.Eagerly, true))
@@ -49,10 +47,18 @@ class FulfilledViewModel(
     val state: StateFlow<FulfilledUi?> = _state.asStateFlow()
     private var lighting = false
 
+    private val _missing = MutableStateFlow(false)
+    /** The wish is no longer in the journal: its page has nothing to show. */
+    val missing: StateFlow<Boolean> = _missing.asStateFlow()
+
     init {
         viewModelScope.launch {
-            val row = load(journalId) ?: return@launch
-            val wish = row.wish ?: return@launch
+            val row = load(journalId)
+            val wish = row?.wish
+            if (wish == null) {
+                _missing.value = true
+                return@launch
+            }
             _state.value = FulfilledUi(
                 category = wish.category,
                 vow = wish.keptVow,
@@ -71,8 +77,10 @@ class FulfilledViewModel(
         if (ui.thanked || lighting) return
         lighting = true
         viewModelScope.launch {
-            val saved = saveStatus(journalId) { it.thanked(now()) } ?: return@launch
-            remind(saved)
+            if (saveStatus(journalId) { it.thanked(now()) } == null) {
+                _missing.value = true
+                return@launch
+            }
             _state.value = ui.copy(thanked = true)
             sound.play(ZenSound.WIND_CHIME)
             log("wish_outcome", mapOf("outcome" to "thanked", "days" to ui.days.toString()))

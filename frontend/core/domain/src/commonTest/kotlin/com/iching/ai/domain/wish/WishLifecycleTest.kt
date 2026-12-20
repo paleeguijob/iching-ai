@@ -149,4 +149,50 @@ class SaveWishStatusTest {
         assertEquals(WishVow.OTHER, old.copy(vowText = "สร้างศาลา").keptVow)
         assertEquals(WishVow.MERIT, info(WishStatus.READ).keptVow)
     }
+
+    /** The alarms as the device holds them, and the use cases that change them. */
+    private class Device(val journal: com.iching.ai.domain.repository.JournalRepository, server: suspend (WishInfo) -> Unit) {
+        val rows = WishRows()
+        val alarms = mutableMapOf<String, Long?>()
+        val save = SaveWishStatusUseCase(journal, rows, remind = { alarms[it.serverId!!] = it.wish!!.remindAtMillis }) { _, w -> server(w) }
+        val delete = com.iching.ai.domain.usecase.DeleteReadingUseCase(journal, forgetWish = { alarms -= it }, rows = rows) {}
+    }
+
+    @Test
+    fun leavingThePageWhileTheServerIsSlowLosesNothing() = kotlinx.coroutines.test.runTest {
+        val answer = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val sent = mutableListOf<WishInfo>()
+        val device = Device(com.iching.ai.domain.FakeJournal(read)) { answer.await(); sent += it }
+        val page = launch { device.save(1) { it.copy(remindAtMillis = null) } }
+        testScheduler.runCurrent()
+        assertEquals(mapOf<String, Long?>("w1" to null), device.alarms, "set before the server is asked")
+        page.cancel()
+        answer.complete(Unit)
+        testScheduler.advanceUntilIdle()
+        assertEquals(listOf<Long?>(null), sent.map { it.remindAtMillis }, "and the server still hears of it")
+    }
+
+    @Test
+    fun aWishDeletedWhileTheServerIsSlowStaysSilent() = kotlinx.coroutines.test.runTest {
+        val answer = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val device = Device(com.iching.ai.domain.FakeJournal(read)) { answer.await() }
+        launch { device.save(1) { it.toggleTask(0) } }
+        testScheduler.runCurrent()
+        device.delete(1)
+        answer.complete(Unit)
+        testScheduler.advanceUntilIdle()
+        assertTrue(device.alarms.isEmpty())
+    }
+
+    @Test
+    fun aWishDeletedWhileATickIsBeingWrittenDoesNotComeBack() = kotlinx.coroutines.test.runTest {
+        val kept = com.iching.ai.domain.FakeJournal(read)
+        val device = Device(SlowJournal(kept)) {}
+        launch { device.save(1) { it.toggleTask(0) } }
+        kotlinx.coroutines.delay(5)
+        device.delete(1)
+        testScheduler.advanceUntilIdle()
+        assertTrue(kept.readings.isEmpty())
+        assertTrue(device.alarms.isEmpty())
+    }
 }

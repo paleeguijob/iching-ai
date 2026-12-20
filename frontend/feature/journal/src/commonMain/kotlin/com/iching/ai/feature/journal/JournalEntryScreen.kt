@@ -112,6 +112,8 @@ fun JournalEntryScreen(
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     // Shown again after the hermit was asked from the list beside it, the reading has new words.
     LaunchedEffect(viewModel) { viewModel.load() }
+    val missing by viewModel.missing.collectAsStateWithLifecycle()
+    LaunchedEffect(missing) { if (missing) onDeleted() }
     PaperBackground(showMountains = false, painted = onBack != null) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             WarmTopBar(journal.title.takeIf { onBack != null }.orEmpty(), onBack = onBack, modifier = Modifier.padding(horizontal = ZenSpacing.screen).padding(bottom = 8.dp)) {

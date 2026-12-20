@@ -48,10 +48,7 @@ class FulfilledViewModelTest {
         saveStatus = { id, change -> rows[id]?.let { r -> r.copy(wish = change(r.wish!!)).also { rows[id] = it } } },
         log = { n, p -> logged += n to p },
         now = { 46 * DAY },
-        remind = { reminded += it },
     )
-
-    private val reminded = mutableListOf<Reading>()
 
     @Test
     fun showsTheVowAndHowLongItTook() {
@@ -75,7 +72,6 @@ class FulfilledViewModelTest {
         vm.lightThanks()
         scheduler.advanceUntilIdle()
         assertEquals(WishStatus.THANKED, rows[4]!!.wish!!.status)
-        assertEquals(WishStatus.THANKED, reminded.single().wish!!.status)
         assertEquals(46 * DAY, rows[4]!!.wish!!.thankedAtMillis)
         assertTrue(vm.state.value!!.thanked)
         assertEquals(listOf("wish_outcome" to mapOf("outcome" to "thanked", "days" to "45")), logged)
@@ -115,5 +111,24 @@ class FulfilledViewModelTest {
     fun theChimeRingsOnceWhenTheThanksAreKept() {
         assertEquals(listOf(ZenSound.WIND_CHIME), heardWhileThanking(sound = true))
         assertEquals(emptyList(), heardWhileThanking(sound = false))
+    }
+
+    @Test
+    fun aWishThatIsGoneSaysSo() {
+        val vm = viewModel()
+        scheduler.advanceUntilIdle()
+        assertTrue(vm.missing.value)
+    }
+
+    @Test
+    fun aWishDeletedBeforeTheThanksSaysSo() {
+        rows[4] = row()
+        val vm = viewModel()
+        scheduler.advanceUntilIdle()
+        assertEquals(false, vm.missing.value)
+        rows.clear()
+        vm.lightThanks()
+        scheduler.advanceUntilIdle()
+        assertTrue(vm.missing.value)
     }
 }

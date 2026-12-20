@@ -62,6 +62,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
 
@@ -390,11 +391,13 @@ class JournalEntryViewModel(
     private val log: (String, Map<String, String>) -> Unit = { _, _ -> },
     private val saveWishStatus: SaveWishStatusUseCase? = null,
     private val now: () -> Long = { Clock.System.now().toEpochMilliseconds() },
-    /** Sets or clears the device's reminder to match a wish just changed. */
-    private val remind: suspend (Reading) -> Unit = {},
 ) : ViewModel() {
     private val _entry = MutableStateFlow<JournalEntry?>(null)
     val entry: StateFlow<JournalEntry?> = _entry.asStateFlow()
+
+    private val _missing = MutableStateFlow(false)
+    /** The reading is no longer in the journal (deleted, or another account's): its page has nothing to show. */
+    val missing: StateFlow<Boolean> = _missing.asStateFlow()
 
     /** "ยังไม่สมหวัง" was just tapped: the page says when it will ask again. */
     private val _snoozed = MutableStateFlow(false)
@@ -408,8 +411,8 @@ class JournalEntryViewModel(
         val at = now()
         viewModelScope.launch {
             val saved = save(current.reading.id) { change(it, at) } ?: return@launch
-            remind(saved)
-            _entry.value = current.copy(reading = current.reading.copy(wish = saved.wish))
+            // The server may have taken its time: tasks ticked meanwhile are on the page already and stay.
+            _entry.update { e -> e?.copy(reading = e.reading.copy(wish = saved.wish?.copy(tasksDone = e.wish?.tasksDone.orEmpty()))) }
             log("wish_outcome", mapOf("outcome" to outcome, "days" to daysBetween(current.reading.createdAtMillis, at).toString()))
             then()
         }
@@ -431,7 +434,6 @@ class JournalEntryViewModel(
         _entry.value = current.copy(reading = current.reading.copy(wish = wish.toggleTask(index)))
         viewModelScope.launch {
             val saved = save(current.reading.id) { it.toggleTask(index) } ?: return@launch
-            remind(saved)
             val (name, params) = wishTaskEvent(saved, index, now())
             log(name, params)
         }
@@ -450,7 +452,11 @@ class JournalEntryViewModel(
     /** Reads the entry from the device; called each time its page comes into view. */
     fun load() {
         viewModelScope.launch {
-            val reading = getReading(id, languageHolder.language.value) ?: return@launch
+            val reading = getReading(id, languageHolder.language.value)
+            if (reading == null) {
+                _missing.value = true
+                return@launch
+            }
             val byId = getHexagrams().associateBy { it.id }
             _entry.value = journalEntry(reading, byId, setsFor(listOf(reading), siamsiSets), languageHolder.strings.journal, languageHolder.strings.common)
             logWaiting(reading)

@@ -1,5 +1,6 @@
 package com.iching.ai.di
 
+import com.iching.ai.domain.wish.WishRows
 import com.iching.ai.domain.wish.wishTasks
 import kotlinx.coroutines.flow.map
 import com.iching.ai.navigation.PuaRoute
@@ -86,12 +87,13 @@ val domainModule = module {
     factoryOf(::ObserveJournalUseCase)
     factoryOf(::GetReadingUseCase)
     factoryOf(::SaveReadingUseCase)
-    factory { DeleteReadingUseCase(get(), forgetWish = get<WishReminders>()::cancel, get<OracleApi>()::deleteReading) }
+    factory { DeleteReadingUseCase(get(), forgetWish = get<WishReminders>()::cancel, rows = get(), deleteOnServer = get<OracleApi>()::deleteReading) }
     factory { SaveOutcomeUseCase(get(), get<OracleApi>()::saveOutcome) }
+    single { WishRows() }
     // One for the whole app: it keeps quick changes to a wish in order.
     single {
         val api = get<OracleApi>()
-        SaveWishStatusUseCase(get()) { id, wish -> api.saveWishStatus(id, wish.status, wish.remindAtMillis, wish.tasksDone) }
+        SaveWishStatusUseCase(get(), get(), remind = get<WishReminders>()::schedule) { id, wish -> api.saveWishStatus(id, wish.status, wish.remindAtMillis, wish.tasksDone) }
     }
     factory { FilterJournalUseCase() }
     factoryOf(::ObserveSettingsUseCase)
@@ -113,8 +115,9 @@ fun platformModule(bridges: NativeBridges): Module = module {
             journal = get(),
             settings = get(),
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
+            wishRows = get(),
             beforeJournalCleared = { get<WishReminders>().cancelAll(get<JournalRepository>().observeAll().first()) },
-            onJournalMerged = { get<WishReminders>().resync(get<JournalRepository>().observeAll().first()) },
+            onJournalMerged = { get<WishRows>().hold { get<WishReminders>().resync(get<JournalRepository>().observeAll().first()) } },
         )
     }
     single {
@@ -286,7 +289,7 @@ val presentationModule = module {
         )
     }
     viewModelOf(::JournalViewModel)
-    viewModel { params -> JournalEntryViewModel(params.get(), get(), get(), get(), get(), get(), get(), get<AppSession>()::log, get<SaveWishStatusUseCase>(), remind = get<WishReminders>()::schedule) }
+    viewModel { params -> JournalEntryViewModel(params.get(), get(), get(), get(), get(), get(), get(), get<AppSession>()::log, get<SaveWishStatusUseCase>()) }
     viewModel { params ->
         val journal = get<JournalRepository>()
         val save = get<SaveWishStatusUseCase>()
@@ -296,14 +299,13 @@ val presentationModule = module {
             saveStatus = { id, change -> save(id, change) },
             log = get<AppSession>()::log,
             now = { Clock.System.now().toEpochMilliseconds() },
-            remind = get<WishReminders>()::schedule,
             soundEnabled = get<SettingsRepository>().settings.map { it.soundEnabled },
         )
     }
     viewModel {
         SettingsViewModel(
             get(), get(), get(), get(), get(),
-            resyncWishReminders = { get<WishReminders>().resync(get<JournalRepository>().observeAll().first()) },
+            resyncWishReminders = { get<WishRows>().hold { get<WishReminders>().resync(get<JournalRepository>().observeAll().first()) } },
             testWishReminder = {
                 val newest = get<JournalRepository>().observeAll().first().maxByOrNull { it.createdAtMillis }
                 if (newest != null) {
