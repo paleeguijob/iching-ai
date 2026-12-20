@@ -15,7 +15,7 @@ class PuaShareContentTest {
         assertTrue(card.confirmed)
         assertEquals("ศักดิ์ครบสาม · เทพตอบรับ", card.headline)
         assertEquals("ใช่ หรือทำได้", card.meaning)
-        assertEquals("คว่ำหนึ่ง หงายหนึ่ง", card.faces)
+        assertEquals("หงายหนึ่ง คว่ำหนึ่ง", card.faces)
         assertEquals("หัวเราะ · ยังไม่ตอบ", puaShareContent(PuaRite.of(PuaResult.LAUGH, 2), TH_STRINGS.pua).headline)
     }
 

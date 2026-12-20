@@ -1,5 +1,6 @@
 package com.iching.ai.ui.strings
 
+import com.iching.ai.domain.siamsi.PuaMode
 import com.iching.ai.domain.siamsi.PuaResult
 import com.iching.ai.domain.siamsi.PuaRite
 import com.iching.ai.domain.model.AppLanguage
@@ -106,7 +107,7 @@ class LocalizationBaselineTest {
         is StoreProduct -> value.kind.name + if (value.trialDays != null) "+trial" else ""
         is TimeZone -> value.id
         is ReadingSection -> value.label
-        is PuaRite -> value.tosses.joinToString("-") { it.name.lowercase() }
+        is PuaRite -> value.tosses.joinToString("-") { it.name.lowercase() } + if (value.mode == PuaMode.QUICK) "@quick" else ""
         is String -> "text"
         is List<*> -> "[" + value.joinToString(",") + "]"
         else -> value.toString()
@@ -124,7 +125,7 @@ class LocalizationBaselineTest {
         val PUA_RITES = listOf(
             PuaRite.of(PuaResult.SAK, 1), PuaRite.of(PuaResult.SAK, 2), PuaRite.of(PuaResult.SAK, 3),
             PuaRite.of(PuaResult.LAUGH, 0), PuaRite.of(PuaResult.LAUGH, 2), PuaRite.of(PuaResult.NO, 0), PuaRite.of(PuaResult.NO, 1),
-        )
+        ) + listOf(PuaResult.SAK to 1, PuaResult.LAUGH to 0, PuaResult.NO to 0).map { (last, saks) -> PuaRite.of(last, saks, PuaMode.QUICK) }
         /** 2026-11-20 14:05 in Bangkok. */
         const val SAMPLE_MILLIS = 1_795_158_300_000L
         val PRODUCTS = listOf(
