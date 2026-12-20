@@ -788,7 +788,7 @@ wish.remindNone	ไม่ต้องเตือน	No reminder
 wish.remindTitle	เตือนให้กลับมาดู	Remind me to look again
 wish.reminderTitle	คำขอของท่าน	Your wish
 wish.remindersSetting	เตือนคำขอ	Wish reminders
-wish.remindersSettingSubtitle	ถามว่าคำขอสมหวังหรือยัง เมื่อถึงเวลาที่ท่านเลือกไว้	Asks whether a wish came true, at the time you chose
+wish.remindersSettingSubtitle	ถามถึงสิ่งที่ควรทำเมื่อครบ ๗ วัน และถามผลเมื่อถึงเวลาที่ท่านเลือกไว้	Asks about your tasks after 7 days, and about the outcome when you chose
 wish.retry	ลองอีกครั้ง	Try again
 wish.sectionActions	สิ่งที่ท่านควรทำ	What to do
 wish.sectionCaution	สิ่งที่ต้องระวัง	What to watch for
@@ -919,6 +919,14 @@ wish.vow(ORANGES)	ถวายส้ม	Offer oranges
 wish.vow(HELP)	ช่วยเหลือผู้อื่น	Help others
 wish.vow(OTHER)	อื่น ๆ	Something else
 wish.vowPromise(text)	คำมั่นที่ท่านให้ไว้: ‹x›	Your promise: ‹x›
+wish.weekBody(1)	นักพรตฝากสิ่งที่ควรทำไว้ ๑ ข้อ ท่านได้ลงมือข้อไหนแล้วบ้าง	The sage left you one thing to do. Have you started it?
+wish.weekBody(3)	นักพรตฝากสิ่งที่ควรทำไว้ ๓ ข้อ ท่านได้ลงมือข้อไหนแล้วบ้าง	The sage left you 3 things to do. Which have you started?
+wish.weekTitle(WORK)	ครบ ๗ วันของคำขอเรื่องการงาน	7 days since your wish about work
+wish.weekTitle(MONEY)	ครบ ๗ วันของคำขอเรื่องการเงิน	7 days since your wish about money
+wish.weekTitle(LOVE)	ครบ ๗ วันของคำขอเรื่องความรัก	7 days since your wish about love
+wish.weekTitle(HEALTH)	ครบ ๗ วันของคำขอเรื่องสุขภาพ	7 days since your wish about health
+wish.weekTitle(FAMILY)	ครบ ๗ วันของคำขอเรื่องครอบครัว	7 days since your wish about family
+wish.weekTitle(STUDY)	ครบ ๗ วันของคำขอเรื่องการเรียน · สอบ	7 days since your wish about study and exams
 year.askHermit	ถามนักพรตเรื่องปีนี้	Ask the hermit about this year
 year.inactive	ช่วงเสี่ยงทายกวาประจำปีสิ้นสุดแล้ว	The year hexagram period has ended.
 year.loading	กำลังตั้งจิต...	Settling your mind...

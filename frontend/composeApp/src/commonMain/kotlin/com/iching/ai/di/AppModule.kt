@@ -85,7 +85,7 @@ val domainModule = module {
     factoryOf(::ObserveJournalUseCase)
     factoryOf(::GetReadingUseCase)
     factoryOf(::SaveReadingUseCase)
-    factory { DeleteReadingUseCase(get(), get<OracleApi>()::deleteReading) }
+    factory { DeleteReadingUseCase(get(), forgetWish = get<WishReminders>()::cancel, get<OracleApi>()::deleteReading) }
     factory { SaveOutcomeUseCase(get(), get<OracleApi>()::saveOutcome) }
     // One for the whole app: it keeps quick changes to a wish in order.
     single {
@@ -112,6 +112,7 @@ fun platformModule(bridges: NativeBridges): Module = module {
             journal = get(),
             settings = get(),
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
+            beforeJournalCleared = { get<WishReminders>().cancelAll(get<JournalRepository>().observeAll().first()) },
             onJournalMerged = { get<WishReminders>().resync(get<JournalRepository>().observeAll().first()) },
         )
     }
@@ -127,6 +128,7 @@ fun platformModule(bridges: NativeBridges): Module = module {
             enabled = { settings.settings.first().wishRemindersEnabled },
             // Worded in the language of the moment the reminder is set.
             text = { category, months -> get<AppLanguageHolder>().strings.wish.let { it.reminderTitle to it.reminderBody(category, months) } },
+            weekText = { category, tasks -> get<AppLanguageHolder>().strings.wish.let { it.weekTitle(category) to it.weekBody(tasks) } },
             now = { Clock.System.now().toEpochMilliseconds() },
         )
     }
@@ -290,6 +292,7 @@ val presentationModule = module {
             saveStatus = { id, change -> save(id, change) },
             log = get<AppSession>()::log,
             now = { Clock.System.now().toEpochMilliseconds() },
+            remind = get<WishReminders>()::schedule,
         )
     }
     viewModel {

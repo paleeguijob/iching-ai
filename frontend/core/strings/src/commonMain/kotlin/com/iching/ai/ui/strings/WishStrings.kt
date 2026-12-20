@@ -178,6 +178,9 @@ interface WishStrings {
     val reminderTitle: String
     /** Never the wish: the category and the months only. */
     fun reminderBody(category: WishCategory, months: Int): String
+    /** The one nudge after a week; like [reminderBody], it names the category and never the wish or the tasks. */
+    fun weekTitle(category: WishCategory): String
+    fun weekBody(tasks: Int): String
     val remindersSetting: String
     val remindersSettingSubtitle: String
     /** In place of the reminder's confirmation when the app may not notify. */
@@ -370,8 +373,10 @@ object ThWishStrings : WishStrings {
     override val reminderTitle = "คำขอของท่าน"
     override fun reminderBody(category: WishCategory, months: Int) =
         "ครบ ${n(months)} เดือนของคำขอเรื่อง${category(category)}แล้ว คำขอนี้สมหวังหรือยัง"
+    override fun weekTitle(category: WishCategory) = "ครบ ๗ วันของคำขอเรื่อง${category(category)}"
+    override fun weekBody(tasks: Int) = "นักพรตฝากสิ่งที่ควรทำไว้ ${n(tasks)} ข้อ ท่านได้ลงมือข้อไหนแล้วบ้าง"
     override val remindersSetting = "เตือนคำขอ"
-    override val remindersSettingSubtitle = "ถามว่าคำขอสมหวังหรือยัง เมื่อถึงเวลาที่ท่านเลือกไว้"
+    override val remindersSettingSubtitle = "ถามถึงสิ่งที่ควรทำเมื่อครบ ๗ วัน และถามผลเมื่อถึงเวลาที่ท่านเลือกไว้"
     override val remindBlocked = "เปิดการแจ้งเตือนของแอปในตั้งค่าเครื่อง แล้วเราจะเตือนท่านได้"
 }
 
@@ -556,8 +561,12 @@ object EnWishStrings : WishStrings {
 
     override val reminderTitle = "Your wish"
     override fun reminderBody(category: WishCategory, months: Int) =
-        "It's been ${if (months == 1) "a month" else "$months months"} since your wish about ${category(category).lowercase().replace(" · ", " and ")}. Has it come true?"
+        "It's been ${if (months == 1) "a month" else "$months months"} since your wish about ${topic(category)}. Has it come true?"
+    private fun topic(category: WishCategory) = category(category).lowercase().replace(" · ", " and ")
+    override fun weekTitle(category: WishCategory) = "7 days since your wish about ${topic(category)}"
+    override fun weekBody(tasks: Int) =
+        if (tasks == 1) "The sage left you one thing to do. Have you started it?" else "The sage left you $tasks things to do. Which have you started?"
     override val remindersSetting = "Wish reminders"
-    override val remindersSettingSubtitle = "Asks whether a wish came true, at the time you chose"
+    override val remindersSettingSubtitle = "Asks about your tasks after 7 days, and about the outcome when you chose"
     override val remindBlocked = "Turn on notifications for this app in Settings so we can remind you"
 }

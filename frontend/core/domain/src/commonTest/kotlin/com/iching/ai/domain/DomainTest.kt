@@ -122,6 +122,19 @@ class SaveOutcomeTest {
     private val answered = fakeReading(1, "s1").copy(outcome = Outcome.YES, outcomeNote = "note")
 
     @Test
+    fun deletingAWishForgetsItsReminders() = runTest {
+        val forgotten = mutableListOf<String>()
+        val wish = com.iching.ai.domain.wish.WishInfo(
+            com.iching.ai.domain.wish.WishCategory.WORK, null, null, 1, null, com.iching.ai.domain.wish.WishStatus.READ, 1, 0, null, null,
+        )
+        val journal = FakeJournal(fakeReading(1, "w1").copy(wish = wish), fakeReading(2, "s2"))
+        val delete = DeleteReadingUseCase(journal, forgetWish = { forgotten += it }) { }
+        delete(1)
+        delete(2)
+        assertEquals(listOf("w1"), forgotten)
+    }
+
+    @Test
     fun savesOnTheServerToo() = runTest {
         val journal = FakeJournal(fakeReading(1, "s1"))
         val sent = mutableListOf<Triple<String, Outcome?, String?>>()

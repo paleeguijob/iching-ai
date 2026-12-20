@@ -43,10 +43,14 @@ class AppSessionTest {
 
     private var merges = 0
 
+    /** Whether the journal was already empty each time the session said it was about to clear it. */
+    private val clearedBefore = mutableListOf<Boolean>()
+
     private fun session(scope: CoroutineScope, settings: SettingsRepository = NoSettings) = FakeAuth().let { auth ->
         AppSession(
             NativeBridges(auth, purchases, NoAds, NoAnalytics, NoNotifications), FirebaseApiSession(auth), api, journal, settings, scope,
             onJournalMerged = { merges++ },
+            beforeJournalCleared = { clearedBefore += journal.cleared },
         )
     }
 
@@ -256,5 +260,19 @@ class AppSessionTest {
 
         assertEquals(listOf("s1"), journal.pending)
     }
-}
 
+    @Test
+    fun theJournalIsStillThereWhenItsRemindersAreDropped() = runTest {
+        val session = started()
+        assertTrue(session.signOut().isSuccess)
+        assertEquals(listOf(false), clearedBefore)
+        assertTrue(journal.cleared)
+    }
+
+    @Test
+    fun deletingTheAccountDropsTheRemindersToo() = runTest {
+        val session = started()
+        assertTrue(session.deleteAccount().isSuccess)
+        assertEquals(listOf(false), clearedBefore)
+    }
+}

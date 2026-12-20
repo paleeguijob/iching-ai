@@ -58,6 +58,8 @@ class AppSession(
     private val nowMillis: () -> Long = { Clock.System.now().toEpochMilliseconds() },
     /** Runs after server readings were added on this device: their wishes' reminders are set again here. */
     private val onJournalMerged: suspend () -> Unit = {},
+    /** Runs while the journal is still whole, just before it is wiped from this device. */
+    private val beforeJournalCleared: suspend () -> Unit = {},
 ) {
     private val _status = MutableStateFlow(AccountStatus.UNKNOWN_FREE)
     val status: StateFlow<AccountStatus> = _status.asStateFlow()
@@ -464,6 +466,7 @@ class AppSession(
         purchaserUid = null
         unmergedToken = null
         bridges.auth.signOut()
+        attempt("before_journal_cleared") { beforeJournalCleared() }
         journal.clear()
         _account.value = null
         _status.value = AccountStatus.UNKNOWN_FREE
@@ -487,6 +490,7 @@ class AppSession(
         purchaserUid = null
         unmergedToken = null
         bridges.auth.signOut()
+        attempt("before_journal_cleared") { beforeJournalCleared() }
         journal.clear()
         settings.clear()
         if (pushWasOn) {

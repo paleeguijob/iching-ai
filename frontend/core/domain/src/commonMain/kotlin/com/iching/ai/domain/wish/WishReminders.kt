@@ -17,27 +17,60 @@ interface WishAlarms {
 
 internal fun bangkokDay(millis: Long): Long = (millis + BANGKOK_OFFSET_MILLIS).floorDiv(DAY_MILLIS)
 
+/** Nine in the morning, in Thailand, of the day [millis] falls on there. */
+private fun nineOn(millis: Long): Long = bangkokDay(millis) * DAY_MILLIS - BANGKOK_OFFSET_MILLIS + REMIND_HOUR * HOUR_MILLIS
+
 /** [months] of thirty days after [fromMillis], at nine in the morning of that day in Thailand. */
-fun wishRemindAt(fromMillis: Long, months: Int): Long {
-    val target = fromMillis + months * WISH_MONTH_MILLIS
-    return bangkokDay(target) * DAY_MILLIS - BANGKOK_OFFSET_MILLIS + REMIND_HOUR * HOUR_MILLIS
+fun wishRemindAt(fromMillis: Long, months: Int): Long = nineOn(fromMillis + months * WISH_MONTH_MILLIS)
+
+/** Days after the reading that the seeker is asked, once, which tasks they have started. */
+const val WISH_WEEK_DAYS = 7
+
+fun wishWeekAt(readAtMillis: Long): Long = nineOn(readAtMillis + WISH_WEEK_DAYS * DAY_MILLIS)
+
+/**
+ * When to ask about the tasks of [reading], or null when there is nothing to ask: the wish is over, the seeker wants
+ * no reminder, every task is ticked, or its words hold no tasks. Counted from the reading, so nothing moves it.
+ */
+fun wishWeekNudge(reading: Reading): Long? {
+    val wish = reading.wish ?: return null
+    if (wish.status != WishStatus.READ || wish.remindAtMillis == null || wish.readAtMillis == null) return null
+    if (wishTasks(reading)?.allDone != false) return null
+    return wishWeekAt(wish.readAtMillis)
 }
 
 /**
- * Keeps the device's reminders in step with the wishes: one alarm for each wish that is read and has a
- * reminder still ahead, none for any other, and none at all while the seeker has switched them off.
- * [text] words the title and body from the category and the months alone, so the wish never reaches a notification.
+ * Keeps the device's reminders in step with the wishes: for each wish that is read, one when its month comes round
+ * and one about its tasks after a week, while they are still ahead; none for any other, and none at all while the
+ * seeker has switched them off. [text] words the month's from the category and the months, [weekText] the week's from
+ * the category and how many tasks there are, so neither the wish nor the sage's words reach a notification.
  */
 class WishReminders(
     private val alarms: WishAlarms,
     private val enabled: suspend () -> Boolean,
     private val text: (WishCategory, Int) -> Pair<String, String>,
+    private val weekText: (WishCategory, Int) -> Pair<String, String>,
     private val now: () -> Long,
 ) {
-    /** Sets or clears the alarm of [reading] to match it; a reading that is no wish is left alone. */
+    /** Sets or clears the alarms of [reading] to match it; a reading that is no wish is left alone. */
     suspend fun schedule(reading: Reading) {
         val wish = reading.wish ?: return
         val key = reading.serverId ?: return
+        scheduleMonth(reading, wish, key)
+        scheduleWeek(reading, wish, key)
+    }
+
+    private suspend fun scheduleWeek(reading: Reading, wish: WishInfo, key: String) {
+        val at = wishWeekNudge(reading)
+        if (!enabled() || at == null || at <= now()) {
+            alarms.cancel(weekKey(key))
+            return
+        }
+        val (title, body) = weekText(wish.category, wishTasks(reading)!!.actions.size)
+        alarms.schedule(weekKey(key), reading.id, at, title, body)
+    }
+
+    private suspend fun scheduleMonth(reading: Reading, wish: WishInfo, key: String) {
         val at = wish.remindAtMillis
         if (!enabled() || wish.status != WishStatus.READ || at == null || at <= now()) {
             alarms.cancel(key)
@@ -49,7 +82,15 @@ class WishReminders(
         alarms.schedule(key, reading.id, at, title, body)
     }
 
-    fun cancel(key: String) = alarms.cancel(key)
+    fun cancel(key: String) {
+        alarms.cancel(key)
+        alarms.cancel(weekKey(key))
+    }
+
+    /** Before the journal is wiped: its wishes must not speak up for whoever uses the app next. */
+    fun cancelAll(all: List<Reading>) = all.forEach { r -> if (r.wish != null) r.serverId?.let(::cancel) }
+
+    private fun weekKey(key: String) = "$key-week"
 
     /** After the journal came back from the server (a new device) or the switch changed: every wish again. */
     suspend fun resync(all: List<Reading>) = all.forEach { schedule(it) }

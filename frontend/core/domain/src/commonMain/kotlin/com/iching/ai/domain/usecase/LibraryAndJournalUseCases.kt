@@ -114,10 +114,14 @@ class SaveOutcomeUseCase(
 /** Deletes on the device and the server; offline, the server copy stays marked for the next sign-in. */
 class DeleteReadingUseCase(
     private val journal: JournalRepository,
+    /** Drops the device's reminders of a deleted wish. */
+    private val forgetWish: (String) -> Unit = {},
     private val deleteOnServer: suspend (String) -> Unit,
 ) {
     suspend operator fun invoke(id: Long) {
-        val serverId = journal.get(id)?.serverId
+        val reading = journal.get(id)
+        val serverId = reading?.serverId
+        if (serverId != null && reading.wish != null) forgetWish(serverId)
         if (serverId != null) journal.markDeleted(serverId)
         journal.delete(id)
         if (serverId == null) return

@@ -6,6 +6,7 @@ import com.iching.ai.domain.wish.WishPayState
 import com.iching.ai.domain.wish.WishCategory
 import com.iching.ai.domain.wish.WishVow
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -25,7 +26,7 @@ internal fun wishSamples(s: WishStrings): List<String> = listOf(
     s.statusFulfilled, s.statusThanked, s.statusWithdrawn, s.actionHearSage, s.actionAnswer, s.outcomeTitle, s.cameTrue, s.notYet,
     s.notYetDone, s.withdraw, s.withdrawTitle, s.withdrawBody, s.giveThanks, s.thanksTitle, s.thanksDays(1), s.thanksDays(45),
     s.vowPromise("VOW"), s.noVow, s.lightThanks, s.thanksDone, s.shareFulfilled, s.backToJournal, s.fulfilledShareLabel,
-    s.fulfilledShareDays(1), s.fulfilledShareDays(45), s.reminderTitle, s.remindersSetting, s.remindersSettingSubtitle, s.remindBlocked,
+    s.fulfilledShareDays(1), s.fulfilledShareDays(45), s.reminderTitle, s.remindersSetting, s.weekTitle(WishCategory.STUDY), s.weekBody(3), s.remindersSettingSubtitle, s.remindBlocked,
 ) + WishCategory.entries.flatMap { listOf(s.reminderBody(it, 1), s.reminderBody(it, 3)) } + listOf(WishPayState.PremiumDaily(3), WishPayState.PremiumMixed, WishPayState.Coins(7), WishPayState.NeedCoins(1), WishPayState.AiOff).flatMap {
     listOf(s.choosePrice(it, 2), s.payButton(it, 2, "PRICE"), s.payButton(it, 2, null), s.payNote(it, 2))
 } + WishCategory.entries.map(s::category) + WishVow.entries.map(s::vow) + Offering.entries.flatMap {
@@ -56,5 +57,13 @@ class WishStringsTest {
     fun everyLanguageHasTheSection() {
         assertTrue(stringsFor(com.iching.ai.domain.model.AppLanguage.TH).wish === ThWishStrings)
         assertTrue(stringsFor(com.iching.ai.domain.model.AppLanguage.EN).wish === EnWishStrings)
+    }
+
+    @Test
+    fun theWeekNudgeNamesTheTopicAndHowManyTasks() {
+        assertEquals("ครบ ๗ วันของคำขอเรื่องการงาน", ThWishStrings.weekTitle(WishCategory.WORK))
+        assertEquals("นักพรตฝากสิ่งที่ควรทำไว้ ๓ ข้อ ท่านได้ลงมือข้อไหนแล้วบ้าง", ThWishStrings.weekBody(3))
+        assertEquals("7 days since your wish about work", EnWishStrings.weekTitle(WishCategory.WORK))
+        assertEquals("The sage left you 3 things to do. Which have you started?", EnWishStrings.weekBody(3))
     }
 }
