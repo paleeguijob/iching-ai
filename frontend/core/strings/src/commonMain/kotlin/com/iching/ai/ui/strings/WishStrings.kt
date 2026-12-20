@@ -122,6 +122,8 @@ interface WishStrings {
     val sectionActions: String
     /** "๑" before the first thing to do. */
     fun actionNumber(i: Int): String
+    /** Under the tasks while they can be ticked. */
+    val tasksHint: String
     val sectionCaution: String
     val referencePrefix: String
     val aiNote: String
@@ -325,6 +327,7 @@ object ThWishStrings : WishStrings {
     override val sectionTiming = "จังหวะเวลา"
     override val sectionActions = "สิ่งที่ท่านควรทำ"
     override fun actionNumber(i: Int) = n(i)
+    override val tasksHint = "ติ๊กเมื่อลงมือแล้ว กลับมาติ๊กทีหลังได้ในบันทึกชะตา"
     override val sectionCaution = "สิ่งที่ต้องระวัง"
     override val referencePrefix = "อ้างอิงคัมภีร์: "
     override val aiNote = "ตีความโดย AI จากคัมภีร์อี้จิง"
@@ -514,6 +517,7 @@ object EnWishStrings : WishStrings {
     override val sectionTiming = "Timing"
     override val sectionActions = "What to do"
     override fun actionNumber(i: Int) = "$i."
+    override val tasksHint = "Tick each one once you start. You can come back to it in your journal."
     override val sectionCaution = "What to watch for"
     override val referencePrefix = "Scripture: "
     override val aiNote = "Interpreted by AI from the I Ching"

@@ -65,7 +65,7 @@ internal fun WishReadingContent(
                 ZenSecondaryButton(strings.retry, onClick = onRetry, modifier = Modifier.fillMaxWidth().padding(top = ZenSpacing.sm))
             }
             ui.text.isEmpty() -> ZenCard { Text(strings.reading, style = MaterialTheme.typography.bodyMedium, color = ZenColors.InkFaint) }
-            else -> WishReadingSections(ui.text, animate = !ui.done)
+            else -> WishReadingSections(ui.text, streaming = !ui.done)
         }
         if (ui.done) {
             AiContentLabel(

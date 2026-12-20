@@ -20,7 +20,7 @@ internal fun wishSamples(s: WishStrings): List<String> = listOf(
     s.smokeLabel, s.altarLabel, s.tossPrompt, s.castTitle, s.castHeading(37, WishCategory.FAMILY), s.castSub("家人", listOf(5)),
     s.castSub("家人", emptyList()), s.judgment, s.readMore, s.readLess, s.payTitle, s.payTeaser, s.payIncludes, s.premiumOption,
     s.leaveUnpaid, s.readingTitle, s.readingMeta(WishCategory.MONEY, 37, "DATE"), s.reading, s.readFailed, s.retry, s.sectionPath,
-    s.sectionTiming, s.sectionActions, s.actionNumber(3), s.sectionCaution, s.referencePrefix, s.aiNote, s.remindTitle, s.remindMonths(1),
+    s.sectionTiming, s.sectionActions, s.actionNumber(3), s.tasksHint, s.sectionCaution, s.referencePrefix, s.aiNote, s.remindTitle, s.remindMonths(1),
     s.remindMonths(3), s.remindNone, s.reminderSet(1), s.reminderSet(null), s.keepSlip, s.share, s.shareLabel, s.shareBlessing,
     s.shareBrand, s.filterWish, s.silentWishTitle, s.statusUnpaid, s.statusExpired, s.statusWaiting, s.statusAsk,
     s.statusFulfilled, s.statusThanked, s.statusWithdrawn, s.actionHearSage, s.actionAnswer, s.outcomeTitle, s.cameTrue, s.notYet,
