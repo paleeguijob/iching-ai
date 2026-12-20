@@ -96,6 +96,18 @@ fun PuaScreen(
     val soundEnabled by viewModel.soundEnabled.collectAsStateWithLifecycle()
     var question by rememberSaveable { mutableStateOf(initialQuestion) }
     var sharing by rememberSaveable { mutableStateOf(false) }
+    // The view model is lost when the system closes the app, so the page keeps the way and topic next to the question:
+    // a big matter must not come back as a quick one.
+    var mode by rememberSaveable { mutableStateOf(state.rite.mode.name) }
+    var topic by rememberSaveable { mutableStateOf(state.topic?.wire) }
+    LaunchedEffect(viewModel) {
+        viewModel.onMode(PuaMode.fromName(mode))
+        viewModel.onTopic(QuestionCategory.fromWire(topic))
+        viewModel.state.collect {
+            mode = it.rite.mode.name
+            topic = it.topic?.wire
+        }
+    }
     val focus = LocalFocusManager.current
     val sound = rememberSoundPlayer()
 
@@ -201,6 +213,8 @@ internal fun PuaPage(
                                     asked -> COMPACT_LANDED_BLOCK_WIDTH
                                     else -> COMPACT_BLOCK_WIDTH
                                 },
+                                // Nothing of the answer is told while they are still in the air.
+                                describe = { if (ui.landed) "${strings.tossName(it)} · ${strings.faces(it)}" else strings.tossing },
                                 modifier = Modifier.testTag("pua_blocks").padding(top = if (compact) ZenSpacing.sm else ZenSpacing.md),
                             )
                         }

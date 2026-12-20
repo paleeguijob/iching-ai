@@ -97,7 +97,8 @@ private fun PuaResult.faces(): Pair<Boolean, Boolean> = when (this) {
  * rattle as if cupped in the hands while the phone shakes, until enough shaking throws them.
  * A [landed] result is drawn where it fell, so folding the phone never throws it again; [onLanded] reports the rest.
  * [onTouchdown] is called with that buzz, for a sound. With [restApart] the waiting pair lies side by side instead of
- * held together; [maxBlockWidth] keeps the blocks smaller where there is little height.
+ * held together; [maxBlockWidth] keeps the blocks smaller where there is little height. [describe] is what a screen reader says of a [result], in the
+ * air as well as fallen; Siam Si's words unless the page has its own.
  */
 @Composable
 fun PuaBlocks(
@@ -110,6 +111,7 @@ fun PuaBlocks(
     restApart: Boolean = false,
     onTouchdown: () -> Unit = {},
     maxBlockWidth: Dp = MAX_BLOCK_W,
+    describe: (PuaResult) -> String = LocalStrings.current.siamsi::puaLabel,
 ) {
     val touchdown by rememberUpdatedState(onTouchdown)
     val haptics = rememberHaptics()
@@ -186,7 +188,7 @@ fun PuaBlocks(
                     Modifier
                 },
             )
-            .semantics { contentDescription = result?.let(strings::puaLabel) ?: strings.blocksDescription },
+            .semantics { contentDescription = result?.let(describe) ?: strings.blocksDescription },
         contentAlignment = Alignment.Center,
     ) {
         val w = ((maxWidth - BLOCK_GAP) / 2).coerceAtMost(maxBlockWidth)

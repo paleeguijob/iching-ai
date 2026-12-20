@@ -4,12 +4,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -25,6 +28,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import com.iching.ai.domain.model.AppLanguage
+import com.iching.ai.domain.model.QuestionCategory
 import com.iching.ai.domain.siamsi.PuaMode
 import com.iching.ai.domain.siamsi.PuaResult
 import com.iching.ai.domain.siamsi.PuaRite
@@ -32,6 +36,7 @@ import com.iching.ai.ui.strings.LocalAppLanguage
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.strings.stringsFor
 import com.iching.ai.ui.theme.ZenTheme
+import kotlinx.coroutines.flow.flowOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -165,5 +170,50 @@ class PuaScreenUiTest {
         show()
         onNodeWithText("กำลังโยน…").assertIsNotEnabled()
         assertTrue(onAllNodesWithText("ใช่").fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun theBlocksAreDescribedForThisPageAndOnlyOnceTheyLand() = runComposeUiTest {
+        // A first sak of a big matter: nothing is confirmed yet, and there is no slip here to confirm.
+        ui = PuaUi(PuaRite.of(PuaResult.SAK, 1, PuaMode.BIG), landed = false, startedAt = 1)
+        show()
+        onNodeWithTag("pua_blocks").assertContentDescriptionEquals("กำลังโยน…")
+        ui = ui.copy(landed = true)
+        settle()
+        onNodeWithTag("pua_blocks").assertContentDescriptionEquals("ศักดิ์ · หงายหนึ่ง คว่ำหนึ่ง")
+    }
+
+    @Test
+    fun theWayAndTopicComeBackWithTheQuestionAfterTheSystemClosesTheApp() = runComposeUiTest {
+        fun model() = PuaViewModel(save = { 1L }, log = { _, _ -> }, soundEnabled = flowOf(false))
+        val before = model()
+        var viewModel by mutableStateOf(before)
+        var registry by mutableStateOf(SaveableStateRegistry(null) { true })
+        var open by mutableStateOf(true)
+        mainClock.autoAdvance = false
+        setContent {
+            CompositionLocalProvider(LocalStrings provides stringsFor(AppLanguage.TH), LocalAppLanguage provides AppLanguage.TH) {
+                if (open) {
+                    CompositionLocalProvider(LocalSaveableStateRegistry provides registry) {
+                        ZenTheme { PuaScreen(viewModel, onBack = {}, onAskIChing = { _, _ -> }) }
+                    }
+                }
+            }
+        }
+        settle()
+        before.onMode(PuaMode.BIG)
+        before.onTopic(QuestionCategory.LOVE)
+        settle()
+        val saved = registry.performSave()
+        // The process is gone: a new view model, knowing only what the page was opened with.
+        open = false
+        settle()
+        val after = model()
+        viewModel = after
+        registry = SaveableStateRegistry(saved) { true }
+        open = true
+        settle()
+        assertEquals(PuaMode.BIG, after.state.value.rite.mode)
+        assertEquals(QuestionCategory.LOVE, after.state.value.topic)
     }
 }

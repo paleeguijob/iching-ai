@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.iching.ai.domain.siamsi.PuaOutcome
@@ -24,6 +25,7 @@ import com.iching.ai.ui.components.Illustration
 import com.iching.ai.ui.components.ZenCard
 import com.iching.ai.ui.strings.PuaStrings
 import com.iching.ai.ui.theme.ZenColors
+import com.iching.ai.ui.theme.ZenPalette
 import com.iching.ai.ui.theme.ZenSpacing
 
 /**
@@ -34,11 +36,7 @@ import com.iching.ai.ui.theme.ZenSpacing
 @Composable
 fun PuaAnswerCard(rite: PuaRite, answer: String, strings: PuaStrings, modifier: Modifier = Modifier, compact: Boolean = false) {
     val outcome = rite.outcome ?: return
-    val wash = when (outcome) {
-        PuaOutcome.YES -> ZenColors.CinnabarRed.copy(alpha = 0.10f)
-        PuaOutcome.NO -> ZenColors.InkSoft.copy(alpha = 0.10f)
-        PuaOutcome.LAUGH -> ZenColors.current.bronzeLight.copy(alpha = 0.22f)
-    }
+    val wash = puaWash(outcome, ZenColors.current)
     val sage = when (outcome) {
         PuaOutcome.YES -> ArtPaths.SAGE_CHEER
         PuaOutcome.NO -> ArtPaths.SAGE_BLESSING
@@ -66,4 +64,11 @@ fun PuaAnswerCard(rite: PuaRite, answer: String, strings: PuaStrings, modifier: 
             }
         }
     }
+}
+
+/** Each ending's tint over the card, light enough that the small text on it stays readable in every theme. */
+internal fun puaWash(outcome: PuaOutcome, palette: ZenPalette): Color = when (outcome) {
+    PuaOutcome.YES -> palette.cinnabarRed.copy(alpha = 0.10f)
+    PuaOutcome.NO -> palette.inkSoft.copy(alpha = 0.10f)
+    PuaOutcome.LAUGH -> palette.bronzeLight.copy(alpha = 0.15f)
 }
