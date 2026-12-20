@@ -420,83 +420,28 @@ pua.faces(LAUGH)	หงายทั้งคู่	Both face up
 pua.faces(NO)	คว่ำทั้งคู่	Both face down
 pua.askIChing	ถามอี้จิงต่อ	Ask the I Ching
 pua.askIChingInstead	ถามอี้จิงแทน	Ask the I Ching
-pua.askIChingNote	อยากรู้ว่าควรทำอย่างไรต่อ ให้อี้จิงช่วยชี้ทาง	Want to know what to do next? Let the I Ching show the way.
 pua.cardBody	ตั้งคำถามที่ตอบได้ว่าใช่หรือไม่ แล้วโยนไม้ปัวถามเทพ	Ask a question that has a yes-or-no answer, then toss the moon blocks to ask the gods.
 pua.cardTagline	ใช่หรือไม่	Yes or no
 pua.filterPua	ไม้ปัว	Moon blocks
-pua.intro	ตั้งคำถามที่ตอบได้ว่าใช่หรือไม่ แล้วโยนไม้ปัวถามเทพ	Ask a question that has a yes-or-no answer, then toss the moon blocks to ask the gods.
 pua.journalAction	โยนอีก	Toss again
-pua.newQuestion	ถามคำถามใหม่	Ask a new question
 pua.otherQuestion	ถามเรื่องอื่น	Ask something else
 pua.questionHint	พิมพ์คำถามใช่หรือไม่ หรืออธิษฐานในใจก็ได้	Type a yes-or-no question, or pray in silence
 pua.reword	ปรับคำถามแล้วโยนใหม่	Reword and toss again
-pua.saved	บันทึกลงบันทึกชะตาแล้ว	Saved to your journal
 pua.share	แชร์ผล	Share the result
 pua.shareBrand	อี้จิง AI · ไม้ปัว	I Ching AI · Moon blocks
 pua.silentPrayer	อธิษฐานในใจ	A silent prayer
 pua.title	โยนไม้ปัว	Moon blocks
 pua.toss	โยนไม้ปัว	Toss the blocks
 pua.tossAnew	ตั้งจิตแล้วโยนใหม่	Settle and toss again
-pua.tossOn	โยนต่อ	Toss again
 pua.tossPrompt	แตะไม้ปัว หรือเขย่าโทรศัพท์	Tap the blocks or shake your phone
 pua.tossing	กำลังโยน…	Tossing…
-pua.headline(sak)	ศักดิ์ · ครั้งที่ ๑ จาก ๓	Sacred · 1 of 3
-pua.headline(sak-sak)	ศักดิ์ · ครั้งที่ ๒ จาก ๓	Sacred · 2 of 3
-pua.headline(sak-sak-sak)	ศักดิ์ครบสาม · เทพตอบรับ	Three sacred · the gods agree
-pua.headline(laugh)	หัวเราะ · ยังไม่ตอบ	Laughing · no answer yet
-pua.headline(sak-sak-laugh)	หัวเราะ · ยังไม่ตอบ	Laughing · no answer yet
-pua.headline(no)	ไม่ · เทพไม่รับ	No · the gods decline
-pua.headline(sak-no)	ไม่ · เทพไม่รับ	No · the gods decline
-pua.headline(sak@quick)	ศักดิ์ครบสาม · เทพตอบรับ	Three sacred · the gods agree
-pua.headline(laugh@quick)	หัวเราะ · ยังไม่ตอบ	Laughing · no answer yet
-pua.headline(no@quick)	ไม่ · เทพไม่รับ	No · the gods decline
 pua.ichingInvite(YES)	ให้อี้จิงบอกว่าควรเริ่มอย่างไรดี	Let the I Ching show how best to begin
 pua.ichingInvite(NO)	ให้อี้จิงบอกว่าควรรอ หรือทำอย่างไรแทน	Let the I Ching show whether to wait, or what to do instead
 pua.ichingInvite(LAUGH)	∅	∅
-pua.journalMeaning(sak)	โยนไม่ครบสามครั้ง	Stopped before 3 tosses.
-pua.journalMeaning(sak-sak)	โยนไม่ครบสามครั้ง	Stopped before 3 tosses.
-pua.journalMeaning(sak-sak-sak)	ใช่ หรือทำได้	Yes, or go ahead.
-pua.journalMeaning(laugh)	คำถามยังไม่ชัด ลองถามใหม่ให้ชัดขึ้น	The question is not clear yet. Ask it again more clearly.
-pua.journalMeaning(sak-sak-laugh)	คำถามยังไม่ชัด ลองถามใหม่ให้ชัดขึ้น	The question is not clear yet. Ask it again more clearly.
-pua.journalMeaning(no)	ไม่ใช่ หรือยังไม่ควรในตอนนี้	No, or not for now.
-pua.journalMeaning(sak-no)	ไม่ใช่ หรือยังไม่ควรในตอนนี้	No, or not for now.
-pua.journalMeaning(sak@quick)	ใช่ หรือทำได้	Yes, or go ahead.
-pua.journalMeaning(laugh@quick)	คำถามยังไม่ชัด ลองถามใหม่ให้ชัดขึ้น	The question is not clear yet. Ask it again more clearly.
-pua.journalMeaning(no@quick)	ไม่ใช่ หรือยังไม่ควรในตอนนี้	No, or not for now.
-pua.journalTitle(sak)	โยนไม้ปัว · ศักดิ์ ๑ ใน ๓	Moon blocks · 1 of 3 sacred
-pua.journalTitle(sak-sak)	โยนไม้ปัว · ศักดิ์ ๒ ใน ๓	Moon blocks · 2 of 3 sacred
-pua.journalTitle(sak-sak-sak)	โยนไม้ปัว · ศักดิ์ครบสาม	Moon blocks · Three sacred
-pua.journalTitle(laugh)	โยนไม้ปัว · หัวเราะ	Moon blocks · Laughing
-pua.journalTitle(sak-sak-laugh)	โยนไม้ปัว · หัวเราะ	Moon blocks · Laughing
-pua.journalTitle(no)	โยนไม้ปัว · ไม่	Moon blocks · No
-pua.journalTitle(sak-no)	โยนไม้ปัว · ไม่	Moon blocks · No
-pua.journalTitle(sak@quick)	โยนไม้ปัว · ศักดิ์ครบสาม	Moon blocks · Three sacred
-pua.journalTitle(laugh@quick)	โยนไม้ปัว · หัวเราะ	Moon blocks · Laughing
-pua.journalTitle(no@quick)	โยนไม้ปัว · ไม่	Moon blocks · No
-pua.meaning(sak)	โยนต่ออีก ๒ ครั้ง ถ้าได้ศักดิ์ทุกครั้ง จึงนับว่าเทพตอบรับ	Toss 2 more times. If every toss is sacred, the gods agree.
-pua.meaning(sak-sak)	โยนต่ออีก ๑ ครั้ง ถ้าได้ศักดิ์ทุกครั้ง จึงนับว่าเทพตอบรับ	Toss 1 more time. If every toss is sacred, the gods agree.
-pua.meaning(sak-sak-sak)	ใช่ หรือทำได้	Yes, or go ahead.
-pua.meaning(laugh)	คำถามยังไม่ชัด ลองถามใหม่ให้ชัดขึ้น	The question is not clear yet. Ask it again more clearly.
-pua.meaning(sak-sak-laugh)	คำถามยังไม่ชัด ลองถามใหม่ให้ชัดขึ้น	The question is not clear yet. Ask it again more clearly.
-pua.meaning(no)	ไม่ใช่ หรือยังไม่ควรในตอนนี้	No, or not for now.
-pua.meaning(sak-no)	ไม่ใช่ หรือยังไม่ควรในตอนนี้	No, or not for now.
-pua.meaning(sak@quick)	ใช่ หรือทำได้	Yes, or go ahead.
-pua.meaning(laugh@quick)	คำถามยังไม่ชัด ลองถามใหม่ให้ชัดขึ้น	The question is not clear yet. Ask it again more clearly.
-pua.meaning(no@quick)	ไม่ใช่ หรือยังไม่ควรในตอนนี้	No, or not for now.
 pua.modeName(QUICK)	ถามเร็ว	Quick question
 pua.modeName(BIG)	เรื่องใหญ่	Big matter
 pua.modeRule(QUICK)	โยนครั้งเดียวรู้ผล	One toss, one answer
 pua.modeRule(BIG)	ต้องได้ ๓ ศักดิ์ติดกัน	3 sacred tosses in a row
-pua.riteNote(sak)	∅	∅
-pua.riteNote(sak-sak)	∅	∅
-pua.riteNote(sak-sak-sak)	∅	∅
-pua.riteNote(laugh)	∅	∅
-pua.riteNote(sak-sak-laugh)	ได้ศักดิ์ ๒ ครั้งก่อนหน้า แต่ยังไม่ครบสามครั้ง จึงยังไม่นับ	2 sacred tosses came first, but not 3, so they do not count.
-pua.riteNote(no)	∅	∅
-pua.riteNote(sak-no)	ได้ศักดิ์ ๑ ครั้งก่อนหน้า แต่ยังไม่ครบสามครั้ง จึงยังไม่นับ	1 sacred toss came first, but not 3, so it does not count.
-pua.riteNote(sak@quick)	∅	∅
-pua.riteNote(laugh@quick)	∅	∅
-pua.riteNote(no@quick)	∅	∅
 pua.rowTitle(sak)	โยนไม่ครบสามครั้ง	Stopped before 3 tosses
 pua.rowTitle(sak-sak)	โยนไม่ครบสามครั้ง	Stopped before 3 tosses
 pua.rowTitle(sak-sak-sak)	ใช่ · เรื่องใหญ่	Yes · Big matter

@@ -20,6 +20,13 @@ import com.iching.ai.domain.model.AppLanguage
 import com.iching.ai.ui.strings.LocalAppLanguage
 import com.iching.ai.ui.strings.LocalStrings
 import com.iching.ai.ui.strings.stringsFor
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
+import com.iching.ai.ui.theme.ZenTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -128,6 +135,21 @@ class HomeFeatureGridUiTest {
         val carousel = onNodeWithTag("carousel").getBoundsInRoot()
         val year = onNodeWithContentDescription(tile("ดวงปี ๒๕๗๐"), substring = true).getBoundsInRoot()
         assertTrue(carousel.top >= year.bottom, "past the last row: under every tile")
+    }
+
+    /** The card hides its words behind one description, so they are measured on their own, as wide as half a 360 dp row. */
+    @Test
+    fun theMoonBlockTileShowsItsWholeNameAtLargeText() = runComposeUiTest {
+        val pua = stringsFor(AppLanguage.TH).pua
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 1.3f)) {
+                ZenTheme { Box(Modifier.width(154.dp)) { CompactCardWords(pua.title, pua.cardTagline) } }
+            }
+        }
+        val layouts = mutableListOf<TextLayoutResult>()
+        onNodeWithText(pua.title).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        val title = layouts.single()
+        assertTrue(!title.hasVisualOverflow && !title.isLineEllipsized(title.lineCount - 1), "the name is cut off")
     }
 }
 
