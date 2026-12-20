@@ -7,15 +7,20 @@ import com.iching.ai.domain.wish.WishCategory
 import com.iching.ai.domain.wish.WishInfo
 import com.iching.ai.domain.wish.WishStatus
 import com.iching.ai.domain.wish.WishVow
+import com.iching.ai.platform.ZenSound
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 
@@ -36,7 +41,8 @@ class FulfilledViewModelTest {
         wish = WishInfo(WishCategory.STUDY, WishVow.ORANGES, vowText, 1, null, status, null, DAY, 45 * DAY, null),
     )
 
-    private fun viewModel() = FulfilledViewModel(
+    private fun viewModel(sound: Boolean = true) = FulfilledViewModel(
+        soundEnabled = flowOf(sound),
         journalId = 4,
         load = { rows[it] },
         saveStatus = { id, change -> rows[id]?.let { r -> r.copy(wish = change(r.wish!!)).also { rows[id] = it } } },
@@ -89,5 +95,25 @@ class FulfilledViewModelTest {
         val vm = viewModel()
         scheduler.advanceUntilIdle()
         assertEquals(null, vm.state.value!!.vow)
+    }
+
+    private fun heardWhileThanking(sound: Boolean): List<ZenSound> {
+        rows[4] = row()
+        val vm = viewModel(sound)
+        val heard = mutableListOf<ZenSound>()
+        CoroutineScope(UnconfinedTestDispatcher(scheduler)).launch { vm.sounds.collect { heard += it } }
+        scheduler.advanceUntilIdle()
+        assertEquals(emptyList(), heard)
+        repeat(2) {
+            vm.lightThanks()
+            scheduler.advanceUntilIdle()
+        }
+        return heard
+    }
+
+    @Test
+    fun theChimeRingsOnceWhenTheThanksAreKept() {
+        assertEquals(listOf(ZenSound.WIND_CHIME), heardWhileThanking(sound = true))
+        assertEquals(emptyList(), heardWhileThanking(sound = false))
     }
 }

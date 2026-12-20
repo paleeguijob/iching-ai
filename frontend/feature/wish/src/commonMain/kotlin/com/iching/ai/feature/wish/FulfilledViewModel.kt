@@ -10,9 +10,15 @@ import com.iching.ai.domain.wish.WishVow
 import com.iching.ai.domain.wish.keptVow
 import com.iching.ai.domain.wish.daysBetween
 import com.iching.ai.domain.wish.thanked
+import com.iching.ai.platform.ZenSound
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** Screen 11 as it stands: what was promised, how long the wish took, and whether the thanks are given. */
@@ -33,7 +39,12 @@ class FulfilledViewModel(
     private val now: () -> Long,
     /** Clears the device's reminder once the wish is closed. */
     private val remind: suspend (Reading) -> Unit = {},
+    soundEnabled: Flow<Boolean> = flowOf(true),
 ) : ViewModel() {
+    private val sound = WishSounds(soundEnabled.stateIn(viewModelScope, SharingStarted.Eagerly, true))
+    /** The chime when the thanks are given. */
+    val sounds: SharedFlow<ZenSound> = sound.played
+
     private val _state = MutableStateFlow<FulfilledUi?>(null)
     val state: StateFlow<FulfilledUi?> = _state.asStateFlow()
     private var lighting = false
@@ -63,6 +74,7 @@ class FulfilledViewModel(
             val saved = saveStatus(journalId) { it.thanked(now()) } ?: return@launch
             remind(saved)
             _state.value = ui.copy(thanked = true)
+            sound.play(ZenSound.WIND_CHIME)
             log("wish_outcome", mapOf("outcome" to "thanked", "days" to ui.days.toString()))
         }
     }

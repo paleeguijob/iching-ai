@@ -1,21 +1,18 @@
 package com.iching.ai.feature.wish
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.iching.ai.domain.wish.INCENSE_STICKS
 import com.iching.ai.feature.share.WishFulfilledShareSheet
 import com.iching.ai.feature.share.wishFulfilledShareContent
 import com.iching.ai.platform.rememberHaptics
@@ -63,9 +61,16 @@ fun FulfilledScreen(viewModel: FulfilledViewModel, onDone: () -> Unit) {
     val haptics = rememberHaptics()
     var lit by rememberSaveable { mutableStateOf(false) }
     var sharing by rememberSaveable { mutableStateOf(false) }
+    var burning by rememberSaveable { mutableStateOf(0) }
+    PlaySounds(viewModel.sounds)
     LaunchedEffect(lit) {
         if (!lit) return@LaunchedEffect
-        delay(THANKS_INCENSE_MILLIS)
+        // One stick after another, each with its moment to catch.
+        repeat(INCENSE_STICKS) {
+            burning = maxOf(burning, it + 1)
+            haptics.tick()
+            delay(THANKS_INCENSE_MILLIS / INCENSE_STICKS)
+        }
         haptics.thud()
         viewModel.lightThanks()
     }
@@ -73,46 +78,45 @@ fun FulfilledScreen(viewModel: FulfilledViewModel, onDone: () -> Unit) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             WarmTopBar(strings.title, onBack = onDone, modifier = Modifier.padding(horizontal = ZenSpacing.screen))
             val u = ui ?: return@Column
-            Column(
-                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
-                    .navigationBarsPadding().padding(horizontal = ZenSpacing.screen, vertical = ZenSpacing.md),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(ZenSpacing.md),
-            ) {
-                rememberArt(ArtPaths.SAGE_THANKS)?.let {
-                    Image(it, contentDescription = null, filterQuality = FilterQuality.High, modifier = Modifier.size(200.dp))
-                }
-                Text(strings.thanksTitle, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = ZenColors.InkBlack)
-                Text(strings.thanksDays(u.days), style = MaterialTheme.typography.titleMedium, color = ZenColors.BambooDeep)
-                ZenCard {
-                    Text(
-                        u.vow?.let { strings.vowPromise(u.vowText ?: strings.vow(it)) } ?: strings.noVow,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = ZenColors.InkBlack,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-                if (lit || u.thanked) {
-                    Box(Modifier.height(96.dp).width(48.dp), contentAlignment = Alignment.BottomCenter) {
-                        IncenseSmoke(Modifier.fillMaxSize())
-                        Flame(Modifier.size(10.dp, 16.dp))
+            Box(Modifier.weight(1f)) {
+                StepPage(foot = {
+                    if (u.thanked) {
+                        ZenSecondaryButton(strings.shareFulfilled, onClick = { sharing = true }, modifier = Modifier.fillMaxWidth())
+                        ZenPrimaryButton(strings.backToJournal, onClick = onDone, modifier = Modifier.fillMaxWidth())
+                    } else {
+                        ZenPrimaryButton(strings.lightThanks, onClick = { lit = true }, enabled = !lit, color = ZenColors.CinnabarRed, modifier = Modifier.fillMaxWidth())
                     }
-                }
-                AnimatedVisibility(u.thanked, enter = fadeIn()) {
-                    Text(
-                        strings.thanksDone,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = ZenColors.CinnabarRed,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
-                    )
-                }
-                if (u.thanked) {
-                    ZenSecondaryButton(strings.shareFulfilled, onClick = { sharing = true }, modifier = Modifier.fillMaxWidth())
-                    ZenPrimaryButton(strings.backToJournal, onClick = onDone, modifier = Modifier.fillMaxWidth())
-                } else {
-                    ZenPrimaryButton(strings.lightThanks, onClick = { lit = true }, enabled = !lit, color = ZenColors.CinnabarRed, modifier = Modifier.fillMaxWidth())
+                }) {
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(ZenSpacing.md)) {
+                        rememberArt(ArtPaths.SAGE_THANKS)?.let {
+                            Image(it, contentDescription = null, filterQuality = FilterQuality.High, modifier = Modifier.size(160.dp))
+                        }
+                        Text(strings.thanksTitle, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = ZenColors.InkBlack)
+                        Text(strings.thanksDays(u.days), style = MaterialTheme.typography.titleMedium, color = ZenColors.BambooDeep)
+                        ZenCard {
+                            Text(
+                                u.vow?.let { strings.vowPromise(u.vowText ?: strings.vow(it)) } ?: strings.noVow,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = ZenColors.InkBlack,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(ZenSpacing.lg).weight(1f))
+                    ThanksBurner(if (u.thanked) INCENSE_STICKS else burning, Modifier.align(Alignment.CenterHorizontally))
+                    // Its room is kept from the start, so the burner does not move when the words come.
+                    Box(Modifier.fillMaxWidth().padding(top = ZenSpacing.sm).heightIn(min = 32.dp), contentAlignment = Alignment.Center) {
+                        androidx.compose.animation.AnimatedVisibility(u.thanked, enter = fadeIn()) {
+                            Text(
+                                strings.thanksDone,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = ZenColors.CinnabarRed,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+                            )
+                        }
+                    }
                 }
             }
             if (sharing) {

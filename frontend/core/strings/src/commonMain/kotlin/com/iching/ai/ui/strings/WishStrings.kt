@@ -70,9 +70,9 @@ interface WishStrings {
     val vowOptional: String
     fun vow(v: WishVow): String
     val vowOtherHint: String
-    val or: String
+    /** Under the seeker's own vow while it is blank. */
+    val vowBlankNote: String
     val silentWish: String
-    val silentWishNote: String
     val offerWish: String
 
     // ---- screen 6: moon blocks ----
@@ -81,6 +81,8 @@ interface WishStrings {
     val puaToss: String
     fun puaHeadline(result: PuaResult): String
     fun puaMeaning(result: PuaResult): String
+    /** How the blocks lie and what that is called. */
+    fun puaTerm(result: PuaResult): String
     val editWish: String
     val tossAgain: String
     val goOn: String
@@ -273,23 +275,27 @@ object ThWishStrings : WishStrings {
         WishVow.OTHER -> "อื่น ๆ"
     }
     override val vowOtherHint = "พิมพ์คำมั่นของท่าน"
-    override val or = "หรือ"
-    override val silentWish = "อธิษฐานในใจ"
-    override val silentWishNote = "ไม่ต้องพิมพ์"
+    override val vowBlankNote = "ถ้าเว้นว่าง จะถือว่าไม่ได้ให้คำมั่น"
+    override val silentWish = "อธิษฐานในใจ ไม่ต้องพิมพ์"
     override val offerWish = "ถวายคำขอ"
 
     override val puaTitle = "ถามเทพว่ารับคำขอไหม"
     override val puaPrompt = "เขย่าเครื่อง หรือแตะไม้ปัวเพื่อโยน"
     override val puaToss = "โยนไม้ปัว"
     override fun puaHeadline(result: PuaResult) = when (result) {
-        PuaResult.SAK -> "ศักดิ์"
-        PuaResult.LAUGH -> "หัวเราะ"
-        PuaResult.NO -> "ไม่"
+        PuaResult.SAK -> "เทพตอบรับ"
+        PuaResult.LAUGH -> "เทพยังไม่ตอบ"
+        PuaResult.NO -> "เทพยังไม่รับคำขอนี้"
     }
     override fun puaMeaning(result: PuaResult) = when (result) {
-        PuaResult.SAK -> "หงายหนึ่ง คว่ำหนึ่ง · เทพตอบรับ"
-        PuaResult.LAUGH -> "เทพยังไม่ตอบ ลองกล่าวคำขอให้ชัดขึ้น"
-        PuaResult.NO -> "เทพยังไม่รับคำขอนี้ ลองทบทวนสิ่งที่ขอ"
+        PuaResult.SAK -> "เทพรับคำขอของท่านไว้แล้ว"
+        PuaResult.LAUGH -> "ลองกล่าวคำขอให้ชัดขึ้น แล้วโยนใหม่ได้"
+        PuaResult.NO -> "ลองทบทวนสิ่งที่ขอ แล้วโยนใหม่ได้"
+    }
+    override fun puaTerm(result: PuaResult) = when (result) {
+        PuaResult.SAK -> "หงายหนึ่ง คว่ำหนึ่ง เรียกว่า ศักดิ์"
+        PuaResult.LAUGH -> "หงายทั้งคู่ เรียกว่า หัวเราะ"
+        PuaResult.NO -> "คว่ำทั้งคู่ เรียกว่า ไม่"
     }
     override val editWish = "แก้คำขอ"
     override val tossAgain = "โยนอีกครั้ง"
@@ -466,23 +472,27 @@ object EnWishStrings : WishStrings {
         WishVow.OTHER -> "Something else"
     }
     override val vowOtherHint = "Write your vow"
-    override val or = "or"
-    override val silentWish = "Wish in silence"
-    override val silentWishNote = "no need to write"
+    override val vowBlankNote = "Left blank, no vow is made"
+    override val silentWish = "Wish in silence, no need to write"
     override val offerWish = "Offer my wish"
 
     override val puaTitle = "Ask the gods to accept your wish"
     override val puaPrompt = "Shake your phone or tap the blocks to toss"
     override val puaToss = "Toss the blocks"
     override fun puaHeadline(result: PuaResult) = when (result) {
-        PuaResult.SAK -> "Sak"
-        PuaResult.LAUGH -> "Laughing"
-        PuaResult.NO -> "No"
+        PuaResult.SAK -> "The gods accept"
+        PuaResult.LAUGH -> "No answer yet"
+        PuaResult.NO -> "The gods do not accept this wish yet"
     }
     override fun puaMeaning(result: PuaResult) = when (result) {
-        PuaResult.SAK -> "One up, one down · the gods accept"
-        PuaResult.LAUGH -> "The gods have not answered. Try saying your wish more clearly."
-        PuaResult.NO -> "The gods have not accepted this wish. Think again about what you ask."
+        PuaResult.SAK -> "Your wish is in their hands"
+        PuaResult.LAUGH -> "Say your wish more clearly, then toss again"
+        PuaResult.NO -> "Think over what you ask, then toss again"
+    }
+    override fun puaTerm(result: PuaResult) = when (result) {
+        PuaResult.SAK -> "One up, one down: sak"
+        PuaResult.LAUGH -> "Both up: a laugh"
+        PuaResult.NO -> "Both down: no"
     }
     override val editWish = "Edit my wish"
     override val tossAgain = "Toss again"

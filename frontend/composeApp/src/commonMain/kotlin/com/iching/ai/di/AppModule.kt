@@ -281,6 +281,7 @@ val presentationModule = module {
             saveStatus = { id, change -> saveWish(id, change) },
             remind = get<WishReminders>()::schedule,
             notificationsAllowed = get<AppSession>()::requestNotifications,
+            soundEnabled = get<SettingsRepository>().settings.map { it.soundEnabled },
         )
     }
     viewModelOf(::JournalViewModel)
@@ -295,6 +296,7 @@ val presentationModule = module {
             log = get<AppSession>()::log,
             now = { Clock.System.now().toEpochMilliseconds() },
             remind = get<WishReminders>()::schedule,
+            soundEnabled = get<SettingsRepository>().settings.map { it.soundEnabled },
         )
     }
     viewModel {

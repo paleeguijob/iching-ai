@@ -771,7 +771,6 @@ wish.notYetDone	จะถามอีกครั้งในอีก ๑ เ�
 wish.offerWish	ถวายคำขอ	Offer my wish
 wish.offeringsBody	แตะของด้านล่างเพื่อวาง ครบแล้วไปจุดธูป	Tap each offering below to place it, then light the incense.
 wish.offeringsTitle	จัดของไหว้บนโต๊ะ	Set the altar
-wish.or	หรือ	or
 wish.outcomeTitle	คำขอนี้เป็นอย่างไรบ้าง	How is this wish going?
 wish.payIncludes	ทางของคำขอ และจังหวะเวลา | สิ่งที่ควรทำ ๓ ข้อ ติ๊กติดตามได้ | สิ่งที่ต้องระวัง	The path of your wish, and its timing | Three things to do, with ticks to keep track | What to be careful of
 wish.payTitle	นักพรตจะอ่านกวานี้\nให้ตรงกับคำขอของท่าน	The sage will read this hexagram\nfor your wish
@@ -803,8 +802,7 @@ wish.shareBlessing	ขอให้ทางของคำขอนี้เป�
 wish.shareBrand	ไหว้ขอพร · อี้จิง AI	Make a wish · I Ching AI
 wish.shareFulfilled	แชร์ สมหวังแล้ว	Share: it came true
 wish.shareLabel	คำขอที่เทพรับ	A wish the gods accepted
-wish.silentWish	อธิษฐานในใจ	Wish in silence
-wish.silentWishNote	ไม่ต้องพิมพ์	no need to write
+wish.silentWish	อธิษฐานในใจ ไม่ต้องพิมพ์	Wish in silence, no need to write
 wish.silentWishTitle	คำขอที่อธิษฐานในใจ	A wish made in silence
 wish.skipOfferings	ข้ามไปจุดธูป	Skip to the incense
 wish.smokeLabel	ควันธูป	Incense smoke
@@ -824,6 +822,7 @@ wish.thanksTitle	คำขอสมหวังแล้ว	Your wish came true
 wish.title	ไหว้ขอพร	Make a wish
 wish.tossAgain	โยนอีกครั้ง	Toss again
 wish.tossPrompt	แตะเหรียญเพื่อเสี่ยงกวา ทีละครั้ง จนครบหกเส้น	Tap the coins to cast, one line at a time, until all six are cast
+wish.vowBlankNote	ถ้าเว้นว่าง จะถือว่าไม่ได้ให้คำมั่น	Left blank, no vow is made
 wish.vowOptional	(ไม่บังคับ)	(optional)
 wish.vowOtherHint	พิมพ์คำมั่นของท่าน	Write your vow
 wish.vowTitle	หากสมหวัง ข้าพเจ้าจะ…	If it comes true, I will…
@@ -880,12 +879,15 @@ wish.payNote(AiOff, 1)	ไหว้และอ่านตัวบทได้
 wish.payNote(AiOff, 3)	ไหว้และอ่านตัวบทได้ตามปกติ	The rite and the scripture are open as usual
 wish.priceCoins(1)	๑ เหรียญ	1 coin
 wish.priceCoins(3)	๓ เหรียญ	3 coins
-wish.puaHeadline(SAK)	ศักดิ์	Sak
-wish.puaHeadline(LAUGH)	หัวเราะ	Laughing
-wish.puaHeadline(NO)	ไม่	No
-wish.puaMeaning(SAK)	หงายหนึ่ง คว่ำหนึ่ง · เทพตอบรับ	One up, one down · the gods accept
-wish.puaMeaning(LAUGH)	เทพยังไม่ตอบ ลองกล่าวคำขอให้ชัดขึ้น	The gods have not answered. Try saying your wish more clearly.
-wish.puaMeaning(NO)	เทพยังไม่รับคำขอนี้ ลองทบทวนสิ่งที่ขอ	The gods have not accepted this wish. Think again about what you ask.
+wish.puaHeadline(SAK)	เทพตอบรับ	The gods accept
+wish.puaHeadline(LAUGH)	เทพยังไม่ตอบ	No answer yet
+wish.puaHeadline(NO)	เทพยังไม่รับคำขอนี้	The gods do not accept this wish yet
+wish.puaMeaning(SAK)	เทพรับคำขอของท่านไว้แล้ว	Your wish is in their hands
+wish.puaMeaning(LAUGH)	ลองกล่าวคำขอให้ชัดขึ้น แล้วโยนใหม่ได้	Say your wish more clearly, then toss again
+wish.puaMeaning(NO)	ลองทบทวนสิ่งที่ขอ แล้วโยนใหม่ได้	Think over what you ask, then toss again
+wish.puaTerm(SAK)	หงายหนึ่ง คว่ำหนึ่ง เรียกว่า ศักดิ์	One up, one down: sak
+wish.puaTerm(LAUGH)	หงายทั้งคู่ เรียกว่า หัวเราะ	Both up: a laugh
+wish.puaTerm(NO)	คว่ำทั้งคู่ เรียกว่า ไม่	Both down: no
 wish.readingMeta(WORK, 1, text)	การงาน · กวาที่ ๑ · เทพรับ ‹x›	Work · Hexagram 1 · accepted ‹x›
 wish.readingMeta(WORK, 3, text)	การงาน · กวาที่ ๓ · เทพรับ ‹x›	Work · Hexagram 3 · accepted ‹x›
 wish.readingMeta(MONEY, 1, text)	การเงิน · กวาที่ ๑ · เทพรับ ‹x›	Money · Hexagram 1 · accepted ‹x›

@@ -9,7 +9,9 @@ import com.iching.ai.domain.repository.DivinationEvent
 import com.iching.ai.domain.repository.LimitReason
 import com.iching.ai.domain.wish.WishPayState
 import com.iching.ai.domain.wish.WishStatus
+import com.iching.ai.platform.ZenSound
 import com.iching.ai.session.PurchaseResult
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import com.iching.ai.domain.repository.FailureReason
 import com.iching.ai.domain.siamsi.PuaResult
@@ -32,8 +34,11 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 
@@ -199,8 +204,9 @@ class WishViewModelTest {
         judgment = "ตัวบท", image = "", description = "", lines = List(6) { "" },
     )
 
-    private fun paying(vararg tosses: Int = intArrayOf(0)) = WishViewModel(
+    private fun paying(vararg tosses: Int = intArrayOf(0), sound: Boolean = true) = WishViewModel(
         api,
+        soundEnabled = flowOf(sound),
         festival = { null },
         log = { n, p -> logged += n to p },
         random = Scripted(*tosses),
@@ -615,5 +621,87 @@ class WishViewModelTest {
         vm.resume(1)
         scheduler.advanceUntilIdle()
         assertEquals(before, vm.reading.value)
+    }
+
+    // ---------- sounds ----------
+
+    private fun WishViewModel.heard(): List<ZenSound> {
+        val heard = mutableListOf<ZenSound>()
+        CoroutineScope(UnconfinedTestDispatcher(scheduler)).launch { sounds.collect { heard += it } }
+        scheduler.advanceUntilIdle()
+        return heard
+    }
+
+    /** The whole rite, with one offering tapped twice and a laugh before the sak. */
+    private fun WishViewModel.wholeRite() {
+        api.wishCastResult = WishCastResult.Cast(this@WishViewModelTest.cast)
+        api.wishReadEvents = listOf(DivinationEvent.Delta(threeTasks), DivinationEvent.Done(null, null))
+        choose(WishCategory.MONEY)
+        place(tray[0])
+        place(tray[0])
+        place(tray[1])
+        skipOfferings()
+        repeat(3) { light() }
+        plant()
+        submitWish("ขอให้ได้งานใหม่", null, null)
+        repeat(2) {
+            toss()
+            touchdown()
+            onLanded()
+        }
+        receiveBlessing()
+        receiveBlessing()
+        castNow()
+        scheduler.advanceUntilIdle()
+        tossLine()
+        tossLine()
+        scheduler.advanceUntilIdle()
+        tossRemaining()
+        read()
+        scheduler.advanceUntilIdle()
+    }
+
+    @Test
+    fun theRiteSoundsAtItsMoments() {
+        val vm = paying(2, 0)
+        val heard = vm.heard()
+        vm.wholeRite()
+        assertTrue(vm.reading.value.done)
+        assertEquals(
+            listOf(
+                ZenSound.OFFERING_SET, ZenSound.OFFERING_SET, ZenSound.PUA_DROP, ZenSound.PUA_DROP,
+                ZenSound.WIND_CHIME, ZenSound.COIN_TOSS, ZenSound.WIND_CHIME,
+            ),
+            heard,
+        )
+    }
+
+    @Test
+    fun theRiteIsSilentWhenSoundIsOff() {
+        val vm = paying(2, 0, sound = false)
+        val heard = vm.heard()
+        vm.wholeRite()
+        assertTrue(vm.reading.value.done)
+        assertEquals(emptyList(), heard)
+    }
+
+    @Test
+    fun openingAReadWishAgainIsSilent() {
+        saved[7] = unpaidRow().let { it.copy(interpretation = threeTasks, wish = it.wish!!.copy(status = WishStatus.READ, readAtMillis = 4)) }
+        val vm = paying()
+        val heard = vm.heard()
+        vm.resume(7)
+        scheduler.advanceUntilIdle()
+        assertTrue(vm.reading.value.done)
+        assertEquals(emptyList(), heard)
+    }
+
+    @Test
+    fun aSoundIsNotPlayedAgainForAScreenThatComesBack() {
+        val vm = paying()
+        vm.heard()
+        vm.choose(WishCategory.MONEY)
+        vm.place(vm.tray[0])
+        assertEquals(emptyList(), vm.heard())
     }
 }

@@ -34,6 +34,7 @@ import com.iching.ai.domain.wish.wishPayState
 import com.iching.ai.domain.wish.wishRemindAt
 import com.iching.ai.domain.wish.wishTaskEvent
 import com.iching.ai.oracle.reportInterpretation
+import com.iching.ai.platform.ZenSound
 import com.iching.ai.session.PurchaseResult
 import com.iching.ai.domain.wish.WishRite
 import com.iching.ai.domain.wish.WishVow
@@ -41,10 +42,13 @@ import com.iching.ai.domain.wish.offeringsFor
 import kotlin.random.Random
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -108,7 +112,12 @@ class WishViewModel(
     private val remind: suspend (Reading) -> Unit = {},
     /** Whether notifications may show, asking the system for them first if they were never allowed. */
     private val notificationsAllowed: suspend () -> Boolean = { true },
+    soundEnabled: Flow<Boolean> = flowOf(true),
 ) : ViewModel() {
+    private val sound = WishSounds(soundEnabled.stateIn(viewModelScope, SharingStarted.Eagerly, true))
+    /** Each sound of the rite as its moment comes. */
+    val sounds: SharedFlow<ZenSound> = sound.played
+
     private val _rite = MutableStateFlow(WishRite())
     val rite: StateFlow<WishRite> = _rite.asStateFlow()
 
@@ -176,6 +185,7 @@ class WishViewModel(
     fun place(offering: Offering) {
         val before = _rite.value
         _rite.update { it.place(offering, tray) }
+        if (_rite.value.placed != before.placed) sound.play(ZenSound.OFFERING_SET)
         if (before.step == RiteStep.OFFERINGS && _rite.value.step == RiteStep.INCENSE) step("offerings", skipped = false)
     }
 
@@ -212,6 +222,11 @@ class WishViewModel(
         _landing.value = tossPua(random)
     }
 
+    /** The blocks hit the table, a moment before they lie still. */
+    fun touchdown() {
+        if (_landing.value != null) sound.play(ZenSound.PUA_DROP)
+    }
+
     fun onLanded() {
         val result = _landing.value ?: return
         _landing.value = null
@@ -221,7 +236,11 @@ class WishViewModel(
     }
 
     /** On from the sak to the gods' yes. */
-    fun receiveBlessing() = _rite.update { it.receiveBlessing() }
+    fun receiveBlessing() {
+        val before = _rite.value
+        _rite.update { it.receiveBlessing() }
+        if (_rite.value.blessed && !before.blessed) sound.play(ZenSound.WIND_CHIME)
+    }
 
     /** The free cast, once the gods accepted the wish; a second call while it runs does nothing. */
     fun castNow() {
@@ -345,6 +364,7 @@ class WishViewModel(
         if (t.isTossing || t.done) return
         val toss = CoinToss(facesFor(c, t.tosses.size))
         _toss.value = t.copy(currentToss = toss, tossKey = t.tossKey + 1, isTossing = true)
+        sound.play(ZenSound.COIN_TOSS)
         viewModelScope.launch {
             delay(TOSS_ANIMATION_MILLIS)
             _toss.update { it.copy(tosses = it.tosses + toss, isTossing = false) }
@@ -414,6 +434,7 @@ class WishViewModel(
                 }
                 // Done only once kept, so a task ticked at once finds the wish read.
                 _reading.update { it.copy(text = words, streaming = false, done = true, shareSummary = event.shareSummary) }
+                sound.play(ZenSound.WIND_CHIME)
                 journal?.let { remind(it) }
                 checkNotifications(DEFAULT_REMINDER_MONTHS)
                 // The reminder starts on "๑ เดือน" (spec 4.9) whether or not the seeker touches it.

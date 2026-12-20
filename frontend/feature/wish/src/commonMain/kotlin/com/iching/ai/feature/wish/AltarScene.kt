@@ -135,7 +135,7 @@ private val CANDLELIGHT = androidx.compose.ui.graphics.Color(0xFFFFB45A)
 
 /** A picture laid on the altar at [at] (fractions of the scene's width [w]), over its soft contact shadow. */
 @Composable
-private fun Piece(path: String, at: AltarPiece, w: Dp, shadow: Boolean = true, mirror: Boolean = false) {
+internal fun Piece(path: String, at: AltarPiece, w: Dp, shadow: Boolean = true, mirror: Boolean = false) {
     if (shadow) {
         val s = at.shadow
         Canvas(Modifier.offset(w * s.left, w * s.top).width(w * s.width).height(w * s.height)) {
@@ -211,7 +211,7 @@ fun Flame(modifier: Modifier) {
  * 48 dp target read aloud as lit or not, and only the next one can be lit, so they are lit in order.
  */
 @Composable
-private fun IncenseSticks(lit: Int, onLight: ((Int) -> Unit)?, w: Dp) {
+internal fun IncenseSticks(lit: Int, onLight: ((Int) -> Unit)?, w: Dp) {
     val strings = LocalStrings.current.wish
     val t = rememberInfiniteTransition()
     val ember by t.animateFloat(0.75f, 1f, infiniteRepeatable(tween(800, easing = LinearEasing), RepeatMode.Reverse))

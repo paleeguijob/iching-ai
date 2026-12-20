@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -68,6 +69,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
@@ -151,6 +153,7 @@ fun WishScreen(
     LaunchedEffect(rite) { savedRite = ArrayList(rite.toSaved()) }
     LaunchedEffect(castId) { castId?.let { savedId = it } }
     LaunchedEffect(missing) { if (missing) onBack() }
+    PlaySounds(viewModel.sounds)
     val cast by viewModel.cast.collectAsStateWithLifecycle()
     val pay by viewModel.payState.collectAsStateWithLifecycle()
     val reading by viewModel.reading.collectAsStateWithLifecycle()
@@ -221,9 +224,12 @@ fun WishScreen(
     }
 }
 
-/** The scrolling body of a step, with its buttons kept at the foot above the keyboard. */
+/**
+ * The scrolling body of a step, with its buttons kept at the foot above the keyboard. The body is told how much height
+ * it has before it must scroll.
+ */
 @Composable
-internal fun StepPage(foot: @Composable ColumnScope.() -> Unit, body: @Composable ColumnScope.() -> Unit) {
+internal fun StepPage(foot: @Composable ColumnScope.() -> Unit, body: @Composable ColumnScope.(room: Dp) -> Unit) {
     Column(Modifier.fillMaxSize()) {
         // The body is at least as tall as the room it has, so a step can put weighted spacers round its centrepiece
         // (they share the spare room, and shrink to nothing once the page has to scroll).
@@ -232,8 +238,7 @@ internal fun StepPage(foot: @Composable ColumnScope.() -> Unit, body: @Composabl
             Column(
                 Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = room)
                     .padding(horizontal = ZenSpacing.screen).padding(top = ZenSpacing.sm, bottom = ZenSpacing.md),
-                content = body,
-            )
+            ) { body(room - ZenSpacing.sm - ZenSpacing.md) }
         }
         Column(
             Modifier.fillMaxWidth()
@@ -303,51 +308,56 @@ private fun ChooseStep(units: Int, pay: WishPayState, onStart: (WishCategory) ->
 
 // ---------- screen 3 ----------
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun OfferingsStep(rite: WishRite, tray: List<Offering>, festival: Festival?, onPlace: (Offering) -> Unit, onSkip: () -> Unit) {
     val strings = LocalStrings.current.wish
-    val haptics = rememberHaptics()
+    val rows = tray.chunked(if (tray.size > 4) 3 else 4)
     StepPage(foot = {
         ZenSecondaryButton(strings.skipOfferings, onClick = onSkip, modifier = Modifier.fillMaxWidth())
-    }) {
-        Heading(strings.offeringsTitle, strings.offeringsBody)
-        Spacer(Modifier.weight(1f))
-        AltarScene(rite.placed, incenseLit = 0, modifier = Modifier.padding(vertical = ZenSpacing.md))
-        if (festival != null && tray.size > 4) {
-            Text(
-                strings.festivalOfferings(festival.nameTh),
-                style = MaterialTheme.typography.labelSmall,
-                color = ZenColors.CinnabarRed,
-                modifier = Modifier.padding(bottom = ZenSpacing.xs),
-            )
-        }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(ZenSpacing.sm), verticalArrangement = Arrangement.spacedBy(ZenSpacing.sm)) {
-            tray.forEach { o ->
-                val placed = o in rite.placed
-                Column(
-                    Modifier
-                        .width(76.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .semantics(mergeDescendants = true) {
-                            contentDescription = strings.offeringState(o, placed)
-                            role = Role.Button
-                        }
-                        .clickable(enabled = !placed) {
-                            haptics.tick()
-                            onPlace(o)
-                        }
-                        .padding(ZenSpacing.xs),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Box(Modifier.size(56.dp)) {
-                        if (!placed) Illustration(ArtPaths.offering(o), contentDescription = null, modifier = Modifier.fillMaxSize()) {}
+    }) { room ->
+        FittedAltar(
+            room = room,
+            trayRows = rows.size,
+            heading = { Column { Heading(strings.offeringsTitle, strings.offeringsBody) } },
+            altar = { AltarScene(rite.placed, incenseLit = 0) },
+            tray = {
+                Column(verticalArrangement = Arrangement.spacedBy(TRAY_GAP)) {
+                    if (festival != null && tray.size > 4) {
+                        Text(strings.festivalOfferings(festival.nameTh), style = MaterialTheme.typography.labelSmall, color = ZenColors.CinnabarRed)
                     }
-                    Text(strings.offering(o), style = MaterialTheme.typography.labelSmall, color = if (placed) ZenColors.InkFaint else ZenColors.InkSoft)
+                    rows.forEach { row ->
+                        Row(Modifier.fillMaxWidth().weight(1f)) {
+                            row.forEach { o -> TrayOffering(o, placed = o in rite.placed, onPlace = { onPlace(o) }, modifier = Modifier.weight(1f).fillMaxHeight()) }
+                        }
+                    }
                 }
+            },
+        )
+    }
+}
+
+/** One offering on the tray: its picture takes the height left over its name, and is gone once it is on the altar. */
+@Composable
+private fun TrayOffering(o: Offering, placed: Boolean, onPlace: () -> Unit, modifier: Modifier) {
+    val strings = LocalStrings.current.wish
+    val haptics = rememberHaptics()
+    Column(
+        modifier
+            .clip(RoundedCornerShape(12.dp))
+            .semantics(mergeDescendants = true) {
+                contentDescription = strings.offeringState(o, placed)
+                role = Role.Button
             }
+            .clickable(enabled = !placed) {
+                haptics.tick()
+                onPlace()
+            },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.weight(1f).heightIn(min = TRAY_PICTURE_MIN).fillMaxWidth()) {
+            if (!placed) Illustration(ArtPaths.offering(o), contentDescription = null, modifier = Modifier.matchParentSize()) {}
         }
-        Spacer(Modifier.weight(1f))
+        Text(strings.offering(o), style = MaterialTheme.typography.labelSmall, color = if (placed) ZenColors.InkFaint else ZenColors.InkSoft)
     }
 }
 
@@ -402,6 +412,7 @@ private fun WishStep(viewModel: WishViewModel, rite: WishRite) {
         viewModel.submitWish(words, vow, vowText)
     }
     StepPage(foot = {
+        ZenTextButton(strings.silentWish, onClick = { submit("") }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp))
         ZenPrimaryButton(strings.offerWish, onClick = { submit(text) }, enabled = text.isNotBlank(), modifier = Modifier.fillMaxWidth())
     }) {
         Heading(strings.wishTitle, strings.wishBody)
@@ -444,10 +455,10 @@ private fun WishStep(viewModel: WishViewModel, rite: WishRite) {
                     ),
                 )
             }
+            if (vowText.isBlank()) {
+                Text(strings.vowBlankNote, style = MaterialTheme.typography.bodySmall, color = ZenColors.InkFaint, modifier = Modifier.padding(top = ZenSpacing.xs))
+            }
         }
-        Spacer(Modifier.height(ZenSpacing.lg))
-        Text(strings.or, style = MaterialTheme.typography.bodySmall, color = ZenColors.InkFaint, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-        ZenTextButton("${strings.silentWish} · ${strings.silentWishNote}", onClick = { submit("") }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp))
     }
 }
 
@@ -482,6 +493,8 @@ private fun PuaStep(viewModel: WishViewModel, rite: WishRite, onGoOn: () -> Unit
                 onToss = if (down && rite.step == RiteStep.PUA) viewModel::toss else null,
                 landed = down,
                 onLanded = viewModel::onLanded,
+                onTouchdown = viewModel::touchdown,
+                describe = strings::puaTerm,
                 throwHeight = 0.34f,
                 modifier = Modifier.padding(vertical = ZenSpacing.md),
             )
@@ -497,6 +510,8 @@ private fun PuaStep(viewModel: WishViewModel, rite: WishRite, onGoOn: () -> Unit
                 )
                 Spacer(Modifier.height(ZenSpacing.xs))
                 Text(strings.puaMeaning(shown), style = MaterialTheme.typography.bodyMedium, color = ZenColors.InkSoft)
+                Spacer(Modifier.height(ZenSpacing.sm))
+                Text(strings.puaTerm(shown), style = MaterialTheme.typography.bodySmall, color = ZenColors.InkFaint)
             }
         }
     }
