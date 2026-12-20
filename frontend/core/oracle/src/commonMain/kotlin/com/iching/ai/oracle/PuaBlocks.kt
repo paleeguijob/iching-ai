@@ -96,6 +96,8 @@ private fun PuaResult.faces(): Pair<Boolean, Boolean> = when (this) {
  * While [onToss] is set they can be tossed by a tap or by shaking the phone: they bob gently to invite it, and
  * rattle as if cupped in the hands while the phone shakes, until enough shaking throws them.
  * A [landed] result is drawn where it fell, so folding the phone never throws it again; [onLanded] reports the rest.
+ * [onTouchdown] is called with that buzz, for a sound. With [restApart] the waiting pair lies side by side instead of
+ * held together; [maxBlockWidth] keeps the blocks smaller where there is little height.
  */
 @Composable
 fun PuaBlocks(
@@ -105,7 +107,11 @@ fun PuaBlocks(
     landed: Boolean = false,
     onLanded: () -> Unit = {},
     throwHeight: Float = DEFAULT_THROW,
+    restApart: Boolean = false,
+    onTouchdown: () -> Unit = {},
+    maxBlockWidth: Dp = MAX_BLOCK_W,
 ) {
+    val touchdown by rememberUpdatedState(onTouchdown)
     val haptics = rememberHaptics()
     // A toss still to fly starts in the air, so its first frame never shows where it will land.
     val hop = remember { Animatable(if (result != null && !landed) 1f else 0f) }
@@ -117,6 +123,7 @@ fun PuaBlocks(
         launch {
             snapshotFlow { hop.value }.first { it < LANDED }
             haptics.thud()
+            touchdown()
         }
         hop.animateTo(0f, tween(TOSS_MILLIS, easing = LinearOutSlowInEasing))
         onLanded()
@@ -182,9 +189,15 @@ fun PuaBlocks(
             .semantics { contentDescription = result?.let(strings::puaLabel) ?: strings.blocksDescription },
         contentAlignment = Alignment.Center,
     ) {
-        val w = ((maxWidth - BLOCK_GAP) / 2).coerceAtMost(MAX_BLOCK_W)
+        val w = ((maxWidth - BLOCK_GAP) / 2).coerceAtMost(maxBlockWidth)
         val size = BlockSize(width = w, height = w * (52f / 96f), depth = w * (16f / 96f))
-        if (result == null) {
+        if (result == null && restApart) {
+            // Waiting side by side, one of each face, so the pair reads as moon blocks before the first toss.
+            Row(horizontalArrangement = Arrangement.spacedBy(BLOCK_GAP), verticalAlignment = Alignment.Top) {
+                Block(up = true, spin = -1, size, { hop.value }, { motion(0) }, label = null, throwHeight)
+                Block(up = false, spin = 1, size, { hop.value }, { motion(1) }, label = null, throwHeight)
+            }
+        } else if (result == null) {
             // Waiting: the pair held flat face to flat face, as in the hands before a toss, so no answer shows yet.
             Box(contentAlignment = Alignment.BottomCenter) {
                 Block(up = true, spin = -1, size, { hop.value }, { motion(0) }, label = null, throwHeight, lean = 0f)
