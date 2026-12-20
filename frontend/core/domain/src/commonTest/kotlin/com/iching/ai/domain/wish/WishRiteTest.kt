@@ -108,4 +108,21 @@ class WishRiteTest {
         val again = first.receiveBlessing().startCast().backToWish().submitWish("ขอใหม่", null, null).toss(PuaResult.SAK)
         assertEquals(RiteStep.PUA, again.page)
     }
+
+    @Test fun aRiteSurvivesBeingSaved() {
+        val r = WishRite(
+            RiteStep.PUA, WishCategory.LOVE, setOf(TEA, CANDLE), 3, "ขอ\nสองบรรทัด, มีจุลภาค", WishVow.OTHER, "ถวายส้ม", listOf(PuaResult.LAUGH, PuaResult.NO),
+        )
+        assertEquals(r, wishRiteFromSaved(r.toSaved()))
+        assertEquals(WishRite(), wishRiteFromSaved(WishRite().toSaved()))
+        assertNull(wishRiteFromSaved(listOf("x")))
+        assertNull(wishRiteFromSaved(r.toSaved().map { "x" }))
+    }
+
+    @Test fun aCastCutShortGoesBackToTheBlessing() {
+        val r = WishRite(step = RiteStep.ACCEPTED).receiveBlessing().startCast()
+        val back = wishRiteFromSaved(r.toSaved())!!
+        assertEquals(RiteStep.ACCEPTED, back.step)
+        assertEquals(RiteStep.ACCEPTED, back.page)
+    }
 }

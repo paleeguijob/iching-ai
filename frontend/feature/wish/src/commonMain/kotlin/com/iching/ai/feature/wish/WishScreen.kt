@@ -71,6 +71,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.iching.ai.domain.wish.toSaved
+import com.iching.ai.domain.wish.wishRiteFromSaved
 import com.iching.ai.ui.components.ZenDialog
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -134,8 +136,21 @@ fun WishScreen(
     journalId: Long? = null,
 ) {
     val strings = LocalStrings.current.wish
-    LaunchedEffect(journalId) { journalId?.let(viewModel::resume) }
+    // What the system gives back when it closed the app behind the rite: the steps so far, or the row of a wish cast.
+    var savedRite by rememberSaveable { mutableStateOf<ArrayList<String>?>(null) }
+    var savedId by rememberSaveable { mutableStateOf(journalId) }
+    // Before the rite is first read, so the page never opens on a step the seeker is not at.
+    remember(viewModel) {
+        val id = savedId
+        if (id != null) viewModel.resume(id) else savedRite?.let(::wishRiteFromSaved)?.let(viewModel::restore)
+        viewModel
+    }
     val rite by viewModel.rite.collectAsStateWithLifecycle()
+    val castId by viewModel.journalId.collectAsStateWithLifecycle()
+    val missing by viewModel.missing.collectAsStateWithLifecycle()
+    LaunchedEffect(rite) { savedRite = ArrayList(rite.toSaved()) }
+    LaunchedEffect(castId) { castId?.let { savedId = it } }
+    LaunchedEffect(missing) { if (missing) onBack() }
     val cast by viewModel.cast.collectAsStateWithLifecycle()
     val pay by viewModel.payState.collectAsStateWithLifecycle()
     val reading by viewModel.reading.collectAsStateWithLifecycle()
@@ -188,6 +203,8 @@ fun WishScreen(
                 })
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
+                // A wish from the journal takes a moment to be read: an empty page, not the first step of a new rite.
+                if (savedId != null && rite.step == RiteStep.CHOOSE) return@Box
                 AnimatedContent(page, transitionSpec = { fadeIn(tween(400)) togetherWith fadeOut(tween(250)) }) { step ->
                     when (step) {
                         RiteStep.CHOOSE -> ChooseStep(units, pay, onStart = viewModel::choose)

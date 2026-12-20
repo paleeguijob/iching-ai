@@ -564,4 +564,56 @@ class WishViewModelTest {
         assertEquals(com.iching.ai.domain.wish.wishRemindAt(1_000L, 3), wish.remindAtMillis)
         assertEquals(setOf(0), api.wishTasks.last())
     }
+
+    @Test
+    fun aRestoredRiteGoesOnFromItsStep() {
+        api.wishCastResult = WishCastResult.Cast(cast)
+        val vm = paying(0)
+        vm.restore(com.iching.ai.domain.wish.WishRite(RiteStep.PUA, WishCategory.MONEY, incenseLit = 3, wish = "ขอให้ได้งานใหม่"))
+        vm.tossAndLand()
+        vm.castNow()
+        scheduler.advanceUntilIdle()
+        assertEquals(RiteStep.PAY, vm.rite.value.step)
+        assertEquals(1L, vm.journalId.value)
+    }
+
+    @Test
+    fun restoringNeverOverwritesARiteUnderWay() {
+        val vm = viewModel()
+        vm.choose(WishCategory.LOVE)
+        vm.restore(com.iching.ai.domain.wish.WishRite(RiteStep.PUA, WishCategory.MONEY))
+        assertEquals(RiteStep.OFFERINGS, vm.rite.value.step)
+        assertEquals(WishCategory.LOVE, vm.rite.value.category)
+    }
+
+    @Test
+    fun aReadWishReopensWithItsReminderAndTicks() {
+        val at = com.iching.ai.domain.wish.wishRemindAt(4L, 3)
+        saved[7] = unpaidRow().let { it.copy(interpretation = threeTasks, wish = it.wish!!.copy(status = WishStatus.READ, readAtMillis = 4, remindAtMillis = at, tasksDone = setOf(1))) }
+        val vm = paying()
+        vm.resume(7)
+        scheduler.advanceUntilIdle()
+        assertEquals(3, vm.reading.value.reminderMonths)
+        assertEquals(setOf(1), vm.reading.value.tasksDone)
+        assertFalse(vm.missing.value)
+    }
+
+    @Test
+    fun aDeletedWishIsMissing() {
+        val vm = paying()
+        vm.resume(404)
+        scheduler.advanceUntilIdle()
+        assertTrue(vm.missing.value)
+    }
+
+    @Test
+    fun aRiteStillOpenIsNotReadBackFromTheJournal() {
+        val vm = read(threeTasks)
+        vm.toggleTask(1)
+        scheduler.advanceUntilIdle()
+        val before = vm.reading.value
+        vm.resume(1)
+        scheduler.advanceUntilIdle()
+        assertEquals(before, vm.reading.value)
+    }
 }

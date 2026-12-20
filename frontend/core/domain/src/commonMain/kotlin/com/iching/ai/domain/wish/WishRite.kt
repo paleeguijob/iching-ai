@@ -82,3 +82,39 @@ data class WishRite(
 
 /** The screen to show: the sak stays with the blocks until the seeker goes on. */
 val WishRite.page: RiteStep get() = if (step == RiteStep.ACCEPTED && !blessed) RiteStep.PUA else step
+
+private const val SAVED_FIELDS = 9
+
+/** The rite as plain words for the system to keep while the app is closed behind it; see [wishRiteFromSaved]. */
+fun WishRite.toSaved(): List<String> = listOf(
+    step.name,
+    category?.wire.orEmpty(),
+    placed.joinToString(",") { it.name },
+    incenseLit.toString(),
+    wish,
+    vow?.wire.orEmpty(),
+    vowText.orEmpty(),
+    tosses.joinToString(",") { it.name },
+    blessed.toString(),
+)
+
+/**
+ * The rite kept by [toSaved], or null when it cannot be read. One closed while the server was casting comes back at
+ * the gods' yes, to be cast again.
+ */
+fun wishRiteFromSaved(saved: List<String>): WishRite? {
+    if (saved.size != SAVED_FIELDS) return null
+    val step = RiteStep.entries.firstOrNull { it.name == saved[0] } ?: return null
+    fun names(field: String) = field.split(',').filter { it.isNotEmpty() }
+    return WishRite(
+        step = if (step == RiteStep.CAST) RiteStep.ACCEPTED else step,
+        category = WishCategory.fromWire(saved[1]),
+        placed = names(saved[2]).mapNotNull { n -> Offering.entries.firstOrNull { it.name == n } }.toSet(),
+        incenseLit = saved[3].toIntOrNull() ?: return null,
+        wish = saved[4],
+        vow = WishVow.fromWire(saved[5]),
+        vowText = saved[6].ifEmpty { null },
+        tosses = names(saved[7]).mapNotNull { n -> PuaResult.entries.firstOrNull { it.name == n } },
+        blessed = saved[8].toBoolean(),
+    )
+}

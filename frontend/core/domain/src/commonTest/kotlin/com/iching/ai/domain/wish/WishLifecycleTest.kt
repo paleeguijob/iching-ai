@@ -135,6 +135,14 @@ class SaveWishStatusTest {
         assertEquals(setOf(0, 2), sent.last())
     }
 
+    @Test
+    fun theMonthsOfAReminderAreReadBackFromItsDay() {
+        val read = info(WishStatus.READ).copy(readAtMillis = 5 * DAY)
+        assertEquals(3, read.copy(remindAtMillis = wishRemindAt(5 * DAY, 3)).reminderMonths(createdAtMillis = 0))
+        assertEquals(1, read.copy(remindAtMillis = wishRemindAt(5 * DAY, 1)).reminderMonths(createdAtMillis = 0))
+        assertNull(read.reminderMonths(createdAtMillis = 0))
+    }
+
     @Test fun anOldBlankOtherVowReadsAsNone() {
         val old = info(WishStatus.READ).copy(vow = WishVow.OTHER, vowText = null)
         assertNull(old.keptVow)

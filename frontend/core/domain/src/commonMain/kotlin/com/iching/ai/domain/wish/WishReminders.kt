@@ -23,6 +23,13 @@ private fun nineOn(millis: Long): Long = bangkokDay(millis) * DAY_MILLIS - BANGK
 /** [months] of thirty days after [fromMillis], at nine in the morning of that day in Thailand. */
 fun wishRemindAt(fromMillis: Long, months: Int): Long = nineOn(fromMillis + months * WISH_MONTH_MILLIS)
 
+/** How many months after the reading the reminder comes, or null without one; the row keeps only its day. */
+fun WishInfo.reminderMonths(createdAtMillis: Long): Int? {
+    val at = remindAtMillis ?: return null
+    val from = readAtMillis ?: createdAtMillis
+    return ((at - from + WISH_MONTH_MILLIS / 2) / WISH_MONTH_MILLIS).toInt().coerceAtLeast(1)
+}
+
 /** Days after the reading that the seeker is asked, once, which tasks they have started. */
 const val WISH_WEEK_DAYS = 7
 
@@ -76,9 +83,7 @@ class WishReminders(
             alarms.cancel(key)
             return
         }
-        val from = wish.readAtMillis ?: reading.createdAtMillis
-        val months = ((at - from + WISH_MONTH_MILLIS / 2) / WISH_MONTH_MILLIS).toInt().coerceAtLeast(1)
-        val (title, body) = text(wish.category, months)
+        val (title, body) = text(wish.category, wish.reminderMonths(reading.createdAtMillis) ?: 1)
         alarms.schedule(key, reading.id, at, title, body)
     }
 

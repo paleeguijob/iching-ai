@@ -27,6 +27,7 @@ import com.iching.ai.domain.wish.WishCategory
 import com.iching.ai.domain.wish.WishInfo
 import com.iching.ai.domain.wish.WishPayState
 import com.iching.ai.domain.wish.WishStatus
+import com.iching.ai.domain.wish.reminderMonths
 import com.iching.ai.domain.wish.toggleTask
 import com.iching.ai.domain.wish.wire
 import com.iching.ai.domain.wish.wishPayState
@@ -150,6 +151,14 @@ class WishViewModel(
     private var journal: Reading? = null
     private var paywallLogged = false
 
+    private val _journalId = MutableStateFlow<Long?>(null)
+    /** The wish's row in the journal once it is cast: what the screen opens again if the system closes the app. */
+    val journalId: StateFlow<Long?> = _journalId.asStateFlow()
+
+    private val _missing = MutableStateFlow(false)
+    /** The wish to reopen is no longer in the journal. */
+    val missing: StateFlow<Boolean> = _missing.asStateFlow()
+
     /** Kept from the rite's start, so a festival that ends mid-rite does not change the tray under the seeker. */
     private var festivalAtStart: Festival? = festival()
     val tray: List<Offering> get() = offeringsFor(festivalAtStart)
@@ -248,18 +257,30 @@ class WishViewModel(
 
     private var resumed = false
 
+    /** Takes up a rite the system closed before its cast; one already under way here is left alone. */
+    fun restore(rite: WishRite) {
+        if (resumed || _rite.value.step != RiteStep.CHOOSE || rite.step == RiteStep.PAY) return
+        _rite.value = rite
+    }
+
     /**
      * Opens a wish kept in the journal where it was left: the pay card on its own cast when it was not read
-     * (the server still knows the cast for seven days), its reading when it was. Once per ViewModel.
+     * (the server still knows the cast for seven days), its reading when it was.
+     * Once per ViewModel, and never over a wish it cast itself.
      */
     fun resume(journalId: Long) {
         if (resumed) return
         resumed = true
         viewModelScope.launch {
-            val row = load(journalId) ?: return@launch
-            val wish = row.wish ?: return@launch
-            val serverId = row.serverId ?: return@launch
+            val row = load(journalId)
+            val wish = row?.wish
+            val serverId = row?.serverId
+            if (wish == null || serverId == null) {
+                _missing.value = true
+                return@launch
+            }
             journal = row
+            _journalId.value = row.id
             _rite.value = WishRite(
                 step = RiteStep.PAY,
                 category = wish.category,
@@ -271,7 +292,7 @@ class WishViewModel(
             val c = WishCast(serverId, row.lines, row.primaryId, row.relatingId, wish.festivalId)
             _toss.value = WishToss(tosses = List(LINES) { CoinToss(facesFor(c, it)) })
             if (wish.status != WishStatus.CAST) {
-                _reading.value = WishReadingUi(text = row.interpretation, done = true, reminderMonths = null)
+                _reading.value = WishReadingUi(text = row.interpretation, done = true, reminderMonths = wish.reminderMonths(row.createdAtMillis), tasksDone = wish.tasksDone)
             }
             _castHexagram.value = runCatching { hexagram(row.primaryId) }.getOrNull()
             _cast.value = c
@@ -304,7 +325,10 @@ class WishViewModel(
                 thankedAtMillis = null,
             ),
         )
-        journal = row.copy(id = save(row))
+        val id = save(row)
+        journal = row.copy(id = id)
+        resumed = true
+        _journalId.value = id
     }
 
     private suspend fun persist(change: (Reading) -> Reading) {
