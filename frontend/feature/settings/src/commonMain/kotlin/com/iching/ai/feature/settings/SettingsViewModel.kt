@@ -50,6 +50,8 @@ class SettingsViewModel(
     private val resyncWishReminders: suspend () -> Unit = {},
     /** Debug builds only: a wish reminder a minute from now, for checking the notification and its tap. */
     private val testWishReminder: suspend () -> Unit = {},
+    /** The same for the seventh day's words. */
+    private val testWishWeek: suspend () -> Unit = {},
 ) : ViewModel() {
     private val strings: SettingsStrings get() = languageHolder.strings.settings
 
@@ -132,6 +134,10 @@ class SettingsViewModel(
 
     fun testWishReminder() {
         viewModelScope.launch { testWishReminder.invoke() }
+    }
+
+    fun testWishWeek() {
+        viewModelScope.launch { testWishWeek.invoke() }
     }
 
     /** Debug builds only: the switch that lifts the daily limits for testing. */

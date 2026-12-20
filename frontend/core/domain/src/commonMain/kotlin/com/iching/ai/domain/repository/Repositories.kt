@@ -91,8 +91,11 @@ interface OracleApi {
         vowText: String?,
         puaTosses: Int,
     ): com.iching.ai.domain.wish.WishCastResult
-    /** The sage's reading of a cast wish: two units the first time, the same text again after. */
-    fun readWish(readingId: String): Flow<DivinationEvent>
+    /**
+     * The sage's reading of a cast wish: two units the first time, the same text again after. [paidOnly] reads
+     * only what was already paid for and otherwise answers "quota", so it can never take a unit.
+     */
+    fun readWish(readingId: String, paidOnly: Boolean = false): Flow<DivinationEvent>
     /** [tasksDone] null leaves the ticks the server has as they are. */
     suspend fun saveWishStatus(readingId: String, status: com.iching.ai.domain.wish.WishStatus, remindAtMillis: Long?, tasksDone: Set<Int>? = null)
 }

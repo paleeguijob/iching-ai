@@ -212,8 +212,10 @@ class FakeApi : OracleApi {
     /** Events the next wish reading streams, and the readings asked for. */
     var wishReadEvents: List<DivinationEvent> = emptyList()
     val wishReads = mutableListOf<String>()
-    override fun readWish(readingId: String): Flow<DivinationEvent> {
+    val wishReadsPaidOnly = mutableListOf<Boolean>()
+    override fun readWish(readingId: String, paidOnly: Boolean): Flow<DivinationEvent> {
         wishReads += readingId
+        wishReadsPaidOnly += paidOnly
         return wishReadEvents.asFlow()
     }
     var wishStatusFailure: FailureReason? = null

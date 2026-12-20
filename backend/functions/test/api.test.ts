@@ -1812,6 +1812,32 @@ describe("api", () => {
       assert.equal(coinsOf(), 3);
     });
 
+    it("asking only for what is already paid never charges", async () => {
+      giveCoins(5);
+      const id = ((await cast()).payload as { readingId: string }).readingId;
+      now += 60_000;
+      const paidOnly = async () => {
+        const res = new FakeRes();
+        await handle(req("POST", "/wish/read", { readingId: id, paidOnly: true }), res);
+        return res.events.at(-1)!;
+      };
+      const unpaid = await paidOnly();
+      assert.equal(unpaid.event, "limited");
+      assert.equal(unpaid.data.reason, "quota");
+      assert.equal(coinsOf(), 5);
+      assert.deepEqual(modelCalls, []);
+      assert.equal(stored(id).wish!.status, "cast");
+
+      modelMode = "drop";
+      droppingRes = new FakeRes();
+      await handle(req("POST", "/wish/read", { readingId: id }), droppingRes);
+      modelMode = "ok";
+      assert.equal(coinsOf(), 3);
+      now += 60_000;
+      assert.equal((await paidOnly()).event, "done");
+      assert.equal(coinsOf(), 3);
+    });
+
     it("/divine refuses a wish, so its price cannot be skipped", async () => {
       giveCoins(5);
       const id = ((await cast()).payload as { readingId: string }).readingId;

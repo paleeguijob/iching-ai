@@ -1,5 +1,6 @@
 package com.iching.ai.di
 
+import com.iching.ai.domain.wish.wishTasks
 import kotlinx.coroutines.flow.map
 import com.iching.ai.navigation.PuaRoute
 import com.iching.ai.domain.siamsi.PuaMode
@@ -310,6 +311,16 @@ val presentationModule = module {
                     get<NativeBridges>().notifications.scheduleWishReminder(
                         "debug", newest.id, Clock.System.now().toEpochMilliseconds() + 60_000,
                         wish.reminderTitle, wish.reminderBody(newest.wish?.category ?: WishCategory.WORK, 1),
+                    )
+                }
+            },
+            testWishWeek = {
+                val newest = get<JournalRepository>().observeAll().first().maxByOrNull { it.createdAtMillis }
+                if (newest != null) {
+                    val wish = get<AppLanguageHolder>().strings.wish
+                    get<NativeBridges>().notifications.scheduleWishReminder(
+                        "debug-week", newest.id, Clock.System.now().toEpochMilliseconds() + 60_000,
+                        wish.weekTitle(newest.wish?.category ?: WishCategory.WORK), wish.weekBody(wishTasks(newest)?.actions?.size ?: 3),
                     )
                 }
             },

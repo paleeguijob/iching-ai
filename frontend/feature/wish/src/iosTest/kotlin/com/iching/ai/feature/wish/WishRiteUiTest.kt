@@ -112,7 +112,8 @@ class WishRiteUiTest {
         val silent = onNodeWithText("อธิษฐานในใจ ไม่ต้องพิมพ์")
         assertTrue(silent.box().bottom <= onNodeWithText(wish.offerWish).box().top)
         assertTrue(silent.box().bottom <= 752.dp && silent.box().height >= 20.dp)
-        onNodeWithText("ถ้าเว้นว่าง จะถือว่าไม่ได้ให้คำมั่น").assertExists()
+        // The field and its note open below the fold, so the page brings them up.
+        assertTrue(onNodeWithText("ถ้าเว้นว่าง จะถือว่าไม่ได้ให้คำมั่น").box().bottom <= silent.box().top)
         onNode(hasText(wish.vowOtherHint)).performTextInput("ถวายส้ม")
         settle()
         onAllNodes(hasText(wish.vowBlankNote)).assertCountEquals(0)

@@ -38,6 +38,8 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -53,6 +55,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -403,6 +406,7 @@ private fun WishStep(viewModel: WishViewModel, rite: WishRite) {
     val strings = LocalStrings.current.wish
     val safety by viewModel.safety.collectAsStateWithLifecycle()
     val focus = LocalFocusManager.current
+    val ownVow = remember { BringIntoViewRequester() }
     var text by rememberSaveable { mutableStateOf(rite.wish) }
     var vowWire by rememberSaveable { mutableStateOf(rite.vow?.wire) }
     var vowText by rememberSaveable { mutableStateOf(rite.vowText.orEmpty()) }
@@ -437,7 +441,12 @@ private fun WishStep(viewModel: WishViewModel, rite: WishRite) {
                 ZenChip(strings.vow(v), selected = v == vow, onClick = { vowWire = if (v == vow) null else v.wire }, role = Role.Checkbox)
             }
         }
-        if (vow == WishVow.OTHER) {
+        if (vow == WishVow.OTHER) Column(Modifier.bringIntoViewRequester(ownVow)) {
+            // It opens at the foot of the page, often out of sight.
+            LaunchedEffect(Unit) {
+                withFrameNanos { }
+                ownVow.bringIntoView()
+            }
             Spacer(Modifier.height(ZenSpacing.sm))
             ZenCard(contentPadding = androidx.compose.foundation.layout.PaddingValues(4.dp)) {
                 TextField(

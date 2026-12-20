@@ -436,6 +436,12 @@ export function createApi(deps: Deps) {
     }
     const kept = reading.interrupted;
     const resuming = kept && Array.isArray(kept.charge) && kept.resumes < MAX_FREE_RESUMES ? { charge: kept.charge, resumes: kept.resumes } : null;
+    // A page opened again asks whether the seeker already paid; only their own tap may take a unit.
+    if (b.paidOnly === true && !resuming) {
+      sse.send("limited", { reason: "quota", retryAfterSeconds: null, status: await readStatus(req, uid, deviceHash, cfg) });
+      sse.end();
+      return;
+    }
     type Paid = { ok: true; charge: Charge[]; model: string } | { ok: false; reason: string; retryAfterSeconds?: number };
     const decision = await deps.store.quotaTx<Paid>(uid, deviceHash, (user) => {
       if (resuming) {

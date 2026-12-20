@@ -224,8 +224,11 @@ class HttpOracleApi(
         return WishCastResult.Cast(WishCast(id, dto.lines.map(LineType::fromValue), dto.primaryId, dto.relatingId, dto.festivalId, dto.coins.map { toss -> toss.map(::coinFace) }))
     }
 
-    override fun readWish(readingId: String): Flow<DivinationEvent> =
-        stream("/wish/read", buildJsonObject { put("readingId", readingId) })
+    override fun readWish(readingId: String, paidOnly: Boolean): Flow<DivinationEvent> =
+        stream("/wish/read", buildJsonObject {
+            put("readingId", readingId)
+            if (paidOnly) put("paidOnly", true)
+        })
 
     override suspend fun saveWishStatus(readingId: String, status: WishStatus, remindAtMillis: Long?, tasksDone: Set<Int>?) {
         call(HttpMethod.Post, "/readings/$readingId/outcome", buildJsonObject {

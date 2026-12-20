@@ -392,8 +392,9 @@ class WishViewModel(
 
     /**
      * [quiet]: a wish reopened with too few units may already be paid for (its stream dropped, and the server kept
-     * the charge). The server is asked once, out of sight: it reads for free if so, and otherwise answers "quota"
-     * and takes nothing, so the pay card stays as it was.
+     * the charge). The server is asked once, out of sight and for paid words only: it reads if so, and otherwise
+     * answers "quota" and takes nothing, so the pay card stays. The balance may only look empty here, because the
+     * account is not heard from yet when the system reopens the app.
      */
     private fun startRead(quiet: Boolean) {
         val c = _cast.value ?: return
@@ -406,7 +407,7 @@ class WishViewModel(
         val text = StringBuilder()
         viewModelScope.launch {
             try {
-                api.readWish(c.readingId).collect { event -> onReadEvent(event, text, pay, quiet) }
+                api.readWish(c.readingId, paidOnly = quiet).collect { event -> onReadEvent(event, text, pay, quiet) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ApiException) {
@@ -414,7 +415,8 @@ class WishViewModel(
             } catch (e: Exception) {
                 if (!quiet) _reading.update { it.copy(text = "", streaming = false, failure = FailureReason.NETWORK) }
             }
-            if (_reading.value.streaming) _reading.update { it.copy(streaming = false) }
+            // A quiet ask that came to nothing leaves alone a reading the seeker has paid for meanwhile.
+            if (_reading.value.streaming && (!quiet || text.isNotEmpty())) _reading.update { it.copy(streaming = false) }
         }
     }
 
@@ -450,11 +452,12 @@ class WishViewModel(
             }
             is DivinationEvent.Limited -> {
                 updateStatus(event.status)
+                if (quiet) return
                 val failure = when (event.reason) {
                     LimitReason.QUOTA, LimitReason.AI_DISABLED -> null
                     LimitReason.RATE_LIMITED, LimitReason.FOLLOW_UP_LIMIT -> FailureReason.RATE_LIMITED
                 }
-                _reading.update { it.copy(text = "", streaming = false, failure = failure.takeUnless { quiet }) }
+                _reading.update { it.copy(text = "", streaming = false, failure = failure) }
             }
             is DivinationEvent.Failed -> _reading.update { it.copy(text = "", streaming = false, failure = event.reason.takeUnless { quiet }) }
             is DivinationEvent.Safety -> _reading.update { it.copy(text = event.message, streaming = false) }

@@ -206,6 +206,8 @@ fun SettingsScreen(
                 )
                 Divider()
                 LinkRow("Debug · เตือนคำขอในอีก ๑ นาที (รายการล่าสุด)", onClick = viewModel::testWishReminder)
+                Divider()
+                LinkRow("Debug · ถามสิ่งที่ควรทำในอีก ๑ นาที (รายการล่าสุด)", onClick = viewModel::testWishWeek)
             }
         }
 

@@ -468,6 +468,24 @@ class WishViewModelTest {
         assertEquals(WishStatus.READ, saved[7]!!.wish!!.status)
     }
 
+    /** Reopened before the account is heard from, the balance looks empty whatever it is: asking must never pay. */
+    @Test
+    fun aReopenedWishNeverPaysByItself() {
+        status.value = AccountStatus.UNKNOWN_FREE
+        saved[7] = unpaidRow()
+        api.wishReadEvents = listOf(DivinationEvent.Limited(LimitReason.QUOTA, null, AccountStatus.UNKNOWN_FREE.copy(coins = 6)))
+        val vm = paying()
+        vm.resume(7)
+        scheduler.advanceUntilIdle()
+        assertEquals(listOf("w9" to true), api.wishReads.zip(api.wishReadsPaidOnly))
+        assertEquals(WishPayState.Coins(6), vm.payState.value)
+        assertFalse(vm.reading.value.streaming || vm.reading.value.done)
+        // The seeker taps to pay: now it is asked for in earnest.
+        vm.read()
+        scheduler.advanceUntilIdle()
+        assertEquals(listOf(true, false), api.wishReadsPaidOnly)
+    }
+
     @Test
     fun aReopenedUnpaidWishWithTooFewCoinsStaysOnThePayCardQuietly() {
         status.value = AccountStatus.UNKNOWN_FREE.copy(coins = 1)

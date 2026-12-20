@@ -118,6 +118,13 @@ class WishApiTest {
             .readWish("w9").toList()
         assertEquals(listOf(DivinationEvent.Created("w9"), DivinationEvent.Delta("ก"), DivinationEvent.Done(null, null)), events)
         assertEquals("w9", sentBody()["readingId"]!!.jsonPrimitive.content)
+        assertEquals(null, sentBody()["paidOnly"])
+    }
+
+    @Test
+    fun askingOnlyForWhatIsPaidSaysSo() = runTest {
+        api { "event: done\ndata: {}\n\n" }.readWish("w9", paidOnly = true).toList()
+        assertEquals("true", sentBody()["paidOnly"]!!.jsonPrimitive.content)
     }
 
     @Test
