@@ -15,7 +15,9 @@ import com.iching.ai.domain.model.Reading
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
+import com.iching.ai.domain.siamsi.PuaMode
 import com.iching.ai.domain.siamsi.PuaResult
+import com.iching.ai.domain.siamsi.PuaRite
 import com.iching.ai.domain.siamsi.SiamSiPick
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -177,6 +179,20 @@ class RoomJournalRepositoryTest {
         assertEquals(3, rite.toEntity().toDomain().puaSaks)
         // Other readings leave the column empty.
         assertEquals(null, serverReading("y").toEntity().puaSaks)
+    }
+
+    @Test
+    fun aMoonBlockRiteKeepsTheWayItWasAsked() {
+        val quick = Reading(
+            question = "", createdAtMillis = 5, lines = emptyList(), primaryId = 0, relatingId = null,
+            interpretation = "", source = InterpretationSource.SCRIPTURE, pua = PuaResult.SAK, puaSaks = 1, puaMode = PuaMode.QUICK,
+        )
+        assertEquals("QUICK", quick.toEntity().puaMode)
+        assertEquals(PuaMode.QUICK, quick.toEntity().toDomain().puaMode)
+        assertEquals(null, serverReading("y").toEntity().puaMode)
+        // A row from before the choice: one sak is still a rite left halfway, never a yes.
+        val old = quick.toEntity().copy(puaMode = null).toDomain()
+        assertEquals(null, PuaRite.of(old.pua!!, old.puaSaks, old.puaMode).outcome)
     }
 
     @Test

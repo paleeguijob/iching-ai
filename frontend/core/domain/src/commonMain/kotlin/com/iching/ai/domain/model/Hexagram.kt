@@ -93,8 +93,10 @@ data class Reading(
     val siamsi: SiamSiPick? = null,
     /** The answer of a moon-block toss, which has no cast or slip: [lines] is empty, [primaryId] 0, no interpretation. */
     val pua: PuaResult? = null,
-    /** Saks the moon-block rite had: 3 means the gods agreed; fewer with [pua] SAK means it was left unfinished. */
+    /** Saks the moon-block rite had; with [pua] SAK, fewer than [puaMode] needs means it was left unfinished. */
     val puaSaks: Int = 0,
+    /** How the moon blocks were asked; it means something only with [pua]. */
+    val puaMode: com.iching.ai.domain.siamsi.PuaMode = com.iching.ai.domain.siamsi.PuaMode.BIG,
     /** Set on a wish-rite reading; its [question] is the wish, blank when it was made in silence. */
     val wish: com.iching.ai.domain.wish.WishInfo? = null,
 ) {
