@@ -122,6 +122,15 @@ interface WishStrings {
     val sectionActions: String
     /** "๑" before the first thing to do. */
     fun actionNumber(i: Int): String
+    // ---- the waiting days, in the journal ----
+    /** "ลงมือแล้ว ๑ จาก ๓". */
+    fun waitingProgress(done: Int, total: Int): String
+    /** The day of the waiting, of how many when a reminder is set. */
+    fun waitingDay(day: Int, of: Int?): String
+    val tasksQuestion: String
+    fun tasksAllDone(total: Int): String
+    /** Opens and closes the sage's whole reading. */
+    val readAgain: String
     /** Over the tasks while they can be ticked. */
     val tasksHint: String
     val sectionCaution: String
@@ -326,6 +335,11 @@ object ThWishStrings : WishStrings {
     override val sectionTiming = "จังหวะเวลา"
     override val sectionActions = "สิ่งที่ท่านควรทำ"
     override fun actionNumber(i: Int) = n(i)
+    override fun waitingProgress(done: Int, total: Int) = "ลงมือแล้ว ${n(done)} จาก ${n(total)}"
+    override fun waitingDay(day: Int, of: Int?) = if (of == null) "วันที่ ${n(day)}" else "วันที่ ${n(day)} จาก ${n(of)}"
+    override val tasksQuestion = "ท่านลงมือข้อไหนแล้วบ้าง"
+    override fun tasksAllDone(total: Int) = "ท่านลงมือครบทั้ง ${n(total)} ข้อแล้ว ที่เหลือให้เป็นไปตามจังหวะของมัน"
+    override val readAgain = "อ่านคำของนักพรตอีกครั้ง"
     override val tasksHint = "ติ๊กเมื่อลงมือแล้ว กลับมาติ๊กทีหลังได้ในบันทึกชะตา"
     override val sectionCaution = "สิ่งที่ต้องระวัง"
     override val referencePrefix = "อ้างอิงคัมภีร์: "
@@ -515,6 +529,12 @@ object EnWishStrings : WishStrings {
     override val sectionTiming = "Timing"
     override val sectionActions = "What to do"
     override fun actionNumber(i: Int) = "$i."
+    override fun waitingProgress(done: Int, total: Int) = "$done of $total started"
+    override fun waitingDay(day: Int, of: Int?) = if (of == null) "Day $day" else "Day $day of $of"
+    override val tasksQuestion = "Which have you started?"
+    override fun tasksAllDone(total: Int) =
+        if (total == 1) "You have started it. Let the rest come in its own time." else "You have started all $total. Let the rest come in its own time."
+    override val readAgain = "Read the sage's words again"
     override val tasksHint = "Tick each one once you start. You can come back to it in your journal."
     override val sectionCaution = "What to watch for"
     override val referencePrefix = "Scripture: "

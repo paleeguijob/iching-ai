@@ -50,7 +50,7 @@ internal fun WishReadingContent(
                 Text(strings.readFailed, style = MaterialTheme.typography.bodyMedium, color = ZenColors.CinnabarRed)
                 ZenSecondaryButton(strings.retry, onClick = onRetry, modifier = Modifier.fillMaxWidth().padding(top = ZenSpacing.sm))
             }
-            else -> WishReadingSections(ui.text, streaming = !ui.done, done = ui.tasksDone, onToggle = onToggle)
+            else -> WishReadingSections(ui.text, streaming = !ui.done, done = ui.tasksDone, hint = true, onToggle = onToggle)
         }
         if (ui.done) {
             AiContentLabel(

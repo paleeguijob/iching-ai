@@ -27,10 +27,10 @@ import com.iching.ai.ui.theme.ZenSpacing
  * The sage's reading of a wish in its four cards and the scripture line, on screen 9 and in the journal.
  * While it is [streaming] the same four cards fill one after another, so nothing moves when the sage finishes; only
  * then can its tasks be ticked: [done] holds the ticked ones, and without [onToggle] they are only shown.
- * Text without its headings is shown whole in one card.
+ * [hint] says the ticks can be found again in the journal. Text without its headings is shown whole in one card.
  */
 @Composable
-fun WishReadingSections(text: String, streaming: Boolean = false, done: Set<Int> = emptySet(), onToggle: ((Int) -> Unit)? = null) {
+fun WishReadingSections(text: String, streaming: Boolean = false, done: Set<Int> = emptySet(), hint: Boolean = false, onToggle: ((Int) -> Unit)? = null) {
     val strings = LocalStrings.current.wish
     // What each card holds so far, in WishPart order.
     val parts: List<String>? = remember(text, streaming) {
@@ -55,6 +55,7 @@ fun WishReadingSections(text: String, streaming: Boolean = false, done: Set<Int>
             if (streaming) {
                 splitWishActions(written).filter { it.isNotEmpty() }.forEachIndexed { i, action -> Words("${strings.actionNumber(i + 1)}  $action", true) }
             } else {
+                if (hint) Text(strings.tasksHint, style = MaterialTheme.typography.bodySmall, color = ZenColors.InkSoft)
                 WishTaskList(remember(text) { parseWishSections(text)?.actions.orEmpty() }, done, onToggle)
             }
         }

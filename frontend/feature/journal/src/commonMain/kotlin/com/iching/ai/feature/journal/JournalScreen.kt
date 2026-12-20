@@ -5,6 +5,7 @@ import com.iching.ai.domain.wish.WishBadge
 import com.iching.ai.domain.wish.WishStatus
 import com.iching.ai.domain.wish.wishBadge
 import com.iching.ai.domain.wish.wishReadExpired
+import com.iching.ai.domain.wish.wishTasks
 import com.iching.ai.ui.components.rememberArt
 import kotlin.time.Clock
 import com.iching.ai.domain.siamsi.PuaResult
@@ -587,6 +588,10 @@ private fun JournalRow(
                     Spacer(Modifier.width(8.dp))
                     ActionPill(actionLabel(action, strings), onClick = { onAction(action) })
                 }
+            }
+            if (wish?.status == WishStatus.READ) {
+                val tasks = remember(reading) { wishTasks(reading) }
+                if (tasks != null && tasks.count > 0) WishBar(tasks.count / tasks.actions.size.toFloat(), Modifier.padding(top = 6.dp).width(96.dp))
             }
         }
     }

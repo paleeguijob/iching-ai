@@ -67,7 +67,8 @@ import com.iching.ai.ui.theme.ZenSpacing
 /** Question header plus the primary → relating hexagram pair. */
 @Composable
 fun CastSummary(
-    question: String,
+    /** Blank for a question left unspoken; null to show none, where the page has already said what was asked. */
+    question: String?,
     lines: List<LineType>,
     primary: Hexagram,
     relating: Hexagram?,
@@ -86,14 +87,16 @@ fun CastSummary(
             )
             Spacer(Modifier.height(10.dp))
         }
-        Text(
-            if (question.isBlank()) strings.unspokenQuestion else "“$question”",
-            style = MaterialTheme.typography.titleMedium,
-            color = ZenColors.InkSoft,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 12.dp),
-        )
-        Spacer(Modifier.height(ZenSpacing.lg))
+        if (question != null) {
+            Text(
+                if (question.isBlank()) strings.unspokenQuestion else "“$question”",
+                style = MaterialTheme.typography.titleMedium,
+                color = ZenColors.InkSoft,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 12.dp),
+            )
+            Spacer(Modifier.height(ZenSpacing.lg))
+        }
         ZenCard(contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.Center) {
                 HexagramCard(primary, lines, label = strings.primaryLabel, explanation = LocalStrings.current.divination.termPrimaryMeaning, onClick = onHexagramClick)

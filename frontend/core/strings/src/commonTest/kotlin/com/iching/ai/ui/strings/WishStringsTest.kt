@@ -20,7 +20,7 @@ internal fun wishSamples(s: WishStrings): List<String> = listOf(
     s.smokeLabel, s.altarLabel, s.tossPrompt, s.castLead(WishCategory.WORK), s.castHeading(37, WishCategory.FAMILY), s.castChanging(listOf(3)), s.castChanging(listOf(3, 5)),
     s.judgment, s.readMore, s.readLess, s.payTitle, s.premiumOption,
     s.leaveUnpaid, s.readingMeta(WishCategory.MONEY, 37, "DATE"), s.reading, s.readFailed, s.retry, s.sectionPath,
-    s.sectionTiming, s.sectionActions, s.actionNumber(3), s.tasksHint, s.sectionCaution, s.referencePrefix, s.aiNote, s.remindTitle, s.remindMonths(1),
+    s.sectionTiming, s.sectionActions, s.actionNumber(3), s.tasksHint, s.tasksQuestion, s.tasksAllDone(3), s.waitingProgress(1, 3), s.waitingDay(7, 30), s.waitingDay(7, null), s.readAgain, s.sectionCaution, s.referencePrefix, s.aiNote, s.remindTitle, s.remindMonths(1),
     s.remindMonths(3), s.remindNone, s.reminderSet(1), s.reminderSet(null), s.weekNote, s.keepSlip, s.share, s.shareLabel, s.shareBlessing,
     s.shareBrand, s.filterWish, s.silentWishTitle, s.statusUnpaid, s.statusExpired, s.statusWaiting, s.statusAsk,
     s.statusFulfilled, s.statusThanked, s.statusWithdrawn, s.actionHearSage, s.actionAnswer, s.outcomeTitle, s.cameTrue, s.notYet,

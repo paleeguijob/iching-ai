@@ -781,6 +781,7 @@ wish.priceFree	ไหว้ได้ฟรีทุกขั้น	Every step is
 wish.puaPrompt	เขย่าเครื่อง หรือแตะไม้ปัวเพื่อโยน	Shake your phone or tap the blocks to toss
 wish.puaTitle	ถามเทพว่ารับคำขอไหม	Ask the gods to accept your wish
 wish.puaToss	โยนไม้ปัว	Toss the blocks
+wish.readAgain	อ่านคำของนักพรตอีกครั้ง	Read the sage's words again
 wish.readFailed	นักพรตอ่านไม่สำเร็จ ยังไม่ได้ใช้เหรียญหรือสิทธิ์ ลองอีกครั้ง	The sage could not read it. Nothing was charged. Please try again.
 wish.readLess	ย่อลง	Show less
 wish.readMore	อ่านต่อ	Read more
@@ -817,6 +818,7 @@ wish.statusWaiting	รอสมหวัง	Waiting to come true
 wish.statusWithdrawn	ไม่ขอแล้ว	Withdrawn
 wish.steps	๑ จัดของไหว้ · ๒ จุดธูป · ๓ ตั้งคำขอ · ๔ ถามเทพด้วยไม้ปัว · ๕ เสี่ยงกวา	1 Offerings · 2 Incense · 3 Your wish · 4 Moon blocks · 5 Cast
 wish.tasksHint	ติ๊กเมื่อลงมือแล้ว กลับมาติ๊กทีหลังได้ในบันทึกชะตา	Tick each one once you start. You can come back to it in your journal.
+wish.tasksQuestion	ท่านลงมือข้อไหนแล้วบ้าง	Which have you started?
 wish.thanksDone	แก้บนแล้ว ขอให้สิ่งดีงามอยู่กับท่าน	Thanks given. May good things stay with you.
 wish.thanksTitle	คำขอสมหวังแล้ว	Your wish came true
 wish.title	ไหว้ขอพร	Make a wish
@@ -916,6 +918,8 @@ wish.stepOf(1, 1)	๑/๑	1/1
 wish.stepOf(1, 3)	๑/๓	1/3
 wish.stepOf(3, 1)	๓/๑	3/1
 wish.stepOf(3, 3)	๓/๓	3/3
+wish.tasksAllDone(1)	ท่านลงมือครบทั้ง ๑ ข้อแล้ว ที่เหลือให้เป็นไปตามจังหวะของมัน	You have started it. Let the rest come in its own time.
+wish.tasksAllDone(3)	ท่านลงมือครบทั้ง ๓ ข้อแล้ว ที่เหลือให้เป็นไปตามจังหวะของมัน	You have started all 3. Let the rest come in its own time.
 wish.thanksDays(1)	ขอไว้ ๑ วันจึงสมหวัง	It came true within a day
 wish.thanksDays(3)	ขอไว้ ๓ วันจึงสมหวัง	It came true after 3 days
 wish.vow(MERIT)	ทำบุญ	Make merit
@@ -924,6 +928,14 @@ wish.vow(ORANGES)	ถวายส้ม	Offer oranges
 wish.vow(HELP)	ช่วยเหลือผู้อื่น	Help others
 wish.vow(OTHER)	อื่น ๆ	Something else
 wish.vowPromise(text)	คำมั่นที่ท่านให้ไว้: ‹x›	Your promise: ‹x›
+wish.waitingDay(1, 1)	วันที่ ๑ จาก ๑	Day 1 of 1
+wish.waitingDay(1, 3)	วันที่ ๑ จาก ๓	Day 1 of 3
+wish.waitingDay(3, 1)	วันที่ ๓ จาก ๑	Day 3 of 1
+wish.waitingDay(3, 3)	วันที่ ๓ จาก ๓	Day 3 of 3
+wish.waitingProgress(1, 1)	ลงมือแล้ว ๑ จาก ๑	1 of 1 started
+wish.waitingProgress(1, 3)	ลงมือแล้ว ๑ จาก ๓	1 of 3 started
+wish.waitingProgress(3, 1)	ลงมือแล้ว ๓ จาก ๑	3 of 1 started
+wish.waitingProgress(3, 3)	ลงมือแล้ว ๓ จาก ๓	3 of 3 started
 wish.weekBody(1)	นักพรตฝากสิ่งที่ควรทำไว้ ๑ ข้อ ท่านได้ลงมือข้อไหนแล้วบ้าง	The sage left you one thing to do. Have you started it?
 wish.weekBody(3)	นักพรตฝากสิ่งที่ควรทำไว้ ๓ ข้อ ท่านได้ลงมือข้อไหนแล้วบ้าง	The sage left you 3 things to do. Which have you started?
 wish.weekTitle(WORK)	ครบ ๗ วันของคำขอเรื่องการงาน	7 days since your wish about work
