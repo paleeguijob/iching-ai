@@ -123,8 +123,8 @@ fun PuaScreen(
         onShare = { sharing = true },
         onBack = onBack,
     )
-    if (sharing && state.rite.done) {
-        PuaShareSheet(puaShareContent(state.rite, LocalStrings.current.pua), log = viewModel::logEvent, onDismiss = { sharing = false })
+    if (sharing && (state.rite.outcome == PuaOutcome.YES || state.rite.outcome == PuaOutcome.NO)) {
+        PuaShareSheet(puaShareContent(state.rite, state.startedAt, LocalStrings.current.pua), log = viewModel::logEvent, onDismiss = { sharing = false })
     }
 }
 

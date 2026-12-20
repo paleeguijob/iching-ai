@@ -48,7 +48,6 @@ internal fun puaCardArt(result: PuaResult): List<String> =
 @Composable
 fun PuaShareCard(content: PuaShareContent, modifier: Modifier = Modifier) {
     val bg = PUA_GROUND
-    val (name, says) = content.headline.split(" · ", limit = 2).let { it[0] to it.getOrNull(1) }
     Box(modifier.fillMaxSize()) {
         rememberArt(bg.path)?.let {
             Image(it, contentDescription = null, contentScale = ContentScale.Crop, filterQuality = FilterQuality.High, modifier = Modifier.fillMaxSize())
@@ -58,19 +57,19 @@ fun PuaShareCard(content: PuaShareContent, modifier: Modifier = Modifier) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-                        // A long name ("ศักดิ์ครบสาม", "Three sacred") drops a size so it stays on one line.
-                        val long = name.length > 8
-                        Text(
-                            name,
-                            fontSize = if (long) 40.sp else 56.sp,
-                            lineHeight = if (long) 48.sp else 64.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = bg.accent,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            softWrap = false,
-                        )
-            says?.let { Text(it, style = MaterialTheme.typography.titleLarge, color = bg.ink, textAlign = TextAlign.Center) }
+            // A long answer ("ยังไม่ควร") drops a size so it stays on one line.
+            val long = content.title.length > 8
+            Text(
+                content.title,
+                fontSize = if (long) 40.sp else 56.sp,
+                lineHeight = if (long) 48.sp else 64.sp,
+                fontWeight = FontWeight.Bold,
+                color = bg.accent,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                softWrap = false,
+            )
+            Text(content.toss, style = MaterialTheme.typography.titleLarge, color = bg.ink, textAlign = TextAlign.Center)
             val (left, right) = puaBlockArt(content.result)
             Row(Modifier.padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
                 listOf(left to -10f, right to 12f).forEach { (path, tilt) ->

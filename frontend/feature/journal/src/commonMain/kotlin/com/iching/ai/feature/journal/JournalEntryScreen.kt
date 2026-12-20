@@ -12,6 +12,7 @@ import com.iching.ai.ui.components.ZenCard
 import com.iching.ai.feature.share.puaShareContent
 import com.iching.ai.feature.share.PuaShareSheet
 import com.iching.ai.domain.siamsi.PuaResult
+import com.iching.ai.domain.siamsi.PuaOutcome
 import com.iching.ai.domain.siamsi.PuaRite
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -319,6 +320,7 @@ private fun PuaJournalDetail(
     val strings = LocalStrings.current
     val pua = strings.pua
     val lang = LocalAppLanguage.current
+    val shareable = rite.outcome == PuaOutcome.YES || rite.outcome == PuaOutcome.NO
     Column(
         Modifier
             .fillMaxSize()
@@ -358,8 +360,8 @@ private fun PuaJournalDetail(
                 Text(it, style = MaterialTheme.typography.bodySmall, color = ZenColors.InkSoft, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             }
         }
-        // A rite left halfway has no answer to share.
-        if (rite.done) {
+        // A laugh or a rite left halfway has no answer to share.
+        if (shareable) {
             Spacer(Modifier.height(16.dp))
             ZenSecondaryButton(pua.share, onClick = { sharing = true }, modifier = Modifier.fillMaxWidth())
         }
@@ -367,8 +369,8 @@ private fun PuaJournalDetail(
         OutcomeSection(reading.outcome, reading.outcomeNote, onOutcome)
         Spacer(Modifier.height(40.dp))
     }
-    if (sharing && rite.done) {
-        PuaShareSheet(puaShareContent(rite, pua), log = log, onDismiss = { sharing = false })
+    if (sharing && shareable) {
+        PuaShareSheet(puaShareContent(rite, reading.createdAtMillis, pua), log = log, onDismiss = { sharing = false })
     }
 }
 
