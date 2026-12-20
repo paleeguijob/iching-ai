@@ -2,7 +2,9 @@ package com.iching.ai.domain.wish
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class WishSectionsTest {
     private val sample = """
@@ -50,5 +52,36 @@ class WishSectionsTest {
     @Test
     fun anEmptySectionFallsBack() {
         assertNull(parseWishSections(sample.replace("ครึ่งแรกของปีให้เตรียมตัว", " ")))
+    }
+
+    @Test
+    fun noCutOfTheStreamEverShowsAMarker() {
+        for (cut in 0..sample.length) {
+            val s = assertNotNull(streamWishSections(sample.take(cut)), "cut at $cut")
+            assertTrue(s.parts.none { '[' in it || ']' in it }, "cut at $cut: ${s.parts}")
+        }
+        assertEquals(5, streamWishSections(sample)!!.parts.size)
+    }
+
+    @Test
+    fun theStreamFillsTheSectionBeingRead() {
+        assertEquals(listOf("คำขอนี้มีทาง"), streamWishSections("[ทางของคำขอ] คำขอนี้มีทาง [จังห")!!.parts)
+        assertEquals(listOf("มีทาง", ""), streamWishSections("[ทางของคำขอ] มีทาง\n[จังหวะเวลา]")!!.parts)
+    }
+
+    @Test
+    fun aStreamWithoutTheFormatIsShownWhole() {
+        assertNull(streamWishSections("คำขอนี้มีทาง"))
+        assertNull(streamWishSections("[ทางของคำขอ] ก [สิ่งที่ควรทำ] ข"))
+        assertEquals("ทางของคำขอ\nก สิ่งที่ควรทำ\nข", wishTextWithoutMarkers("[ทางของคำขอ] ก [สิ่งที่ควรทำ] ข [อ้าง"))
+    }
+
+    @Test
+    fun aNumberInsideATaskDoesNotStartANewOne() {
+        assertEquals(
+            listOf("ทบทวนงาน ๓ เดือน", "คุยกับหัวหน้า ๒ ครั้ง", "พัก"),
+            splitWishActions("๑ ทบทวนงาน ๓ เดือน\n๒ คุยกับหัวหน้า ๒ ครั้ง\n๓ พัก"),
+        )
+        assertEquals(listOf("ทบทวนงาน ๓ เดือน", "พัก"), splitWishActions("๑ ทบทวนงาน ๓ เดือน ๒ พัก"))
     }
 }
