@@ -65,13 +65,15 @@ fun AltarScene(
         val w = maxWidth
         // A warm light behind the table, so it stands in a room rather than on the page.
         Canvas(Modifier.fillMaxSize()) {
-            drawOval(
-                Brush.radialGradient(
-                    listOf(WARM_LIGHT.copy(alpha = 0.5f), WARM_LIGHT.copy(alpha = 0f)),
-                    center = Offset(size.width / 2, size.height * 0.46f),
-                    radius = size.width * 0.55f,
-                ),
-            )
+            // Squashed to the scene's shape, so it fades to nothing at its own edge (a cut edge shows on dark pages).
+            val middle = Offset(size.width / 2, size.height / 2)
+            scale(scaleX = 1f, scaleY = size.height / size.width, pivot = middle) {
+                drawCircle(
+                    Brush.radialGradient(listOf(WARM_LIGHT.copy(alpha = 0.5f), WARM_LIGHT.copy(alpha = 0f)), center = middle, radius = size.width / 2),
+                    radius = size.width / 2,
+                    center = middle,
+                )
+            }
         }
         // One soft shadow on the floor under the four feet; the table picture carries none of its own.
         Canvas(Modifier.fillMaxSize()) {
