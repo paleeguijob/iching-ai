@@ -185,7 +185,7 @@ fun journalStatus(entry: JournalEntry): JournalStatus {
 /** The row's pill, or null where there is nothing to carry on: a year reading, or a slip whose set is gone. */
 fun journalAction(entry: JournalEntry, now: Long = Clock.System.now().toEpochMilliseconds()): JournalAction? {
     val reading = entry.reading
-    if (entry.pua != null) return JournalAction.TossAgain(PuaRoute)
+    if (entry.pua != null) return JournalAction.TossAgain(PuaRoute())
     entry.wish?.let { wish ->
         // A wish's row carries on only where the seeker has something to do: hear the sage on an unpaid cast within
         // the seven days, answer the reminder, or give thanks.

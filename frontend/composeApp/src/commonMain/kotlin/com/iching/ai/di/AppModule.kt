@@ -1,5 +1,8 @@
 package com.iching.ai.di
 
+import kotlinx.coroutines.flow.map
+import com.iching.ai.navigation.PuaRoute
+import com.iching.ai.domain.siamsi.PuaMode
 import com.iching.ai.data.api.ApiSession
 import com.iching.ai.data.di.dataModule
 import com.iching.ai.data.scripture.HexagramContentState
@@ -238,9 +241,18 @@ val presentationModule = module {
             languageHolder = get(),
         )
     }
-    viewModel {
+    viewModel { params ->
         val saveReading = get<SaveReadingUseCase>()
-        PuaViewModel(save = { saveReading(it) }, log = get<AppSession>()::log, random = secureRandom())
+        val route = params.get<PuaRoute>()
+        PuaViewModel(
+            save = { saveReading(it) },
+            log = get<AppSession>()::log,
+            soundEnabled = get<SettingsRepository>().settings.map { it.soundEnabled },
+            // A page opened without a way to ask starts with the quick one.
+            mode = route.mode?.let(PuaMode::fromName) ?: PuaMode.QUICK,
+            topic = QuestionCategory.fromWire(route.category),
+            random = secureRandom(),
+        )
     }
     viewModel {
         val session = get<AppSession>()

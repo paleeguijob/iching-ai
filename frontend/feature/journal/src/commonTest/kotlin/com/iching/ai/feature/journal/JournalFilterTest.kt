@@ -169,7 +169,7 @@ class JournalFilterTest {
         assertNull(entry.primary)
         assertNull(entry.siamsi)
         assertEquals(JournalStatus.PUA, journalStatus(entry))
-        assertEquals(JournalAction.TossAgain(PuaRoute), journalAction(entry))
+        assertEquals(JournalAction.TossAgain(PuaRoute()), journalAction(entry))
     }
 
     @Test

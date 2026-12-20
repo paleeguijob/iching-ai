@@ -149,16 +149,17 @@ private fun EntryProviderScope<NavKey>.askingScreens(
             onOpenSiamSi = { navigator.navigate(SiamSiPickRoute(), singleTop = true) },
             onOpenDaily = { navigator.navigate(DailyRoute, singleTop = true) },
             onOpenYear = { navigator.navigate(YearRoute, singleTop = true) },
-            onOpenPua = { navigator.navigate(PuaRoute, singleTop = true) },
+            onOpenPua = { navigator.navigate(PuaRoute(), singleTop = true) },
             onOpenWish = { navigator.navigate(WishRoute(), singleTop = true) },
             onOpenLink = openLink,
         )
     }
     screen<PuaRoute> { route ->
         PuaScreen(
-            viewModel = koinViewModel(),
+            viewModel = koinViewModel { parametersOf(route) },
+            initialQuestion = route.question,
             onBack = { navigator.pop(route) },
-            onAskIChing = { question -> navigator.navigate(IChingRoute(question)) },
+            onAskIChing = { question, category -> navigator.navigate(IChingRoute(question, category?.wire)) },
         )
     }
     screen<WishFulfilledRoute> { route ->

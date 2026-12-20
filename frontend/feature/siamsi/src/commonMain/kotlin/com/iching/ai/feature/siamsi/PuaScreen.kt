@@ -48,6 +48,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.iching.ai.domain.model.QuestionCategory
 import com.iching.ai.domain.siamsi.PuaRite
 import com.iching.ai.feature.share.PuaShareSheet
 import com.iching.ai.feature.share.puaShareContent
@@ -77,10 +78,15 @@ private val CARD_ROOM = 190.dp
  * is over, the answer can be shared as a card without the question, or the question taken on to the I Ching.
  */
 @Composable
-fun PuaScreen(viewModel: PuaViewModel, onBack: () -> Unit, onAskIChing: (question: String) -> Unit) {
+fun PuaScreen(
+    viewModel: PuaViewModel,
+    onBack: () -> Unit,
+    onAskIChing: (question: String, topic: QuestionCategory?) -> Unit,
+    initialQuestion: String = "",
+) {
     val strings = LocalStrings.current.pua
     val state by viewModel.state.collectAsStateWithLifecycle()
-    var question by rememberSaveable { mutableStateOf("") }
+    var question by rememberSaveable { mutableStateOf(initialQuestion) }
     var sharing by rememberSaveable { mutableStateOf(false) }
     val focus = LocalFocusManager.current
     val rite = state.rite
@@ -175,7 +181,7 @@ fun PuaScreen(viewModel: PuaViewModel, onBack: () -> Unit, onAskIChing: (questio
                 onToss = toss,
                 onAskIChing = {
                     viewModel.onAskIChing()
-                    onAskIChing(question.trim())
+                    onAskIChing(question.trim(), state.topic)
                 },
                 onShare = { sharing = true },
                 onNewQuestion = newQuestion,
