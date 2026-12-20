@@ -111,26 +111,50 @@ fun tossPua(random: Random): PuaResult = when (random.nextInt(4)) {
 /** Saks in a row the moon-block rite needs before the gods' yes counts, as at the temple. */
 const val PUA_SAKS_NEEDED = 3
 
+/** How a question is put to the blocks: one toss answers it, or a big matter that needs three saks in a row. */
+enum class PuaMode(val saksNeeded: Int) {
+    QUICK(1),
+    BIG(PUA_SAKS_NEEDED),
+    ;
+
+    companion object {
+        /** A journal row's mode. Rows from before there was a choice have none, and were all asked the big way. */
+        fun fromName(name: String?): PuaMode = entries.firstOrNull { it.name == name } ?: BIG
+    }
+}
+
+/** What a finished rite says. */
+enum class PuaOutcome { YES, NO, LAUGH }
+
 /**
- * One question put to the moon blocks on their own: tossed until three saks in a row, or until a laugh or a no
+ * One question put to the moon blocks on their own: tossed until the saks its [mode] needs, or until a laugh or a no
  * ends it. Every toss but the last is a sak.
  */
-data class PuaRite(val tosses: List<PuaResult> = emptyList()) {
+data class PuaRite(val tosses: List<PuaResult> = emptyList(), val mode: PuaMode = PuaMode.BIG) {
     val last: PuaResult? get() = tosses.lastOrNull()
     val saks: Int get() = tosses.count { it == PuaResult.SAK }
-    val confirmed: Boolean get() = saks >= PUA_SAKS_NEEDED
-    val done: Boolean get() = last != null && (last != PuaResult.SAK || confirmed)
+    val confirmed: Boolean get() = saks >= mode.saksNeeded
+    val done: Boolean get() = outcome != null
+
+    /** Null until the rite is over. */
+    val outcome: PuaOutcome?
+        get() = when (last) {
+            null -> null
+            PuaResult.SAK -> if (confirmed) PuaOutcome.YES else null
+            PuaResult.NO -> PuaOutcome.NO
+            PuaResult.LAUGH -> PuaOutcome.LAUGH
+        }
 
     operator fun plus(result: PuaResult): PuaRite {
         check(!done) { "the rite is over" }
-        return PuaRite(tosses + result)
+        return copy(tosses = tosses + result)
     }
 
     companion object {
-        /** The rite a journal row kept: its last toss and how many saks it had. */
-        fun of(last: PuaResult, saks: Int): PuaRite {
-            val run = List(saks.coerceIn(0, PUA_SAKS_NEEDED)) { PuaResult.SAK }
-            return PuaRite(if (last == PuaResult.SAK) run.ifEmpty { listOf(PuaResult.SAK) } else run + last)
+        /** The rite a journal row kept: its last toss, how many saks it had, and how it was asked. */
+        fun of(last: PuaResult, saks: Int, mode: PuaMode = PuaMode.BIG): PuaRite {
+            val run = List(saks.coerceIn(0, mode.saksNeeded)) { PuaResult.SAK }
+            return PuaRite(if (last == PuaResult.SAK) run.ifEmpty { listOf(PuaResult.SAK) } else run + last, mode)
         }
     }
 }
