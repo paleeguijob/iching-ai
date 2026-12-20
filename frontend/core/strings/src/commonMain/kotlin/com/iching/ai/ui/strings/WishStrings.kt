@@ -94,24 +94,24 @@ interface WishStrings {
 
     // ---- screen 8: the cast and the pay card ----
     val tossPrompt: String
-    val castTitle: String
+    /** Over the hexagram's name: "กวาของคำขอ · การงาน". */
+    fun castLead(category: WishCategory): String
     /** "กวาที่ ๓๗ · ครอบครัว". */
     fun castHeading(number: Int, category: WishCategory): String
-    /** "家人 · เส้นแปรที่ ๕"; no changing line leaves just the Chinese name. */
-    fun castSub(nameCn: String, changing: List<Int>): String
+    /** Which of the lines drawn in gold change; asked only when some do. */
+    fun castChanging(lines: List<Int>): String
     val judgment: String
     val readMore: String
     val readLess: String
     val payTitle: String
-    val payTeaser: String
-    val payIncludes: String
+    /** What the reading holds, a line each. */
+    val payIncludes: List<String>
     fun payButton(pay: WishPayState, units: Int, coinPrice: String?): String
     fun payNote(pay: WishPayState, units: Int): String
     val premiumOption: String
     val leaveUnpaid: String
 
     // ---- screen 9: the reading ----
-    val readingTitle: String
     /** "การเงิน · กวาที่ ๓๗ · เทพรับ ๑๗ ธ.ค. ๒๕๖๙". */
     fun readingMeta(category: WishCategory, number: Int, acceptedOn: String): String
     val reading: String
@@ -122,7 +122,7 @@ interface WishStrings {
     val sectionActions: String
     /** "๑" before the first thing to do. */
     fun actionNumber(i: Int): String
-    /** Under the tasks while they can be ticked. */
+    /** Over the tasks while they can be ticked. */
     val tasksHint: String
     val sectionCaution: String
     val referencePrefix: String
@@ -131,6 +131,8 @@ interface WishStrings {
     fun remindMonths(months: Int): String
     val remindNone: String
     fun reminderSet(months: Int?): String
+    /** Under the reminder, when the sage left tasks to ask about. */
+    val weekNote: String
     val keepSlip: String
     val share: String
 
@@ -291,16 +293,14 @@ object ThWishStrings : WishStrings {
     override val castFailed = "เสี่ยงกวาไม่สำเร็จ ลองอีกครั้ง"
 
     override val tossPrompt = "แตะเหรียญเพื่อเสี่ยงกวา ทีละครั้ง จนครบหกเส้น"
-    override val castTitle = "กวาของคำขอ"
+    override fun castLead(category: WishCategory) = "กวาของคำขอ · ${category(category)}"
     override fun castHeading(number: Int, category: WishCategory) = "กวาที่ ${n(number)} · ${category(category)}"
-    override fun castSub(nameCn: String, changing: List<Int>) =
-        if (changing.isEmpty()) nameCn else "$nameCn · เส้นแปรที่ ${changing.joinToString(" ") { n(it) }}"
+    override fun castChanging(lines: List<Int>) = "เส้นสีทองคือเส้นแปรที่ ${lines.joinToString(" ") { n(it) }}"
     override val judgment = "ตัวบท"
     override val readMore = "อ่านต่อ"
     override val readLess = "ย่อลง"
-    override val payTitle = "นักพรตอ่านคำขอของท่าน"
-    override val payTeaser = "คำขอนี้จะเป็นอย่างไร ทางที่ฟ้าเปิดให้ ช่วงเวลาที่ควรลงมือ สิ่งที่ต้องระวัง และสิ่งที่ควรทำ ๓ ข้อ…"
-    override val payIncludes = "✓ ทางของคำขอ · ✓ จังหวะเวลา · ✓ สิ่งที่ควรทำ ๓ ข้อ · ✓ สิ่งที่ต้องระวัง · ✓ ใบคำขอเก็บไว้ดู"
+    override val payTitle = "นักพรตจะอ่านกวานี้\nให้ตรงกับคำขอของท่าน"
+    override val payIncludes = listOf("ทางของคำขอ และจังหวะเวลา", "สิ่งที่ควรทำ ๓ ข้อ ติ๊กติดตามได้", "สิ่งที่ต้องระวัง")
     override fun payButton(pay: WishPayState, units: Int, coinPrice: String?) = when (pay) {
         is WishPayState.PremiumDaily, WishPayState.PremiumMixed -> "ฟังนักพรต"
         is WishPayState.Coins -> "ฟังนักพรต · ${priceCoins(units)}"
@@ -317,10 +317,9 @@ object ThWishStrings : WishStrings {
     override val premiumOption = "หรือสมัคร Premium"
     override val leaveUnpaid = "คำขอเก็บไว้ในบันทึกชะตา กลับมาฟังนักพรตได้ภายใน ๗ วัน"
 
-    override val readingTitle = "คำขอของท่าน"
     override fun readingMeta(category: WishCategory, number: Int, acceptedOn: String) =
         "${category(category)} · กวาที่ ${n(number)} · เทพรับ $acceptedOn"
-    override val reading = "นักพรตกำลังอ่านคำขอ…"
+    override val reading = "นักพรตกำลังอ่านคำขอของท่าน"
     override val readFailed = "นักพรตอ่านไม่สำเร็จ ยังไม่ได้ใช้เหรียญหรือสิทธิ์ ลองอีกครั้ง"
     override val retry = "ลองอีกครั้ง"
     override val sectionPath = "ทางของคำขอ"
@@ -331,10 +330,11 @@ object ThWishStrings : WishStrings {
     override val sectionCaution = "สิ่งที่ต้องระวัง"
     override val referencePrefix = "อ้างอิงคัมภีร์: "
     override val aiNote = "ตีความโดย AI จากคัมภีร์อี้จิง"
-    override val remindTitle = "เตือนให้กลับมาดู"
+    override val remindTitle = "ถามผลคำขอเมื่อครบ"
     override fun remindMonths(months: Int) = "${n(months)} เดือน"
     override val remindNone = "ไม่ต้องเตือน"
     override fun reminderSet(months: Int?) = if (months == null) "ไม่ตั้งเตือน" else "จะเตือนในอีก ${n(months)} เดือน"
+    override val weekNote = "อีก ๗ วันจะถามเบา ๆ หนึ่งครั้งว่าลงมือข้อไหนแล้ว"
     override val keepSlip = "เก็บใบคำขอ"
     override val share = "แชร์"
 
@@ -481,16 +481,15 @@ object EnWishStrings : WishStrings {
     override val castFailed = "The cast did not go through. Please try again."
 
     override val tossPrompt = "Tap the coins to cast, one line at a time, until all six are cast"
-    override val castTitle = "The hexagram of your wish"
+    override fun castLead(category: WishCategory) = "Your wish's hexagram · ${category(category)}"
     override fun castHeading(number: Int, category: WishCategory) = "Hexagram $number · ${category(category)}"
-    override fun castSub(nameCn: String, changing: List<Int>) =
-        if (changing.isEmpty()) nameCn else "$nameCn · changing line ${changing.joinToString(", ")}"
+    override fun castChanging(lines: List<Int>) =
+        if (lines.size == 1) "The gold line is changing: ${lines.single()}" else "The gold lines are changing: ${lines.joinToString(", ")}"
     override val judgment = "Judgment"
     override val readMore = "Read more"
     override val readLess = "Show less"
-    override val payTitle = "The sage reads your wish"
-    override val payTeaser = "How this wish may unfold: the path heaven opens, when to act, what to watch for, and three things to do…"
-    override val payIncludes = "✓ The path · ✓ Timing · ✓ Three things to do · ✓ What to watch for · ✓ Your wish slip kept"
+    override val payTitle = "The sage will read this hexagram\nfor your wish"
+    override val payIncludes = listOf("The path of your wish, and its timing", "Three things to do, with ticks to keep track", "What to be careful of")
     override fun payButton(pay: WishPayState, units: Int, coinPrice: String?) = when (pay) {
         is WishPayState.PremiumDaily, WishPayState.PremiumMixed -> "Hear the sage"
         is WishPayState.Coins -> "Hear the sage · ${priceCoins(units)}"
@@ -507,10 +506,9 @@ object EnWishStrings : WishStrings {
     override val premiumOption = "Or go Premium"
     override val leaveUnpaid = "Your wish is kept in the journal. You can hear the sage within 7 days."
 
-    override val readingTitle = "Your wish"
     override fun readingMeta(category: WishCategory, number: Int, acceptedOn: String) =
         "${category(category)} · Hexagram $number · accepted $acceptedOn"
-    override val reading = "The sage is reading your wish…"
+    override val reading = "The sage is reading your wish"
     override val readFailed = "The sage could not read it. Nothing was charged. Please try again."
     override val retry = "Try again"
     override val sectionPath = "The path of your wish"
@@ -521,10 +519,11 @@ object EnWishStrings : WishStrings {
     override val sectionCaution = "What to watch for"
     override val referencePrefix = "Scripture: "
     override val aiNote = "Interpreted by AI from the I Ching"
-    override val remindTitle = "Remind me to look again"
+    override val remindTitle = "Ask how it went after"
     override fun remindMonths(months: Int) = if (months == 1) "1 month" else "$months months"
     override val remindNone = "No reminder"
     override fun reminderSet(months: Int?) = if (months == null) "No reminder set" else "We'll remind you in ${remindMonths(months)}"
+    override val weekNote = "In 7 days we'll ask once which tasks you have started"
     override val keepSlip = "Keep my wish slip"
     override val share = "Share"
 

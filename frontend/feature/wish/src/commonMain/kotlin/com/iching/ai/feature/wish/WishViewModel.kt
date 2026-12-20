@@ -27,9 +27,11 @@ import com.iching.ai.domain.wish.WishCategory
 import com.iching.ai.domain.wish.WishInfo
 import com.iching.ai.domain.wish.WishPayState
 import com.iching.ai.domain.wish.WishStatus
+import com.iching.ai.domain.wish.toggleTask
 import com.iching.ai.domain.wish.wire
 import com.iching.ai.domain.wish.wishPayState
 import com.iching.ai.domain.wish.wishRemindAt
+import com.iching.ai.domain.wish.wishTaskEvent
 import com.iching.ai.oracle.reportInterpretation
 import com.iching.ai.session.PurchaseResult
 import com.iching.ai.domain.wish.WishRite
@@ -70,6 +72,8 @@ data class WishReadingUi(
     val reported: Boolean = false,
     /** A reminder is set but the app may not notify: the seeker is told so in place of the confirmation. */
     val reminderBlocked: Boolean = false,
+    /** The sage's tasks the seeker has ticked, counted from 0. */
+    val tasksDone: Set<Int> = emptySet(),
 )
 
 private const val LINES = 6
@@ -97,6 +101,8 @@ class WishViewModel(
     private val hexagram: suspend (Int) -> Hexagram? = { null },
     /** Reads a wish back from the journal, for [resume]. */
     private val load: suspend (Long) -> Reading? = { null },
+    /** Changes a wish kept in the journal, on the device and then the server; answers it as saved. */
+    private val saveStatus: suspend (Long, (WishInfo) -> WishInfo) -> Reading? = { _, _ -> null },
     /** Sets the device's own reminder to match a saved wish. */
     private val remind: suspend (Reading) -> Unit = {},
     /** Whether notifications may show, asking the system for them first if they were never allowed. */
@@ -377,16 +383,17 @@ class WishViewModel(
             is DivinationEvent.Done -> {
                 updateStatus(event.status)
                 val words = text.toString().trim()
-                _reading.update { it.copy(text = words, streaming = false, done = true, shareSummary = event.shareSummary) }
                 val at = now()
                 val remindAt = wishRemindAt(at, DEFAULT_REMINDER_MONTHS)
                 persist {
                     it.copy(interpretation = words, source = InterpretationSource.AI, wish = it.wish?.copy(status = WishStatus.READ, readAtMillis = at, remindAtMillis = remindAt))
                 }
+                // Done only once kept, so a task ticked at once finds the wish read.
+                _reading.update { it.copy(text = words, streaming = false, done = true, shareSummary = event.shareSummary) }
                 journal?.let { remind(it) }
                 checkNotifications(DEFAULT_REMINDER_MONTHS)
                 // The reminder starts on "๑ เดือน" (spec 4.9) whether or not the seeker touches it.
-                _cast.value?.let { c -> runCatching { api.saveWishStatus(c.readingId, WishStatus.READ, remindAt) } }
+                journal?.let { row -> saveStatus(row.id) { it } }
                 log(
                     "wish_read",
                     mapOf(
@@ -436,17 +443,37 @@ class WishViewModel(
         }
     }
 
-    /** Sets or clears the reminder, on the server and in the journal; the device alarm follows in the screen. */
+    /** Changes the wish from the row as it stands, so a tick and a reminder never write over each other. */
+    private suspend fun changeWish(change: (WishInfo) -> WishInfo): Reading? {
+        val id = journal?.id ?: return null
+        return saveStatus(id, change)?.also {
+            journal = it
+            remind(it)
+        }
+    }
+
+    /** Ticks or unticks one of the sage's things to do. */
+    fun toggleTask(index: Int) {
+        if (!_reading.value.done) return
+        // Shown at once: the server may take its time to hear of it.
+        _reading.update { it.copy(tasksDone = if (index in it.tasksDone) it.tasksDone - index else it.tasksDone + index) }
+        viewModelScope.launch {
+            changeWish { it.toggleTask(index) }?.let { saved ->
+                val (name, params) = wishTaskEvent(saved, index, now())
+                log(name, params)
+            }
+        }
+    }
+
+    /** Sets or clears the reminder, on the server and in the journal, and the device's alarms with it. */
     fun setReminder(months: Int?) {
-        val c = _cast.value ?: return
+        if (_cast.value == null) return
         val from = journal?.wish?.readAtMillis ?: now()
         val at = months?.let { wishRemindAt(from, it) }
         _reading.update { it.copy(reminderMonths = months) }
         viewModelScope.launch {
             checkNotifications(months)
-            persist { it.copy(wish = it.wish?.copy(remindAtMillis = at)) }
-            journal?.let { remind(it) }
-            runCatching { api.saveWishStatus(c.readingId, WishStatus.READ, at) }
+            changeWish { it.copy(remindAtMillis = at) }
             log("wish_reminder_set", mapOf("months" to (months?.toString() ?: "none")))
         }
     }

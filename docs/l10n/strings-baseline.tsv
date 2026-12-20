@@ -691,6 +691,8 @@ siamsi.stickTitle(3)	ไม้เซียมซีที่ ๓	Siam Si stick 3
 widget.empty	แตะเพื่อดูกวาประจำวัน	Tap to see today's hexagram
 wish.actionNumber(1)	๑	1.
 wish.actionNumber(3)	๓	3.
+wish.castChanging([])	เส้นสีทองคือเส้นแปรที่ 	The gold lines are changing: 
+wish.castChanging([2,5])	เส้นสีทองคือเส้นแปรที่ ๒ ๕	The gold lines are changing: 2, 5
 wish.castHeading(1, WORK)	กวาที่ ๑ · การงาน	Hexagram 1 · Work
 wish.castHeading(1, MONEY)	กวาที่ ๑ · การเงิน	Hexagram 1 · Money
 wish.castHeading(1, LOVE)	กวาที่ ๑ · ความรัก	Hexagram 1 · Love
@@ -703,8 +705,12 @@ wish.castHeading(3, LOVE)	กวาที่ ๓ · ความรัก	Hexagr
 wish.castHeading(3, HEALTH)	กวาที่ ๓ · สุขภาพ	Hexagram 3 · Health
 wish.castHeading(3, FAMILY)	กวาที่ ๓ · ครอบครัว	Hexagram 3 · Family
 wish.castHeading(3, STUDY)	กวาที่ ๓ · การเรียน · สอบ	Hexagram 3 · Study · exams
-wish.castSub(text, [])	‹x›	‹x›
-wish.castSub(text, [2,5])	‹x› · เส้นแปรที่ ๒ ๕	‹x› · changing line 2, 5
+wish.castLead(WORK)	กวาของคำขอ · การงาน	Your wish's hexagram · Work
+wish.castLead(MONEY)	กวาของคำขอ · การเงิน	Your wish's hexagram · Money
+wish.castLead(LOVE)	กวาของคำขอ · ความรัก	Your wish's hexagram · Love
+wish.castLead(HEALTH)	กวาของคำขอ · สุขภาพ	Your wish's hexagram · Health
+wish.castLead(FAMILY)	กวาของคำขอ · ครอบครัว	Your wish's hexagram · Family
+wish.castLead(STUDY)	กวาของคำขอ · การเรียน · สอบ	Your wish's hexagram · Study · exams
 wish.category(WORK)	การงาน	Work
 wish.category(MONEY)	การเงิน	Money
 wish.category(LOVE)	ความรัก	Love
@@ -739,7 +745,6 @@ wish.cameTrue	สมหวังแล้ว	It came true
 wish.cardTagline	จุดธูป ตั้งคำขอต่อฟ้าดิน\nให้นักพรตอ่านทางของคำขอ	Light incense, offer a wish, hear the sage read its path
 wish.castFailed	เสี่ยงกวาไม่สำเร็จ ลองอีกครั้ง	The cast did not go through. Please try again.
 wish.castSix	เสี่ยงกวา ๖ ครั้ง	Cast six times
-wish.castTitle	กวาของคำขอ	The hexagram of your wish
 wish.casting	กำลังเสี่ยงกวา…	Casting…
 wish.chooseBody	นักพรตจะนำท่านไหว้ฟ้าดินทีละขั้น	The sage will guide you through the rite, step by step.
 wish.chooseDuration	ใช้เวลาราว ๓ นาที	About 3 minutes
@@ -768,9 +773,8 @@ wish.offeringsBody	แตะของด้านล่างเพื่อว�
 wish.offeringsTitle	จัดของไหว้บนโต๊ะ	Set the altar
 wish.or	หรือ	or
 wish.outcomeTitle	คำขอนี้เป็นอย่างไรบ้าง	How is this wish going?
-wish.payIncludes	✓ ทางของคำขอ · ✓ จังหวะเวลา · ✓ สิ่งที่ควรทำ ๓ ข้อ · ✓ สิ่งที่ต้องระวัง · ✓ ใบคำขอเก็บไว้ดู	✓ The path · ✓ Timing · ✓ Three things to do · ✓ What to watch for · ✓ Your wish slip kept
-wish.payTeaser	คำขอนี้จะเป็นอย่างไร ทางที่ฟ้าเปิดให้ ช่วงเวลาที่ควรลงมือ สิ่งที่ต้องระวัง และสิ่งที่ควรทำ ๓ ข้อ…	How this wish may unfold: the path heaven opens, when to act, what to watch for, and three things to do…
-wish.payTitle	นักพรตอ่านคำขอของท่าน	The sage reads your wish
+wish.payIncludes	ทางของคำขอ และจังหวะเวลา | สิ่งที่ควรทำ ๓ ข้อ ติ๊กติดตามได้ | สิ่งที่ต้องระวัง	The path of your wish, and its timing | Three things to do, with ticks to keep track | What to be careful of
+wish.payTitle	นักพรตจะอ่านกวานี้\nให้ตรงกับคำขอของท่าน	The sage will read this hexagram\nfor your wish
 wish.plant	ปักธูป	Plant the incense
 wish.premiumOption	หรือสมัคร Premium	Or go Premium
 wish.priceFree	ไหว้ได้ฟรีทุกขั้น	Every step is free
@@ -780,12 +784,11 @@ wish.puaToss	โยนไม้ปัว	Toss the blocks
 wish.readFailed	นักพรตอ่านไม่สำเร็จ ยังไม่ได้ใช้เหรียญหรือสิทธิ์ ลองอีกครั้ง	The sage could not read it. Nothing was charged. Please try again.
 wish.readLess	ย่อลง	Show less
 wish.readMore	อ่านต่อ	Read more
-wish.reading	นักพรตกำลังอ่านคำขอ…	The sage is reading your wish…
-wish.readingTitle	คำขอของท่าน	Your wish
+wish.reading	นักพรตกำลังอ่านคำขอของท่าน	The sage is reading your wish
 wish.referencePrefix	อ้างอิงคัมภีร์: 	Scripture: 
 wish.remindBlocked	เปิดการแจ้งเตือนของแอปในตั้งค่าเครื่อง แล้วเราจะเตือนท่านได้	Turn on notifications for this app in Settings so we can remind you
 wish.remindNone	ไม่ต้องเตือน	No reminder
-wish.remindTitle	เตือนให้กลับมาดู	Remind me to look again
+wish.remindTitle	ถามผลคำขอเมื่อครบ	Ask how it went after
 wish.reminderTitle	คำขอของท่าน	Your wish
 wish.remindersSetting	เตือนคำขอ	Wish reminders
 wish.remindersSettingSubtitle	ถามถึงสิ่งที่ควรทำเมื่อครบ ๗ วัน และถามผลเมื่อถึงเวลาที่ท่านเลือกไว้	Asks about your tasks after 7 days, and about the outcome when you chose
@@ -822,6 +825,7 @@ wish.tossPrompt	แตะเหรียญเพื่อเสี่ยงก�
 wish.vowOptional	(ไม่บังคับ)	(optional)
 wish.vowOtherHint	พิมพ์คำมั่นของท่าน	Write your vow
 wish.vowTitle	หากสมหวัง ข้าพเจ้าจะ…	If it comes true, I will…
+wish.weekNote	อีก ๗ วันจะถามเบา ๆ หนึ่งครั้งว่าลงมือข้อไหนแล้ว	In 7 days we'll ask once which tasks you have started
 wish.wishBody	บอกให้ชัดว่าขออะไร ภายในเมื่อไร	Say clearly what you wish for, and by when.
 wish.wishHint	พิมพ์คำขอของท่าน	Write your wish
 wish.wishTitle	กล่าวคำขอของท่าน	Speak your wish

@@ -220,6 +220,12 @@ class WishViewModelTest {
         now = { 1_000L },
         hexagram = { id -> hex(id) },
         load = { id -> saved[id] },
+        saveStatus = { id, change ->
+            saved[id]?.let { r -> r.copy(wish = change(r.wish!!)) }?.also { r ->
+                saved[id] = r
+                api.saveWishStatus(r.serverId!!, r.wish!!.status, r.wish!!.remindAtMillis, r.wish!!.tasksDone)
+            }
+        },
         remind = { reminded += it },
         notificationsAllowed = { permissionAsks++; allowNotifications },
     )
@@ -516,5 +522,46 @@ class WishViewModelTest {
         vm.submitWish("ขอใหม่", null, null)
         vm.tossAndLand()
         assertEquals(RiteStep.PUA, vm.rite.value.page)
+    }
+
+    private val threeTasks =
+        "[ทางของคำขอ] มีทาง [จังหวะเวลา] รอ [สิ่งที่ควรทำ] ๑ เขียน ๒ คุย ๓ ช่วย [สิ่งที่ต้องระวัง] ใจร้อน [อ้างอิง] กวาที่ ๑"
+
+    /** A rite walked until the sage has finished [words]. */
+    private fun read(words: String): WishViewModel {
+        api.wishReadEvents = listOf(DivinationEvent.Delta(words), DivinationEvent.Done(null, null))
+        return paying().also {
+            it.toPay()
+            it.read()
+            scheduler.advanceUntilIdle()
+        }
+    }
+
+    @Test
+    fun tickingATaskIsKeptSentAndCountedWithoutItsWords() {
+        val vm = read(threeTasks)
+        vm.toggleTask(1)
+        scheduler.advanceUntilIdle()
+        assertEquals(setOf(1), vm.reading.value.tasksDone)
+        assertEquals(setOf(1), saved.values.single().wish!!.tasksDone)
+        assertEquals(setOf(1), api.wishTasks.last())
+        assertEquals(setOf(1), reminded.last().wish!!.tasksDone)
+        assertEquals("wish_task" to mapOf("done" to "true", "count" to "1", "total" to "3", "days" to "0"), logged.last())
+        vm.toggleTask(1)
+        scheduler.advanceUntilIdle()
+        assertEquals(emptySet(), vm.reading.value.tasksDone)
+        assertEquals("wish_task" to mapOf("done" to "false", "count" to "0", "total" to "3", "days" to "0"), logged.last())
+    }
+
+    @Test
+    fun changingTheReminderKeepsTheTicks() {
+        val vm = read(threeTasks)
+        vm.toggleTask(0)
+        vm.setReminder(3)
+        scheduler.advanceUntilIdle()
+        val wish = saved.values.single().wish!!
+        assertEquals(setOf(0), wish.tasksDone)
+        assertEquals(com.iching.ai.domain.wish.wishRemindAt(1_000L, 3), wish.remindAtMillis)
+        assertEquals(setOf(0), api.wishTasks.last())
     }
 }

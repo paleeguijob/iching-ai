@@ -21,3 +21,15 @@ fun WishInfo.toggleTask(index: Int): WishInfo =
 
 /** Calendar days in Thailand from one moment to another, never less than none. */
 fun wishDay(fromMillis: Long, toMillis: Long): Int = (bangkokDay(toMillis) - bangkokDay(fromMillis)).coerceAtLeast(0).toInt()
+
+/** What analytics hear of a tick: how many of how many and how long after the reading, never the task's words. */
+fun wishTaskEvent(saved: Reading, index: Int, now: Long): Pair<String, Map<String, String>> {
+    val wish = saved.wish
+    val tasks = wishTasks(saved)
+    return "wish_task" to mapOf(
+        "done" to (index in wish?.tasksDone.orEmpty()).toString(),
+        "count" to (tasks?.count ?: 0).toString(),
+        "total" to (tasks?.actions?.size ?: 0).toString(),
+        "days" to wishDay(wish?.readAtMillis ?: now, now).toString(),
+    )
+}

@@ -17,17 +17,17 @@ internal fun wishSamples(s: WishStrings): List<String> = listOf(
     s.incenseTitle, s.incenseBody, s.incenseNext(3), s.plant, s.wishTitle, s.wishBody, s.wishHint, s.count(42, 300),
     s.vowTitle, s.vowOptional, s.vowOtherHint, s.or, s.silentWish, s.silentWishNote, s.offerWish, s.puaTitle, s.puaPrompt,
     s.puaToss, s.editWish, s.tossAgain, s.goOn, s.acceptedTitle, s.acceptedBody, s.castSix, s.casting, s.castFailed,
-    s.smokeLabel, s.altarLabel, s.tossPrompt, s.castTitle, s.castHeading(37, WishCategory.FAMILY), s.castSub("家人", listOf(5)),
-    s.castSub("家人", emptyList()), s.judgment, s.readMore, s.readLess, s.payTitle, s.payTeaser, s.payIncludes, s.premiumOption,
-    s.leaveUnpaid, s.readingTitle, s.readingMeta(WishCategory.MONEY, 37, "DATE"), s.reading, s.readFailed, s.retry, s.sectionPath,
+    s.smokeLabel, s.altarLabel, s.tossPrompt, s.castLead(WishCategory.WORK), s.castHeading(37, WishCategory.FAMILY), s.castChanging(listOf(3)), s.castChanging(listOf(3, 5)),
+    s.judgment, s.readMore, s.readLess, s.payTitle, s.premiumOption,
+    s.leaveUnpaid, s.readingMeta(WishCategory.MONEY, 37, "DATE"), s.reading, s.readFailed, s.retry, s.sectionPath,
     s.sectionTiming, s.sectionActions, s.actionNumber(3), s.tasksHint, s.sectionCaution, s.referencePrefix, s.aiNote, s.remindTitle, s.remindMonths(1),
-    s.remindMonths(3), s.remindNone, s.reminderSet(1), s.reminderSet(null), s.keepSlip, s.share, s.shareLabel, s.shareBlessing,
+    s.remindMonths(3), s.remindNone, s.reminderSet(1), s.reminderSet(null), s.weekNote, s.keepSlip, s.share, s.shareLabel, s.shareBlessing,
     s.shareBrand, s.filterWish, s.silentWishTitle, s.statusUnpaid, s.statusExpired, s.statusWaiting, s.statusAsk,
     s.statusFulfilled, s.statusThanked, s.statusWithdrawn, s.actionHearSage, s.actionAnswer, s.outcomeTitle, s.cameTrue, s.notYet,
     s.notYetDone, s.withdraw, s.withdrawTitle, s.withdrawBody, s.giveThanks, s.thanksTitle, s.thanksDays(1), s.thanksDays(45),
     s.vowPromise("VOW"), s.noVow, s.lightThanks, s.thanksDone, s.shareFulfilled, s.backToJournal, s.fulfilledShareLabel,
     s.fulfilledShareDays(1), s.fulfilledShareDays(45), s.reminderTitle, s.remindersSetting, s.weekTitle(WishCategory.STUDY), s.weekBody(3), s.remindersSettingSubtitle, s.remindBlocked,
-) + WishCategory.entries.flatMap { listOf(s.reminderBody(it, 1), s.reminderBody(it, 3)) } + listOf(WishPayState.PremiumDaily(3), WishPayState.PremiumMixed, WishPayState.Coins(7), WishPayState.NeedCoins(1), WishPayState.AiOff).flatMap {
+) + s.payIncludes + WishCategory.entries.flatMap { listOf(s.reminderBody(it, 1), s.reminderBody(it, 3)) } + listOf(WishPayState.PremiumDaily(3), WishPayState.PremiumMixed, WishPayState.Coins(7), WishPayState.NeedCoins(1), WishPayState.AiOff).flatMap {
     listOf(s.choosePrice(it, 2), s.payButton(it, 2, "PRICE"), s.payButton(it, 2, null), s.payNote(it, 2))
 } + WishCategory.entries.map(s::category) + WishVow.entries.map(s::vow) + Offering.entries.flatMap {
     listOf(s.offering(it), s.offeringState(it, placed = true), s.offeringState(it, placed = false))

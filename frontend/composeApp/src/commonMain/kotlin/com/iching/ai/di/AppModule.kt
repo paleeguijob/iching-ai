@@ -264,6 +264,7 @@ val presentationModule = module {
         val session = get<AppSession>()
         val journal = get<JournalRepository>()
         val getHexagram = get<GetHexagramUseCase>()
+        val saveWish = get<SaveWishStatusUseCase>()
         WishViewModel(
             api = get(),
             festival = { session.status.value.wish.festival },
@@ -277,6 +278,7 @@ val presentationModule = module {
             now = { Clock.System.now().toEpochMilliseconds() },
             hexagram = { id -> getHexagram(id) },
             load = journal::get,
+            saveStatus = { id, change -> saveWish(id, change) },
             remind = get<WishReminders>()::schedule,
             notificationsAllowed = get<AppSession>()::requestNotifications,
         )

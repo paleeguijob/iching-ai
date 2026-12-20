@@ -138,6 +138,8 @@ fun WishScreen(
     val rite by viewModel.rite.collectAsStateWithLifecycle()
     val cast by viewModel.cast.collectAsStateWithLifecycle()
     val pay by viewModel.payState.collectAsStateWithLifecycle()
+    val reading by viewModel.reading.collectAsStateWithLifecycle()
+    var sharing by rememberSaveable { mutableStateOf(false) }
     val page = rite.page
     // Until the cast is made nothing of the rite is kept, so back asks before it drops the offerings, incense and wish.
     var confirmLeave by rememberSaveable { mutableStateOf(false) }
@@ -167,6 +169,11 @@ fun WishScreen(
             Box(Modifier.fillMaxWidth()) {
                 WarmTopBar(strings.title, onBack = requestBack, modifier = Modifier.padding(horizontal = ZenSpacing.screen), trailing = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        // Once the sage is heard the rite is over: no smoke and no count, only the card to share.
+                        if (page == RiteStep.PAY && (reading.streaming || reading.done)) {
+                            if (reading.done) ZenTextButton(strings.share, onClick = { sharing = true })
+                            return@Row
+                        }
                         // From the wish on, a little smoke rises beside the count: the seeker is still before the altar.
                         if (page >= RiteStep.WISH) {
                             IncenseSmoke(
@@ -189,7 +196,7 @@ fun WishScreen(
                         RiteStep.WISH -> WishStep(viewModel, rite)
                         RiteStep.PUA -> PuaStep(viewModel, rite, onGoOn = viewModel::receiveBlessing)
                         RiteStep.ACCEPTED, RiteStep.CAST -> AcceptedStep(viewModel, rite)
-                        RiteStep.PAY -> cast?.let { WishCastStep(viewModel, it, units, onPremium = onPremium, onKeep = onKeep) }
+                        RiteStep.PAY -> cast?.let { WishCastStep(viewModel, it, units, sharing, onShareDone = { sharing = false }, onPremium = onPremium, onKeep = onKeep) }
                     }
                 }
             }
@@ -230,16 +237,16 @@ internal fun Heading(title: String, body: String? = null) {
     }
 }
 
-/** The seeker's wish as a short quote, or the silent wish's name; two lines at most. */
+/** The seeker's wish as a short quote, or the silent wish's name, cut short at [maxLines]. */
 @Composable
-internal fun WishQuote(wish: String) {
+internal fun WishQuote(wish: String, maxLines: Int = 2) {
     val strings = LocalStrings.current.wish
     Text(
         if (wish.isBlank()) strings.silentWishTitle else "“$wish”",
         style = MaterialTheme.typography.bodyLarge,
         fontStyle = FontStyle.Italic,
         color = ZenColors.InkBlack,
-        maxLines = 2,
+        maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier.fillMaxWidth(),
     )

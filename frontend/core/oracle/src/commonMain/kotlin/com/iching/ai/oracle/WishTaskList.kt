@@ -29,6 +29,9 @@ import com.iching.ai.ui.theme.ZenSpacing
 fun WishTaskList(actions: List<String>, done: Set<Int>, onToggle: ((Int) -> Unit)?) {
     val strings = LocalStrings.current.wish
     Column {
+        if (onToggle != null) {
+            Text(strings.tasksHint, style = MaterialTheme.typography.bodySmall, color = ZenColors.InkSoft, modifier = Modifier.padding(bottom = ZenSpacing.xs))
+        }
         actions.forEachIndexed { i, action ->
             val ticked = i in done
             val tick = if (onToggle != null) {
@@ -56,9 +59,6 @@ fun WishTaskList(actions: List<String>, done: Set<Int>, onToggle: ((Int) -> Unit
                     modifier = Modifier.weight(1f),
                 )
             }
-        }
-        if (onToggle != null) {
-            Text(strings.tasksHint, style = MaterialTheme.typography.bodySmall, color = ZenColors.InkSoft, modifier = Modifier.padding(top = ZenSpacing.xs))
         }
     }
 }
