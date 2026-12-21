@@ -7,6 +7,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class PuaRiteTest {
@@ -40,5 +41,33 @@ class PuaRiteTest {
         assertEquals(PuaRite(listOf(LAUGH)), PuaRite.of(LAUGH, 0))
         // A row from before the saks were kept still shows its one sak.
         assertEquals(PuaRite(listOf(SAK)), PuaRite.of(SAK, 0))
+    }
+
+    @Test
+    fun aQuickRiteEndsWithItsFirstToss() {
+        assertEquals(
+            listOf(PuaOutcome.YES, PuaOutcome.NO, PuaOutcome.LAUGH),
+            listOf(SAK, NO, LAUGH).map { (PuaRite(mode = PuaMode.QUICK) + it).outcome },
+        )
+        assertFailsWith<IllegalStateException> { PuaRite(mode = PuaMode.QUICK) + SAK + SAK }
+    }
+
+    @Test
+    fun aBigRiteHasNoOutcomeUntilItsThirdSak() {
+        assertNull((PuaRite() + SAK + SAK).outcome)
+        assertEquals(PuaOutcome.YES, (PuaRite() + SAK + SAK + SAK).outcome)
+        assertEquals(PuaOutcome.LAUGH, (PuaRite() + SAK + LAUGH).outcome)
+    }
+
+    @Test
+    fun aRowRebuildsItsRiteByItsMode() {
+        assertEquals(PuaOutcome.YES, PuaRite.of(SAK, 1, PuaMode.QUICK).outcome)
+        assertNull(PuaRite.of(SAK, 1).outcome)
+        assertEquals(PuaRite(listOf(NO), PuaMode.QUICK), PuaRite.of(NO, 0, PuaMode.QUICK))
+    }
+
+    @Test
+    fun anUnknownModeIsTheBigOne() {
+        assertEquals(listOf(PuaMode.BIG, PuaMode.BIG, PuaMode.QUICK), listOf(null, "SPIN", "QUICK").map(PuaMode::fromName))
     }
 }

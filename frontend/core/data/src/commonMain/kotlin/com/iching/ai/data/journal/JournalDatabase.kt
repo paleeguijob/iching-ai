@@ -20,6 +20,7 @@ import com.iching.ai.domain.model.LineType
 import com.iching.ai.domain.model.Outcome
 import com.iching.ai.domain.model.QuestionCategory
 import com.iching.ai.domain.model.Reading
+import com.iching.ai.domain.siamsi.PuaMode
 import com.iching.ai.domain.siamsi.PuaResult
 import com.iching.ai.domain.siamsi.SiamSiPick
 import com.iching.ai.domain.wish.WishCategory
@@ -77,6 +78,9 @@ data class ReadingEntity(
     val wishReadAt: Long? = null,
     val wishFulfilledAt: Long? = null,
     val wishThankedAt: Long? = null,
+    // ---- added in version 10 ----
+    /** How the moon blocks were asked: the [PuaMode] name; null on rows from before there was a choice. */
+    val puaMode: String? = null,
 )
 
 /** A server reading the seeker deleted here that the server has not confirmed deleting yet. */
@@ -135,7 +139,7 @@ interface ReadingDao {
     suspend fun clearUnsyncedOutcomes()
 }
 
-@Database(entities = [ReadingEntity::class, DeletedReadingEntity::class, UnsyncedOutcomeEntity::class], version = 9)
+@Database(entities = [ReadingEntity::class, DeletedReadingEntity::class, UnsyncedOutcomeEntity::class], version = 10)
 @ConstructedBy(JournalDatabaseConstructor::class)
 abstract class JournalDatabase : RoomDatabase() {
     abstract fun readingDao(): ReadingDao
@@ -207,6 +211,13 @@ val MIGRATION_8_9 = object : Migration(8, 9) {
     }
 }
 
+/** v9 → v10: how the moon blocks were asked. */
+val MIGRATION_9_10 = object : Migration(9, 10) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("ALTER TABLE readings ADD COLUMN puaMode TEXT")
+    }
+}
+
 // Room generates the actual implementations for each platform.
 @Suppress("KotlinNoActualForExpect")
 expect object JournalDatabaseConstructor : RoomDatabaseConstructor<JournalDatabase> {
@@ -240,6 +251,7 @@ internal fun ReadingEntity.toDomain() = Reading(
     siamsi = if (siamsiSet != null && siamsiStick != null) SiamSiPick(siamsiSet, siamsiStick) else null,
     pua = puaResult?.let { name -> PuaResult.entries.firstOrNull { it.name == name } },
     puaSaks = puaSaks ?: 0,
+    puaMode = PuaMode.fromName(puaMode),
     wish = wishOf(),
 )
 
@@ -278,6 +290,7 @@ internal fun Reading.toEntity() = ReadingEntity(
     siamsiStick = siamsi?.number,
     puaResult = pua?.name,
     puaSaks = if (pua != null) puaSaks else null,
+    puaMode = if (pua != null) puaMode.name else null,
     wishCategory = wish?.category?.wire,
     wishVow = wish?.vow?.wire,
     wishVowText = wish?.vowText,

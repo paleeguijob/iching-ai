@@ -7,6 +7,7 @@ import com.iching.ai.data.journal.MIGRATION_5_6
 import com.iching.ai.data.journal.MIGRATION_6_7
 import com.iching.ai.data.journal.MIGRATION_7_8
 import com.iching.ai.data.journal.MIGRATION_8_9
+import com.iching.ai.data.journal.MIGRATION_9_10
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -118,5 +119,13 @@ class JournalMigrationTest {
             ),
             connection.executed,
         )
+    }
+
+    @Test
+    fun migration9To10AddsTheMoonBlockMode() {
+        val connection = RecordingConnection()
+        MIGRATION_9_10.migrate(connection)
+        assertEquals(9 to 10, MIGRATION_9_10.startVersion to MIGRATION_9_10.endVersion)
+        assertEquals(listOf("ALTER TABLE readings ADD COLUMN puaMode TEXT"), connection.executed)
     }
 }

@@ -6,7 +6,6 @@ import com.iching.ai.domain.wish.WishStatus
 import com.iching.ai.domain.wish.wishBadge
 import com.iching.ai.domain.wish.wishReadExpired
 import com.iching.ai.ui.components.rememberArt
-import com.iching.ai.ui.strings.WishStrings
 import kotlin.time.Clock
 import com.iching.ai.domain.siamsi.PuaResult
 import androidx.compose.foundation.Image
@@ -114,6 +113,10 @@ import com.iching.ai.ui.theme.LocalTabBarHeight
 import com.iching.ai.ui.theme.ZenColors
 import com.iching.ai.ui.theme.ZenSpacing
 import com.iching.ai.ui.theme.tabContentBottomPadding
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.platform.LocalDensity
+import kotlin.math.roundToInt
+import com.iching.ai.ui.strings.Strings
 import kotlin.math.abs
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
@@ -187,8 +190,14 @@ private fun JournalPages(
 ) {
     val strings = LocalStrings.current.journal
     val lang = LocalAppLanguage.current
-    // The wish tab appears once there is a wish to show, so a switched-off rite leaves no trace here.
-    val pages = JournalFilter.entries.filter { it != JournalFilter.WISH || state.hasWishes }
+    // The wish and moon-block tabs appear once they have something to show, so a switched-off rite leaves no trace here.
+    val pages = JournalFilter.entries.filter {
+        when (it) {
+            JournalFilter.WISH -> state.hasWishes
+            JournalFilter.PUA -> state.hasPua
+            else -> true
+        }
+    }
     val pager = rememberPagerState { pages.size }
     var searching by rememberSaveable { mutableStateOf(query.isNotEmpty()) }
     val book = LocalLayoutMode.current == LayoutMode.BOOK
@@ -232,7 +241,7 @@ private fun JournalPages(
                         }
                     }
                     UnderlineTabs(
-                        labels = pages.map { filterLabel(it, strings, LocalStrings.current.wish) },
+                        labels = pages.map { filterLabel(it, LocalStrings.current) },
                         pager = pager,
                     )
                 }
@@ -280,64 +289,78 @@ private fun emptyPage(filter: JournalFilter, query: String, category: QuestionCa
     val siamsi = filter == JournalFilter.SIAMSI
     return EmptyPage(
         art = ArtPaths.SAGE_WRITING,
-        title = strings.emptyFilteredTitle(filter.takeIf { it != JournalFilter.ALL }?.let { filterLabel(it, strings, LocalStrings.current.wish) }, category?.let(common::category)),
+        title = strings.emptyFilteredTitle(filter.takeIf { it != JournalFilter.ALL }?.let { filterLabel(it, LocalStrings.current) }, category?.let(common::category)),
         body = strings.emptyFilteredBody(siamsi),
         action = strings.emptyFilteredAction(siamsi),
     )
 }
 
-private fun filterLabel(filter: JournalFilter, strings: JournalStrings, wishStrings: WishStrings) = when (filter) {
-    JournalFilter.ALL -> strings.filterAll
-    JournalFilter.ICHING -> strings.filterIching
-    JournalFilter.SIAMSI -> strings.filterSiamsi
-    JournalFilter.WISH -> wishStrings.filterWish
+private fun filterLabel(filter: JournalFilter, strings: Strings) = when (filter) {
+    JournalFilter.ALL -> strings.journal.filterAll
+    JournalFilter.ICHING -> strings.journal.filterIching
+    JournalFilter.SIAMSI -> strings.journal.filterSiamsi
+    JournalFilter.WISH -> strings.wish.filterWish
+    JournalFilter.PUA -> strings.pua.filterPua
 }
 
-/** Three equal tabs over a cinnabar underline that follows the pager as it is swiped, not only when it lands. */
+/** No tab is narrower than this, at the normal text size, so five of them slide rather than squeeze. */
+private val MIN_TAB_WIDTH = 76.dp
+
+/**
+ * Equal tabs over a cinnabar underline that follows the pager as it is swiped, not only when it lands. They share the
+ * width while there is room; past that the row slides, keeping the open tab in view.
+ */
 @Composable
 private fun UnderlineTabs(labels: List<String>, pager: PagerState) {
     val scope = rememberCoroutineScope()
     val inactiveColor = ZenColors.InkSoft
     val activeColor = ZenColors.CinnabarRed
     val labelStyle = MaterialTheme.typography.titleSmall
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(top = 4.dp)
-            .drawBehind {
-                val tabWidth = size.width / labels.size
-                val position = pager.currentPage + pager.currentPageOffsetFraction
-                val barHeight = 3.dp.toPx()
-                val corner = 2.dp.toPx()
-                drawRoundRect(
-                    color = activeColor,
-                    topLeft = Offset(position * tabWidth + tabWidth * 0.22f, size.height - barHeight),
-                    size = Size(tabWidth * 0.56f, barHeight),
-                    cornerRadius = CornerRadius(corner, corner),
-                )
-            },
-    ) {
-        labels.forEachIndexed { index, label ->
-            Box(
-                Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(10.dp))
-                    .selectable(selected = pager.currentPage == index, role = Role.Tab) {
-                        scope.launch { pager.animateScrollToPage(index) }
-                    }
-                    .padding(vertical = 10.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                BasicText(
-                    text = label,
-                    style = labelStyle,
-                    maxLines = 1,
-                    color = {
-                        val position = pager.currentPage + pager.currentPageOffsetFraction
-                        val nearness = (1f - abs(position - index)).coerceIn(0f, 1f)
-                        lerp(inactiveColor, activeColor, nearness)
-                    },
-                )
+    val scroll = rememberScrollState()
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+        val tab = maxOf(maxWidth / labels.size, MIN_TAB_WIDTH * LocalDensity.current.fontScale)
+        val tabPx = with(LocalDensity.current) { tab.toPx() }
+        val roomPx = constraints.maxWidth
+        LaunchedEffect(pager.currentPage, tabPx, roomPx) {
+            scroll.animateScrollTo((tabPx * (pager.currentPage + 0.5f) - roomPx / 2f).roundToInt().coerceAtLeast(0))
+        }
+        Row(
+            Modifier
+                .horizontalScroll(scroll)
+                .drawBehind {
+                    val position = pager.currentPage + pager.currentPageOffsetFraction
+                    val barHeight = 3.dp.toPx()
+                    val corner = 2.dp.toPx()
+                    drawRoundRect(
+                        color = activeColor,
+                        topLeft = Offset(position * tabPx + tabPx * 0.22f, size.height - barHeight),
+                        size = Size(tabPx * 0.56f, barHeight),
+                        cornerRadius = CornerRadius(corner, corner),
+                    )
+                },
+        ) {
+            labels.forEachIndexed { index, label ->
+                Box(
+                    Modifier
+                        .width(tab)
+                        .clip(RoundedCornerShape(10.dp))
+                        .selectable(selected = pager.currentPage == index, role = Role.Tab) {
+                            scope.launch { pager.animateScrollToPage(index) }
+                        }
+                        .padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    BasicText(
+                        text = label,
+                        style = labelStyle,
+                        maxLines = 1,
+                        color = {
+                            val position = pager.currentPage + pager.currentPageOffsetFraction
+                            val nearness = (1f - abs(position - index)).coerceIn(0f, 1f)
+                            lerp(inactiveColor, activeColor, nearness)
+                        },
+                    )
+                }
             }
         }
     }
@@ -521,7 +544,8 @@ private fun JournalRow(
             val drawn = if (wish != null) {
                 "${LocalStrings.current.wish.category(wish.category)} · ${entry.primary?.displayName(lang).orEmpty()}"
             } else if (toss != null) {
-                LocalStrings.current.pua.journalTitle(toss)
+                // Named by its question; the answer is on the status line.
+                LocalStrings.current.pua.silentPrayer
             } else if (slip != null) {
                 strings.slipTitle(slip.set?.name ?: slip.pick.setId, slip.pick.number)
             } else {
@@ -544,7 +568,7 @@ private fun JournalRow(
                 overflow = TextOverflow.Ellipsis,
             )
             // A silent prayer's title is already what was drawn; saying "prayed in silence" on every such row is noise.
-            if (!silent) {
+            if (!silent && toss == null) {
                 Text(drawn, style = MaterialTheme.typography.bodySmall, color = ZenColors.InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Spacer(Modifier.height(6.dp))
@@ -589,7 +613,7 @@ private fun statusLine(entry: JournalEntry, strings: JournalStrings, common: Com
         JournalStatus.SLIP_INTERPRETED -> strings.statusSlip(entry.siamsi?.stick?.level?.let(common::level), true) to ZenColors.BambooDeep
         JournalStatus.SLIP_WAITING -> strings.statusSlip(entry.siamsi?.stick?.level?.let(common::level), false) to ZenColors.CinnabarRed
         JournalStatus.WISH -> "" to ZenColors.InkSoft
-        JournalStatus.PUA -> entry.pua?.let { LocalStrings.current.pua.journalMeaning(it) }.orEmpty() to
+        JournalStatus.PUA -> entry.pua?.let { LocalStrings.current.pua.rowTitle(it) }.orEmpty() to
             if (entry.pua?.confirmed == true) ZenColors.BambooDeep else ZenColors.InkSoft
     }
 }

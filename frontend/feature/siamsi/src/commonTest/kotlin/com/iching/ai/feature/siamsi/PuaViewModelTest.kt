@@ -1,8 +1,12 @@
 package com.iching.ai.feature.siamsi
 
 import com.iching.ai.domain.model.InterpretationSource
+import com.iching.ai.domain.model.QuestionCategory
 import com.iching.ai.domain.model.Reading
+import com.iching.ai.domain.siamsi.PuaMode
+import com.iching.ai.domain.siamsi.PuaOutcome
 import com.iching.ai.domain.siamsi.PuaResult
+import com.iching.ai.domain.siamsi.PuaRite
 import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -13,6 +17,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.resetMain
@@ -37,13 +42,15 @@ class PuaViewModelTest {
 
     @AfterTest fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel(vararg tosses: Int) = PuaViewModel(
+    private fun viewModel(vararg tosses: Int, mode: PuaMode = PuaMode.BIG) = PuaViewModel(
         save = { r ->
             val id = if (r.id == 0L) rows.size + 1L else r.id
             rows[id] = r.copy(id = id)
             id
         },
         log = { name, params -> logged += name to params },
+        soundEnabled = flowOf(true),
+        mode = mode,
         random = Scripted(*tosses),
         nowMillis = { 1_000L },
     )
@@ -102,7 +109,7 @@ class PuaViewModelTest {
         val vm = viewModel(0, 3)
         vm.tossAndLand()
         vm.onNewQuestion()
-        assertEquals(PuaUi(), vm.state.value)
+        assertEquals(PuaUi(rite = PuaRite(mode = PuaMode.BIG)), vm.state.value)
         vm.tossAndLand("other")
         assertEquals(listOf(PuaResult.SAK to 1, PuaResult.NO to 0), rows.values.map { it.pua to it.puaSaks })
     }
@@ -128,13 +135,13 @@ class PuaViewModelTest {
         vm.onAskIChing()
         assertEquals(
             listOf(
-                "pua_toss" to mapOf("result" to "laugh", "toss" to "1", "has_question" to "true", "repeat" to "false"),
-                "pua_rite" to mapOf("outcome" to "laugh", "saks" to "0", "repeat" to "false"),
-                "pua_toss" to mapOf("result" to "sak", "toss" to "1", "has_question" to "true", "repeat" to "true"),
-                "pua_toss" to mapOf("result" to "sak", "toss" to "2", "has_question" to "true", "repeat" to "true"),
-                "pua_toss" to mapOf("result" to "sak", "toss" to "3", "has_question" to "true", "repeat" to "true"),
-                "pua_rite" to mapOf("outcome" to "confirmed", "saks" to "3", "repeat" to "true"),
-                "pua_to_iching" to mapOf("outcome" to "confirmed", "has_question" to "true"),
+                "pua_toss" to mapOf("result" to "laugh", "toss" to "1", "has_question" to "true", "repeat" to "false", "mode" to "big", "category" to "none"),
+                "pua_rite" to mapOf("outcome" to "laugh", "saks" to "0", "repeat" to "false", "mode" to "big", "category" to "none"),
+                "pua_toss" to mapOf("result" to "sak", "toss" to "1", "has_question" to "true", "repeat" to "true", "mode" to "big", "category" to "none"),
+                "pua_toss" to mapOf("result" to "sak", "toss" to "2", "has_question" to "true", "repeat" to "true", "mode" to "big", "category" to "none"),
+                "pua_toss" to mapOf("result" to "sak", "toss" to "3", "has_question" to "true", "repeat" to "true", "mode" to "big", "category" to "none"),
+                "pua_rite" to mapOf("outcome" to "confirmed", "saks" to "3", "repeat" to "true", "mode" to "big", "category" to "none"),
+                "pua_to_iching" to mapOf("outcome" to "confirmed", "has_question" to "true", "mode" to "big"),
             ),
             logged,
         )
@@ -157,5 +164,71 @@ class PuaViewModelTest {
         vm.onNewQuestion()
         vm.tossAndLand("")
         assertEquals(listOf("false", "false"), logged.filter { it.first == "pua_toss" }.map { it.second["repeat"] })
+    }
+
+    @Test
+    fun aQuickQuestionIsAnsweredByOneToss() {
+        val vm = viewModel(0, mode = PuaMode.QUICK)
+        vm.onTopic(QuestionCategory.WORK)
+        vm.tossAndLand("ย้ายงานดีไหม")
+        assertEquals(PuaOutcome.YES, vm.state.value.rite.outcome)
+        assertEquals(PuaMode.QUICK to QuestionCategory.WORK, rows.values.single().let { it.puaMode to it.category })
+    }
+
+    @Test
+    fun theWayAndTheTopicAreSettledByTheFirstToss() {
+        val vm = viewModel(0)
+        vm.tossAndLand()
+        vm.onMode(PuaMode.QUICK)
+        vm.onTopic(QuestionCategory.LOVE)
+        assertEquals(PuaMode.BIG to null, vm.state.value.let { it.rite.mode to it.topic })
+    }
+
+    @Test
+    fun rewordingAfterALaughKeepsOneRow() {
+        val vm = viewModel(2, 3, mode = PuaMode.QUICK)
+        vm.onToss("ดีไหม")
+        vm.onLanded()
+        // Before the first save has finished.
+        vm.onReword()
+        vm.tossAndLand("ย้ายงานเดือนนี้ดีไหม")
+        assertEquals(listOf("ย้ายงานเดือนนี้ดีไหม" to PuaResult.NO), rows.values.map { it.question to it.pua })
+        assertEquals(mapOf("mode" to "quick", "has_question" to "true"), logged.single { it.first == "pua_reword" }.second)
+    }
+
+    @Test
+    fun rewordingToSilenceClearsTheOldWords() {
+        val vm = viewModel(2, 0, mode = PuaMode.QUICK)
+        vm.tossAndLand("ดีไหม")
+        vm.onReword()
+        vm.tossAndLand("")
+        assertEquals("", rows.values.single().question)
+    }
+
+    @Test
+    fun rewordingKeepsTheWayAndTheTopic() {
+        val vm = viewModel(0, 2, mode = PuaMode.BIG)
+        vm.onTopic(QuestionCategory.LOVE)
+        vm.tossAndLand()
+        vm.tossAndLand()
+        vm.onReword()
+        assertEquals(PuaUi(rite = PuaRite(mode = PuaMode.BIG), topic = QuestionCategory.LOVE), vm.state.value)
+    }
+
+    @Test
+    fun onlyALaughCanBeReworded() {
+        val vm = viewModel(3, mode = PuaMode.QUICK)
+        vm.tossAndLand()
+        vm.onReword()
+        assertEquals(PuaOutcome.NO, vm.state.value.rite.outcome)
+    }
+
+    @Test
+    fun anotherQuestionKeepsTheWayButNotTheTopic() {
+        val vm = viewModel(3, mode = PuaMode.BIG)
+        vm.onTopic(QuestionCategory.MONEY)
+        vm.tossAndLand()
+        vm.onNewQuestion()
+        assertEquals(PuaUi(rite = PuaRite(mode = PuaMode.BIG)), vm.state.value)
     }
 }

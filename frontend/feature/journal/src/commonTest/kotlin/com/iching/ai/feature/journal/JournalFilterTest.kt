@@ -6,6 +6,7 @@ import com.iching.ai.domain.model.InterpretationSource
 import com.iching.ai.domain.model.LineType
 import com.iching.ai.domain.model.QuestionCategory
 import com.iching.ai.domain.model.Reading
+import com.iching.ai.domain.siamsi.PuaMode
 import com.iching.ai.domain.siamsi.PuaResult
 import com.iching.ai.domain.siamsi.PuaRite
 import com.iching.ai.domain.siamsi.SiamSiLevel
@@ -40,9 +41,16 @@ private fun siamsi(id: Long, set: String = "guanyin100", number: Int = 17, words
     siamsi = SiamSiPick(set, number),
 )
 
-private fun pua(id: Long, result: PuaResult = PuaResult.SAK, question: String = "ไปดีไหม", saks: Int = 3) = Reading(
+private fun pua(
+    id: Long,
+    result: PuaResult = PuaResult.SAK,
+    question: String = "ไปดีไหม",
+    saks: Int = 3,
+    mode: PuaMode = PuaMode.BIG,
+    category: QuestionCategory? = null,
+) = Reading(
     id = id, question = question, createdAtMillis = id, lines = emptyList(), primaryId = 0, relatingId = null,
-    interpretation = "", source = InterpretationSource.SCRIPTURE, pua = result, puaSaks = saks,
+    interpretation = "", source = InterpretationSource.SCRIPTURE, pua = result, puaSaks = saks, puaMode = mode, category = category,
 )
 
 private fun stick(n: Int, level: SiamSiLevel, label: String? = null) =
@@ -152,7 +160,7 @@ class JournalFilterTest {
     }
 
     @Test
-    fun aTossShowsUnderAllAndUnderNeitherOtherTab() {
+    fun aTossShowsUnderNeitherTheIChingNorTheSiamSiTab() {
         val mixed = listOf(iching(1), siamsi(2), pua(3))
         assertEquals(listOf(1L, 2, 3), filterJournal(mixed, JournalFilter.ALL).map { it.id })
         assertEquals(listOf(1L), filterJournal(mixed, JournalFilter.ICHING).map { it.id })
@@ -169,7 +177,7 @@ class JournalFilterTest {
         assertNull(entry.primary)
         assertNull(entry.siamsi)
         assertEquals(JournalStatus.PUA, journalStatus(entry))
-        assertEquals(JournalAction.TossAgain(PuaRoute), journalAction(entry))
+        assertEquals(JournalAction.TossAgain(PuaRoute("ไปดีไหม", null, "BIG")), journalAction(entry))
     }
 
     @Test
@@ -183,5 +191,32 @@ class JournalFilterTest {
         val halfway = entryOf(pua(4, PuaResult.SAK, saks = 2))
         assertTrue(journalMatches(halfway, "โยนไม่ครบ", AppLanguage.TH, TH_STRINGS.common))
         assertTrue(journalMatches(entryOf(pua(5)), "ศักดิ์ครบสาม", AppLanguage.TH, TH_STRINGS.common))
+        // And by the way it was asked.
+        val quick = entryOf(pua(6, saks = 1, mode = PuaMode.QUICK))
+        assertTrue(journalMatches(quick, "ถามเร็ว", AppLanguage.TH, TH_STRINGS.common))
+        assertFalse(journalMatches(quick, "เรื่องใหญ่", AppLanguage.TH, TH_STRINGS.common))
     }
+
+    @Test
+    fun theMoonBlockTabKeepsOnlyTosses() {
+        val mixed = listOf(iching(1), siamsi(2), pua(3))
+        assertEquals(listOf(3L), filterJournal(mixed, JournalFilter.PUA).map { it.id })
+        assertEquals(listOf(3L), journalMonths(mixed.map(::entryOf), JournalFilter.PUA, AppLanguage.TH).flatMap { it.entries }.map { it.reading.id })
+    }
+
+    @Test
+    fun tossingAgainBringsTheQuestionBack() = assertEquals(
+        JournalAction.TossAgain(PuaRoute("ไปดีไหม", "work", "QUICK")),
+        journalAction(entryOf(pua(3, saks = 1, mode = PuaMode.QUICK, category = QuestionCategory.WORK))),
+    )
+
+    @Test
+    fun onlyAnAnswerCanComeTrue() = assertEquals(
+        listOf(true, true, false, false),
+        listOf(pua(1), pua(2, PuaResult.NO, saks = 0), pua(3, PuaResult.LAUGH, saks = 0), pua(4, saks = 2)).map { hasOutcomeQuestion(entryOf(it)) },
+    )
+
+    @Test
+    fun everyOtherReadingIsStillAskedWhetherItCameTrue() =
+        assertTrue(listOf(iching(1), siamsi(2)).all { hasOutcomeQuestion(entryOf(it)) })
 }

@@ -1,10 +1,5 @@
 package com.iching.ai.feature.home
 
-import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.foundation.Canvas
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -424,34 +419,20 @@ internal fun featureRows(features: List<HomeFeature>): List<List<HomeFeature>> =
         features.filter { !it.main && !it.wide }.chunked(2) +
         features.filter { it.wide && !it.main }.map { listOf(it) }
 
-/** Stand-in for the moon-blocks tile's 3D art until its picture ships: the two red crescents, one down and one up. */
+/** The two moon blocks, one face up above one face down: whole inside the card, and clear of the words beside them. */
 @Composable
 private fun PuaTileArt() {
-    val block = ZenColors.CinnabarRed
-    val edge = ZenColors.current.cardShadow
     Box(Modifier.fillMaxSize().clearAndSetSemantics { }) {
-        Canvas(Modifier.align(Alignment.Center).offset(x = (-8).dp, y = (-10).dp).size(width = 64.dp, height = 32.dp)) {
-            val w = size.width / 2.3f
-            val h = size.height * 0.62f
-            listOf(Offset(0f, size.height - h) to -14f, Offset(size.width - w, size.height - h - 4f) to 12f).forEachIndexed { i, (at, tilt) ->
-                rotate(tilt, pivot = Offset(at.x + w / 2, at.y + h / 2)) {
-                    val crescent = Path().apply {
-                        moveTo(at.x, at.y + h)
-                        if (i == 0) {
-                            // Face down: the flat face to the table, the curved back up.
-                            quadraticTo(at.x + w / 2, at.y - h * 0.6f, at.x + w, at.y + h)
-                        } else {
-                            // Face up: the flat face up, the curve beneath.
-                            moveTo(at.x, at.y)
-                            quadraticTo(at.x + w / 2, at.y + h * 1.6f, at.x + w, at.y)
-                        }
-                        close()
-                    }
-                    drawPath(crescent, edge, style = Stroke(width = 3f))
-                    drawPath(crescent, block)
-                }
-            }
-        }
+        Illustration(
+            path = ArtPaths.PUA_UP,
+            contentDescription = null,
+            modifier = Modifier.align(Alignment.TopStart).offset(x = 6.dp, y = (-6).dp).size(46.dp).rotate(-12f),
+        ) {}
+        Illustration(
+            path = ArtPaths.PUA_DOWN,
+            contentDescription = null,
+            modifier = Modifier.align(Alignment.BottomEnd).offset(x = (-14).dp, y = (-12).dp).size(46.dp).rotate(10f),
+        ) {}
     }
 }
 
@@ -595,11 +576,16 @@ private fun CompactCard(feature: HomeFeature, modifier: Modifier = Modifier) {
             .heightIn(min = 96.dp),
     ) {
         Box(Modifier.align(Alignment.BottomEnd).offset(x = 10.dp, y = 8.dp).size(76.dp)) { feature.art() }
-        // The words leave room for the art; with large text the card grows taller rather than covering them.
-        Column(Modifier.padding(start = 14.dp, end = 60.dp, top = 14.dp, bottom = 14.dp)) {
-            Text(feature.title, style = MaterialTheme.typography.titleMedium, color = ZenColors.InkBlack, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(feature.tagline, style = MaterialTheme.typography.bodySmall, color = ZenColors.InkSoft, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        }
+        CompactCardWords(feature.title, feature.tagline)
+    }
+}
+
+/** The words leave room for the art; with large text the card grows taller rather than covering or cutting them. */
+@Composable
+internal fun CompactCardWords(title: String, tagline: String) {
+    Column(Modifier.padding(start = 14.dp, end = 60.dp, top = 14.dp, bottom = 14.dp)) {
+        Text(title, style = MaterialTheme.typography.titleMedium, color = ZenColors.InkBlack, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(tagline, style = MaterialTheme.typography.bodySmall, color = ZenColors.InkSoft, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 

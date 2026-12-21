@@ -20,8 +20,8 @@ import kotlinx.serialization.modules.subclass
 @Serializable data class YearAskRoute(val year: Int) : NavKey
 /** A paid-for Siam Si draw from [setId]; [question] may be empty. [journalId] reopens a saved slip instead of drawing. */
 @Serializable data class SiamSiRoute(val setId: String, val question: String, val category: String? = null, val journalId: Long? = null) : NavKey
-/** The moon blocks: a yes-or-no question answered by one toss. */
-@Serializable data object PuaRoute : NavKey
+/** The moon blocks. [question], [category] and [mode] (a PuaMode name) fill the page in, as when the journal tosses again. */
+@Serializable data class PuaRoute(val question: String = "", val category: String? = null, val mode: String? = null) : NavKey
 /** The wish rite: offerings, incense, a wish and its vow, the moon blocks, a free cast and the sage's reading. */
 /** The wish rite; with [journalId], back to screen 8 for a wish cast but not yet read. */
 @Serializable data class WishRoute(val journalId: Long? = null) : NavKey

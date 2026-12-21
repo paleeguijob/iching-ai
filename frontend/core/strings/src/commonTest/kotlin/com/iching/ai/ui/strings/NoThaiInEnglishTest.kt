@@ -10,6 +10,8 @@ import com.iching.ai.domain.model.LineType
 import com.iching.ai.domain.model.ProductKind
 import com.iching.ai.domain.model.StoreProduct
 import com.iching.ai.domain.oracle.ReadingSection
+import com.iching.ai.domain.siamsi.PuaMode
+import com.iching.ai.domain.siamsi.PuaOutcome
 import com.iching.ai.domain.siamsi.PuaResult
 import com.iching.ai.domain.siamsi.PuaRite
 import kotlinx.datetime.TimeZone
@@ -61,11 +63,15 @@ class NoThaiInEnglishTest {
     fun pua() {
         val s = EnPuaStrings
         check("pua", listOf(
-            s.title, s.cardTagline, s.cardBody, s.intro, s.questionHint, s.silentPrayer, s.tossPrompt, s.toss, s.tossOn,
-            s.askIChingNote, s.askIChing, s.newQuestion, s.share, s.saved, s.journalAction, s.shareBrand,
-        ) + PuaResult.entries.map(s::faces) + PuaResult.entries.flatMap { last ->
+            s.title, s.cardTagline, s.cardBody, s.questionHint, s.silentPrayer, s.tossPrompt, s.toss,
+            s.askIChing, s.share, s.journalAction, s.shareBrand,
+            s.tossing, s.reword, s.tossAnew, s.askIChingInstead, s.otherQuestion, s.filterPua, s.sakCount(1), s.saksLeft(2), s.tossNumber(2),
+        ) + PuaMode.entries.flatMap { listOf(s.modeName(it), s.modeRule(it)) } + QuestionCategory.entries.map(s::example) +
+            PuaOutcome.entries.flatMap { o ->
+                listOf(s.answerTitle(o), s.ichingInvite(o).orEmpty()) + QuestionCategory.entries.flatMap { s.answers(o, it) } + s.answers(o, null)
+            } + PuaResult.entries.map(s::tossName) + PuaResult.entries.map(s::faces) + PuaResult.entries.flatMap { last ->
             (0..3).map { PuaRite.of(last, it) }.flatMap { rite ->
-                listOf(s.headline(rite), s.meaning(rite), s.journalTitle(rite), s.journalMeaning(rite), s.riteNote(rite).orEmpty())
+                listOf(s.answerLine(rite), s.saksBefore(rite).orEmpty(), s.rowTitle(rite))
             }
         })
     }

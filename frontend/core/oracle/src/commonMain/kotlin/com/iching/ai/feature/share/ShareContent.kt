@@ -2,6 +2,7 @@ package com.iching.ai.feature.share
 
 import com.iching.ai.domain.model.Hexagram
 import com.iching.ai.domain.oracle.stripMarkup
+import com.iching.ai.domain.siamsi.PuaOutcome
 import com.iching.ai.domain.siamsi.PuaResult
 import com.iching.ai.domain.siamsi.PuaRite
 import com.iching.ai.domain.siamsi.SiamSiSet
@@ -9,6 +10,7 @@ import com.iching.ai.domain.siamsi.SiamSiStick
 import com.iching.ai.ui.strings.CommonStrings
 import com.iching.ai.ui.strings.PuaStrings
 import com.iching.ai.ui.strings.ShareStrings
+import com.iching.ai.ui.strings.answer
 
 /** The look of a card: the sepia oracle card, or the cinnabar-and-gold one of the new-year campaign. */
 enum class CardStyle { CLASSIC, NEW_YEAR }
@@ -98,27 +100,38 @@ fun siamsiShareContent(set: SiamSiSet, stick: SiamSiStick, strings: ShareStrings
     source = strings.sourceLine(set.sourceTitle),
 )
 
-/** What goes on a moon-block card: how the blocks fell and what that says. Like every card, never the question. */
+/**
+ * What goes on a moon-block card: the answer, the toss it came from and a few words. Like every card, never the
+ * question, nor anything that hints at it: not its topic, nor whether it was a quick one or a big matter.
+ */
 data class PuaShareContent(
     /** The toss that ended the rite. */
     val result: PuaResult,
-    /** Three saks in a row: the gods agreed. */
+    /** The gods agreed. */
     val confirmed: Boolean,
-    val headline: String,
+    val title: String,
+    val toss: String,
     val meaning: String,
     val faces: String,
     val brand: String,
 )
 
-/** For a rite that is over; one left unfinished has nothing to share. */
-fun puaShareContent(rite: PuaRite, strings: PuaStrings) = PuaShareContent(
-    result = checkNotNull(rite.last) { "no toss yet" },
-    confirmed = rite.confirmed,
-    headline = strings.headline(rite),
-    meaning = strings.meaning(rite),
-    faces = strings.faces(rite.last!!),
-    brand = strings.shareBrand,
-)
+/** For a yes or a no; a laugh and a rite left unfinished have no answer to share. [startedAtMillis] picks the words. */
+fun puaShareContent(rite: PuaRite, startedAtMillis: Long, strings: PuaStrings): PuaShareContent {
+    val outcome = rite.outcome
+    check(outcome == PuaOutcome.YES || outcome == PuaOutcome.NO) { "no answer to share" }
+    val last = rite.tosses.last()
+    return PuaShareContent(
+        result = last,
+        confirmed = rite.confirmed,
+        title = strings.answerTitle(outcome),
+        toss = strings.tossName(last),
+        // Always the words for any topic: the topic's own would hint at the question.
+        meaning = strings.answer(outcome, topic = null, silent = false, startedAtMillis),
+        faces = strings.faces(last),
+        brand = strings.shareBrand,
+    )
+}
 
 /** The wish card: the hexagram the gods gave the wish, its category and a blessing. Never the wish itself. */
 data class WishShareContent(
