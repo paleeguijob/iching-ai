@@ -212,15 +212,20 @@ class FakeApi : OracleApi {
     /** Events the next wish reading streams, and the readings asked for. */
     var wishReadEvents: List<DivinationEvent> = emptyList()
     val wishReads = mutableListOf<String>()
-    override fun readWish(readingId: String): Flow<DivinationEvent> {
+    val wishReadsPaidOnly = mutableListOf<Boolean>()
+    override fun readWish(readingId: String, paidOnly: Boolean): Flow<DivinationEvent> {
         wishReads += readingId
+        wishReadsPaidOnly += paidOnly
         return wishReadEvents.asFlow()
     }
     var wishStatusFailure: FailureReason? = null
     val wishStatuses = mutableListOf<Triple<String, com.iching.ai.domain.wish.WishStatus, Long?>>()
-    override suspend fun saveWishStatus(readingId: String, status: com.iching.ai.domain.wish.WishStatus, remindAtMillis: Long?) {
+    /** The ticks sent with each of [wishStatuses]; null when none were. */
+    val wishTasks = mutableListOf<Set<Int>?>()
+    override suspend fun saveWishStatus(readingId: String, status: com.iching.ai.domain.wish.WishStatus, remindAtMillis: Long?, tasksDone: Set<Int>?) {
         wishStatusFailure?.let { throw ApiException(it, "failed") }
         wishStatuses += Triple(readingId, status, remindAtMillis)
+        wishTasks += tasksDone
     }
     var readingsFailure: FailureReason? = null
     override suspend fun readings(): List<Reading> {

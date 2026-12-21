@@ -14,6 +14,7 @@ import com.iching.ai.domain.oracle.dailyHexagramId
 import com.iching.ai.domain.repository.HexagramRepository
 import com.iching.ai.domain.repository.JournalRepository
 import com.iching.ai.domain.repository.SettingsRepository
+import com.iching.ai.domain.wish.WishRows
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 
@@ -114,13 +115,20 @@ class SaveOutcomeUseCase(
 /** Deletes on the device and the server; offline, the server copy stays marked for the next sign-in. */
 class DeleteReadingUseCase(
     private val journal: JournalRepository,
+    /** Drops the device's reminders of a deleted wish. */
+    private val forgetWish: (String) -> Unit = {},
+    private val rows: WishRows = WishRows(),
     private val deleteOnServer: suspend (String) -> Unit,
 ) {
     suspend operator fun invoke(id: Long) {
-        val serverId = journal.get(id)?.serverId
-        if (serverId != null) journal.markDeleted(serverId)
-        journal.delete(id)
-        if (serverId == null) return
+        val serverId = rows.hold {
+            val reading = journal.get(id)
+            val serverId = reading?.serverId
+            if (serverId != null && reading.wish != null) forgetWish(serverId)
+            if (serverId != null) journal.markDeleted(serverId)
+            journal.delete(id)
+            serverId
+        } ?: return
         try {
             deleteOnServer(serverId)
             journal.deletionSynced(serverId)

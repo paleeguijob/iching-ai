@@ -9,7 +9,9 @@ import com.iching.ai.domain.repository.DivinationEvent
 import com.iching.ai.domain.repository.LimitReason
 import com.iching.ai.domain.wish.WishPayState
 import com.iching.ai.domain.wish.WishStatus
+import com.iching.ai.platform.ZenSound
 import com.iching.ai.session.PurchaseResult
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import com.iching.ai.domain.repository.FailureReason
 import com.iching.ai.domain.siamsi.PuaResult
@@ -24,6 +26,7 @@ import com.iching.ai.session.FakeApi
 import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
+import com.iching.ai.domain.wish.page
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertEquals
@@ -31,8 +34,11 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 
@@ -198,8 +204,9 @@ class WishViewModelTest {
         judgment = "ตัวบท", image = "", description = "", lines = List(6) { "" },
     )
 
-    private fun paying(vararg tosses: Int = intArrayOf(0)) = WishViewModel(
+    private fun paying(vararg tosses: Int = intArrayOf(0), sound: Boolean = true) = WishViewModel(
         api,
+        soundEnabled = flowOf(sound),
         festival = { null },
         log = { n, p -> logged += n to p },
         random = Scripted(*tosses),
@@ -219,6 +226,12 @@ class WishViewModelTest {
         now = { 1_000L },
         hexagram = { id -> hex(id) },
         load = { id -> saved[id] },
+        saveStatus = { id, change ->
+            saved[id]?.let { r -> r.copy(wish = change(r.wish!!)) }?.also { r ->
+                saved[id] = r
+                api.saveWishStatus(r.serverId!!, r.wish!!.status, r.wish!!.remindAtMillis, r.wish!!.tasksDone)
+            }
+        },
         remind = { reminded += it },
         notificationsAllowed = { permissionAsks++; allowNotifications },
     )
@@ -356,12 +369,10 @@ class WishViewModelTest {
         val at = com.iching.ai.domain.wish.wishRemindAt(1_000L, 1)
         assertEquals(Triple("w1", WishStatus.READ, at as Long?), api.wishStatuses.last())
         assertEquals(at, saved.values.single().wish!!.remindAtMillis)
-        assertEquals(at, reminded.last().wish!!.remindAtMillis)
         assertEquals("wish_reminder_set" to mapOf("months" to "1"), logged.last())
         vm.setReminder(null)
         scheduler.advanceUntilIdle()
         assertNull(saved.values.single().wish!!.remindAtMillis)
-        assertNull(reminded.last().wish!!.remindAtMillis)
         assertNull(api.wishStatuses.last().third)
     }
 
@@ -455,6 +466,24 @@ class WishViewModelTest {
         assertEquals(WishStatus.READ, saved[7]!!.wish!!.status)
     }
 
+    /** Reopened before the account is heard from, the balance looks empty whatever it is: asking must never pay. */
+    @Test
+    fun aReopenedWishNeverPaysByItself() {
+        status.value = AccountStatus.UNKNOWN_FREE
+        saved[7] = unpaidRow()
+        api.wishReadEvents = listOf(DivinationEvent.Limited(LimitReason.QUOTA, null, AccountStatus.UNKNOWN_FREE.copy(coins = 6)))
+        val vm = paying()
+        vm.resume(7)
+        scheduler.advanceUntilIdle()
+        assertEquals(listOf("w9" to true), api.wishReads.zip(api.wishReadsPaidOnly))
+        assertEquals(WishPayState.Coins(6), vm.payState.value)
+        assertFalse(vm.reading.value.streaming || vm.reading.value.done)
+        // The seeker taps to pay: now it is asked for in earnest.
+        vm.read()
+        scheduler.advanceUntilIdle()
+        assertEquals(listOf(true, false), api.wishReadsPaidOnly)
+    }
+
     @Test
     fun aReopenedUnpaidWishWithTooFewCoinsStaysOnThePayCardQuietly() {
         status.value = AccountStatus.UNKNOWN_FREE.copy(coins = 1)
@@ -501,5 +530,193 @@ class WishViewModelTest {
         vm.read()
         scheduler.advanceUntilIdle()
         assertFalse(vm.reading.value.reminderBlocked)
+    }
+
+    @Test
+    fun aSafetyReplyMakesTheNextSakShowAgain() {
+        api.wishCastResult = WishCastResult.Safety("self_harm", "โทร 1323")
+        val vm = viewModel(0, 0)
+        vm.toPua()
+        vm.tossAndLand()
+        vm.receiveBlessing()
+        vm.castNow()
+        scheduler.advanceUntilIdle()
+        vm.submitWish("ขอใหม่", null, null)
+        vm.tossAndLand()
+        assertEquals(RiteStep.PUA, vm.rite.value.page)
+    }
+
+    private val threeTasks =
+        "[ทางของคำขอ] มีทาง [จังหวะเวลา] รอ [สิ่งที่ควรทำ] ๑ เขียน ๒ คุย ๓ ช่วย [สิ่งที่ต้องระวัง] ใจร้อน [อ้างอิง] กวาที่ ๑"
+
+    /** A rite walked until the sage has finished [words]. */
+    private fun read(words: String): WishViewModel {
+        api.wishReadEvents = listOf(DivinationEvent.Delta(words), DivinationEvent.Done(null, null))
+        return paying().also {
+            it.toPay()
+            it.read()
+            scheduler.advanceUntilIdle()
+        }
+    }
+
+    @Test
+    fun tickingATaskIsKeptSentAndCountedWithoutItsWords() {
+        val vm = read(threeTasks)
+        vm.toggleTask(1)
+        scheduler.advanceUntilIdle()
+        assertEquals(setOf(1), vm.reading.value.tasksDone)
+        assertEquals(setOf(1), saved.values.single().wish!!.tasksDone)
+        assertEquals(setOf(1), api.wishTasks.last())
+        assertEquals("wish_task" to mapOf("done" to "true", "count" to "1", "total" to "3", "days" to "0"), logged.last())
+        vm.toggleTask(1)
+        scheduler.advanceUntilIdle()
+        assertEquals(emptySet(), vm.reading.value.tasksDone)
+        assertEquals("wish_task" to mapOf("done" to "false", "count" to "0", "total" to "3", "days" to "0"), logged.last())
+    }
+
+    @Test
+    fun changingTheReminderKeepsTheTicks() {
+        val vm = read(threeTasks)
+        vm.toggleTask(0)
+        vm.setReminder(3)
+        scheduler.advanceUntilIdle()
+        val wish = saved.values.single().wish!!
+        assertEquals(setOf(0), wish.tasksDone)
+        assertEquals(com.iching.ai.domain.wish.wishRemindAt(1_000L, 3), wish.remindAtMillis)
+        assertEquals(setOf(0), api.wishTasks.last())
+    }
+
+    @Test
+    fun aRestoredRiteGoesOnFromItsStep() {
+        api.wishCastResult = WishCastResult.Cast(cast)
+        val vm = paying(0)
+        vm.restore(com.iching.ai.domain.wish.WishRite(RiteStep.PUA, WishCategory.MONEY, incenseLit = 3, wish = "ขอให้ได้งานใหม่"))
+        vm.tossAndLand()
+        vm.castNow()
+        scheduler.advanceUntilIdle()
+        assertEquals(RiteStep.PAY, vm.rite.value.step)
+        assertEquals(1L, vm.journalId.value)
+    }
+
+    @Test
+    fun restoringNeverOverwritesARiteUnderWay() {
+        val vm = viewModel()
+        vm.choose(WishCategory.LOVE)
+        vm.restore(com.iching.ai.domain.wish.WishRite(RiteStep.PUA, WishCategory.MONEY))
+        assertEquals(RiteStep.OFFERINGS, vm.rite.value.step)
+        assertEquals(WishCategory.LOVE, vm.rite.value.category)
+    }
+
+    @Test
+    fun aReadWishReopensWithItsReminderAndTicks() {
+        val at = com.iching.ai.domain.wish.wishRemindAt(4L, 3)
+        saved[7] = unpaidRow().let { it.copy(interpretation = threeTasks, wish = it.wish!!.copy(status = WishStatus.READ, readAtMillis = 4, remindAtMillis = at, tasksDone = setOf(1))) }
+        val vm = paying()
+        vm.resume(7)
+        scheduler.advanceUntilIdle()
+        assertEquals(3, vm.reading.value.reminderMonths)
+        assertEquals(setOf(1), vm.reading.value.tasksDone)
+        assertFalse(vm.missing.value)
+    }
+
+    @Test
+    fun aDeletedWishIsMissing() {
+        val vm = paying()
+        vm.resume(404)
+        scheduler.advanceUntilIdle()
+        assertTrue(vm.missing.value)
+    }
+
+    @Test
+    fun aRiteStillOpenIsNotReadBackFromTheJournal() {
+        val vm = read(threeTasks)
+        vm.toggleTask(1)
+        scheduler.advanceUntilIdle()
+        val before = vm.reading.value
+        vm.resume(1)
+        scheduler.advanceUntilIdle()
+        assertEquals(before, vm.reading.value)
+    }
+
+    // ---------- sounds ----------
+
+    private fun WishViewModel.heard(): List<ZenSound> {
+        val heard = mutableListOf<ZenSound>()
+        CoroutineScope(UnconfinedTestDispatcher(scheduler)).launch { sounds.collect { heard += it } }
+        scheduler.advanceUntilIdle()
+        return heard
+    }
+
+    /** The whole rite, with one offering tapped twice and a laugh before the sak. */
+    private fun WishViewModel.wholeRite() {
+        api.wishCastResult = WishCastResult.Cast(this@WishViewModelTest.cast)
+        api.wishReadEvents = listOf(DivinationEvent.Delta(threeTasks), DivinationEvent.Done(null, null))
+        choose(WishCategory.MONEY)
+        place(tray[0])
+        place(tray[0])
+        place(tray[1])
+        skipOfferings()
+        repeat(3) { light() }
+        plant()
+        submitWish("ขอให้ได้งานใหม่", null, null)
+        repeat(2) {
+            toss()
+            touchdown()
+            onLanded()
+        }
+        receiveBlessing()
+        receiveBlessing()
+        castNow()
+        scheduler.advanceUntilIdle()
+        tossLine()
+        tossLine()
+        scheduler.advanceUntilIdle()
+        tossRemaining()
+        read()
+        scheduler.advanceUntilIdle()
+    }
+
+    @Test
+    fun theRiteSoundsAtItsMoments() {
+        val vm = paying(2, 0)
+        val heard = vm.heard()
+        vm.wholeRite()
+        assertTrue(vm.reading.value.done)
+        assertEquals(
+            listOf(
+                ZenSound.OFFERING_SET, ZenSound.OFFERING_SET, ZenSound.PUA_DROP, ZenSound.PUA_DROP,
+                ZenSound.WIND_CHIME, ZenSound.COIN_TOSS, ZenSound.WIND_CHIME,
+            ),
+            heard,
+        )
+    }
+
+    @Test
+    fun theRiteIsSilentWhenSoundIsOff() {
+        val vm = paying(2, 0, sound = false)
+        val heard = vm.heard()
+        vm.wholeRite()
+        assertTrue(vm.reading.value.done)
+        assertEquals(emptyList(), heard)
+    }
+
+    @Test
+    fun openingAReadWishAgainIsSilent() {
+        saved[7] = unpaidRow().let { it.copy(interpretation = threeTasks, wish = it.wish!!.copy(status = WishStatus.READ, readAtMillis = 4)) }
+        val vm = paying()
+        val heard = vm.heard()
+        vm.resume(7)
+        scheduler.advanceUntilIdle()
+        assertTrue(vm.reading.value.done)
+        assertEquals(emptyList(), heard)
+    }
+
+    @Test
+    fun aSoundIsNotPlayedAgainForAScreenThatComesBack() {
+        val vm = paying()
+        vm.heard()
+        vm.choose(WishCategory.MONEY)
+        vm.place(vm.tray[0])
+        assertEquals(emptyList(), vm.heard())
     }
 }

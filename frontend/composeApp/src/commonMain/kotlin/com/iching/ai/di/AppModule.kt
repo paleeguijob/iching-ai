@@ -1,5 +1,7 @@
 package com.iching.ai.di
 
+import com.iching.ai.domain.wish.WishRows
+import com.iching.ai.domain.wish.wishTasks
 import kotlinx.coroutines.flow.map
 import com.iching.ai.navigation.PuaRoute
 import com.iching.ai.domain.siamsi.PuaMode
@@ -85,9 +87,14 @@ val domainModule = module {
     factoryOf(::ObserveJournalUseCase)
     factoryOf(::GetReadingUseCase)
     factoryOf(::SaveReadingUseCase)
-    factory { DeleteReadingUseCase(get(), get<OracleApi>()::deleteReading) }
+    factory { DeleteReadingUseCase(get(), forgetWish = get<WishReminders>()::cancel, rows = get(), deleteOnServer = get<OracleApi>()::deleteReading) }
     factory { SaveOutcomeUseCase(get(), get<OracleApi>()::saveOutcome) }
-    factory { SaveWishStatusUseCase(get(), get<OracleApi>()::saveWishStatus) }
+    single { WishRows() }
+    // One for the whole app: it keeps quick changes to a wish in order.
+    single {
+        val api = get<OracleApi>()
+        SaveWishStatusUseCase(get(), get(), remind = get<WishReminders>()::schedule) { id, wish -> api.saveWishStatus(id, wish.status, wish.remindAtMillis, wish.tasksDone) }
+    }
     factory { FilterJournalUseCase() }
     factoryOf(::ObserveSettingsUseCase)
     factoryOf(::UpdateSettingsUseCase)
@@ -108,7 +115,9 @@ fun platformModule(bridges: NativeBridges): Module = module {
             journal = get(),
             settings = get(),
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
-            onJournalMerged = { get<WishReminders>().resync(get<JournalRepository>().observeAll().first()) },
+            wishRows = get(),
+            beforeJournalCleared = { get<WishReminders>().cancelAll(get<JournalRepository>().observeAll().first()) },
+            onJournalMerged = { get<WishRows>().hold { get<WishReminders>().resync(get<JournalRepository>().observeAll().first()) } },
         )
     }
     single {
@@ -123,6 +132,7 @@ fun platformModule(bridges: NativeBridges): Module = module {
             enabled = { settings.settings.first().wishRemindersEnabled },
             // Worded in the language of the moment the reminder is set.
             text = { category, months -> get<AppLanguageHolder>().strings.wish.let { it.reminderTitle to it.reminderBody(category, months) } },
+            weekText = { category, tasks -> get<AppLanguageHolder>().strings.wish.let { it.weekTitle(category) to it.weekBody(tasks) } },
             now = { Clock.System.now().toEpochMilliseconds() },
         )
     }
@@ -258,6 +268,7 @@ val presentationModule = module {
         val session = get<AppSession>()
         val journal = get<JournalRepository>()
         val getHexagram = get<GetHexagramUseCase>()
+        val saveWish = get<SaveWishStatusUseCase>()
         WishViewModel(
             api = get(),
             festival = { session.status.value.wish.festival },
@@ -271,12 +282,14 @@ val presentationModule = module {
             now = { Clock.System.now().toEpochMilliseconds() },
             hexagram = { id -> getHexagram(id) },
             load = journal::get,
+            saveStatus = { id, change -> saveWish(id, change) },
             remind = get<WishReminders>()::schedule,
             notificationsAllowed = get<AppSession>()::requestNotifications,
+            soundEnabled = get<SettingsRepository>().settings.map { it.soundEnabled },
         )
     }
     viewModelOf(::JournalViewModel)
-    viewModel { params -> JournalEntryViewModel(params.get(), get(), get(), get(), get(), get(), get(), get<AppSession>()::log, get<SaveWishStatusUseCase>(), remind = get<WishReminders>()::schedule) }
+    viewModel { params -> JournalEntryViewModel(params.get(), get(), get(), get(), get(), get(), get(), get<AppSession>()::log, get<SaveWishStatusUseCase>()) }
     viewModel { params ->
         val journal = get<JournalRepository>()
         val save = get<SaveWishStatusUseCase>()
@@ -286,12 +299,13 @@ val presentationModule = module {
             saveStatus = { id, change -> save(id, change) },
             log = get<AppSession>()::log,
             now = { Clock.System.now().toEpochMilliseconds() },
+            soundEnabled = get<SettingsRepository>().settings.map { it.soundEnabled },
         )
     }
     viewModel {
         SettingsViewModel(
             get(), get(), get(), get(), get(),
-            resyncWishReminders = { get<WishReminders>().resync(get<JournalRepository>().observeAll().first()) },
+            resyncWishReminders = { get<WishRows>().hold { get<WishReminders>().resync(get<JournalRepository>().observeAll().first()) } },
             testWishReminder = {
                 val newest = get<JournalRepository>().observeAll().first().maxByOrNull { it.createdAtMillis }
                 if (newest != null) {
@@ -299,6 +313,16 @@ val presentationModule = module {
                     get<NativeBridges>().notifications.scheduleWishReminder(
                         "debug", newest.id, Clock.System.now().toEpochMilliseconds() + 60_000,
                         wish.reminderTitle, wish.reminderBody(newest.wish?.category ?: WishCategory.WORK, 1),
+                    )
+                }
+            },
+            testWishWeek = {
+                val newest = get<JournalRepository>().observeAll().first().maxByOrNull { it.createdAtMillis }
+                if (newest != null) {
+                    val wish = get<AppLanguageHolder>().strings.wish
+                    get<NativeBridges>().notifications.scheduleWishReminder(
+                        "debug-week", newest.id, Clock.System.now().toEpochMilliseconds() + 60_000,
+                        wish.weekTitle(newest.wish?.category ?: WishCategory.WORK), wish.weekBody(wishTasks(newest)?.actions?.size ?: 3),
                     )
                 }
             },

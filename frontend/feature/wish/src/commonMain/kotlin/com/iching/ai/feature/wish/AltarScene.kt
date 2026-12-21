@@ -65,13 +65,15 @@ fun AltarScene(
         val w = maxWidth
         // A warm light behind the table, so it stands in a room rather than on the page.
         Canvas(Modifier.fillMaxSize()) {
-            drawOval(
-                Brush.radialGradient(
-                    listOf(WARM_LIGHT.copy(alpha = 0.5f), WARM_LIGHT.copy(alpha = 0f)),
-                    center = Offset(size.width / 2, size.height * 0.46f),
-                    radius = size.width * 0.55f,
-                ),
-            )
+            // Squashed to the scene's shape, so it fades to nothing at its own edge (a cut edge shows on dark pages).
+            val middle = Offset(size.width / 2, size.height / 2)
+            scale(scaleX = 1f, scaleY = size.height / size.width, pivot = middle) {
+                drawCircle(
+                    Brush.radialGradient(listOf(WARM_LIGHT.copy(alpha = 0.5f), WARM_LIGHT.copy(alpha = 0f)), center = middle, radius = size.width / 2),
+                    radius = size.width / 2,
+                    center = middle,
+                )
+            }
         }
         // One soft shadow on the floor under the four feet; the table picture carries none of its own.
         Canvas(Modifier.fillMaxSize()) {
@@ -135,7 +137,7 @@ private val CANDLELIGHT = androidx.compose.ui.graphics.Color(0xFFFFB45A)
 
 /** A picture laid on the altar at [at] (fractions of the scene's width [w]), over its soft contact shadow. */
 @Composable
-private fun Piece(path: String, at: AltarPiece, w: Dp, shadow: Boolean = true, mirror: Boolean = false) {
+internal fun Piece(path: String, at: AltarPiece, w: Dp, shadow: Boolean = true, mirror: Boolean = false) {
     if (shadow) {
         val s = at.shadow
         Canvas(Modifier.offset(w * s.left, w * s.top).width(w * s.width).height(w * s.height)) {
@@ -211,7 +213,7 @@ fun Flame(modifier: Modifier) {
  * 48 dp target read aloud as lit or not, and only the next one can be lit, so they are lit in order.
  */
 @Composable
-private fun IncenseSticks(lit: Int, onLight: ((Int) -> Unit)?, w: Dp) {
+internal fun IncenseSticks(lit: Int, onLight: ((Int) -> Unit)?, w: Dp) {
     val strings = LocalStrings.current.wish
     val t = rememberInfiniteTransition()
     val ember by t.animateFloat(0.75f, 1f, infiniteRepeatable(tween(800, easing = LinearEasing), RepeatMode.Reverse))

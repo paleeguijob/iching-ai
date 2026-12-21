@@ -40,6 +40,7 @@ import kotlinx.coroutines.flow.channelFlow
 import kotlinx.io.IOException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -223,13 +224,17 @@ class HttpOracleApi(
         return WishCastResult.Cast(WishCast(id, dto.lines.map(LineType::fromValue), dto.primaryId, dto.relatingId, dto.festivalId, dto.coins.map { toss -> toss.map(::coinFace) }))
     }
 
-    override fun readWish(readingId: String): Flow<DivinationEvent> =
-        stream("/wish/read", buildJsonObject { put("readingId", readingId) })
+    override fun readWish(readingId: String, paidOnly: Boolean): Flow<DivinationEvent> =
+        stream("/wish/read", buildJsonObject {
+            put("readingId", readingId)
+            if (paidOnly) put("paidOnly", true)
+        })
 
-    override suspend fun saveWishStatus(readingId: String, status: WishStatus, remindAtMillis: Long?) {
+    override suspend fun saveWishStatus(readingId: String, status: WishStatus, remindAtMillis: Long?, tasksDone: Set<Int>?) {
         call(HttpMethod.Post, "/readings/$readingId/outcome", buildJsonObject {
             put("wishStatus", status.wire)
             put("remindAt", remindAtMillis?.let { JsonPrimitive(it) } ?: JsonNull)
+            if (tasksDone != null) put("tasksDone", JsonArray(tasksDone.sorted().map { JsonPrimitive(it) }))
         })
     }
 

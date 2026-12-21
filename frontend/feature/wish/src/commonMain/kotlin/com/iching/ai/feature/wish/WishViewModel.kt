@@ -27,10 +27,14 @@ import com.iching.ai.domain.wish.WishCategory
 import com.iching.ai.domain.wish.WishInfo
 import com.iching.ai.domain.wish.WishPayState
 import com.iching.ai.domain.wish.WishStatus
+import com.iching.ai.domain.wish.reminderMonths
+import com.iching.ai.domain.wish.toggleTask
 import com.iching.ai.domain.wish.wire
 import com.iching.ai.domain.wish.wishPayState
 import com.iching.ai.domain.wish.wishRemindAt
+import com.iching.ai.domain.wish.wishTaskEvent
 import com.iching.ai.oracle.reportInterpretation
+import com.iching.ai.platform.ZenSound
 import com.iching.ai.session.PurchaseResult
 import com.iching.ai.domain.wish.WishRite
 import com.iching.ai.domain.wish.WishVow
@@ -38,10 +42,13 @@ import com.iching.ai.domain.wish.offeringsFor
 import kotlin.random.Random
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -70,6 +77,8 @@ data class WishReadingUi(
     val reported: Boolean = false,
     /** A reminder is set but the app may not notify: the seeker is told so in place of the confirmation. */
     val reminderBlocked: Boolean = false,
+    /** The sage's tasks the seeker has ticked, counted from 0. */
+    val tasksDone: Set<Int> = emptySet(),
 )
 
 private const val LINES = 6
@@ -97,11 +106,18 @@ class WishViewModel(
     private val hexagram: suspend (Int) -> Hexagram? = { null },
     /** Reads a wish back from the journal, for [resume]. */
     private val load: suspend (Long) -> Reading? = { null },
-    /** Sets the device's own reminder to match a saved wish. */
+    /** Changes a wish kept in the journal, on the device with its alarms and then the server; answers it as saved. */
+    private val saveStatus: suspend (Long, (WishInfo) -> WishInfo) -> Reading? = { _, _ -> null },
+    /** Sets the device's own reminder for a wish just read, before anything else may take its time. */
     private val remind: suspend (Reading) -> Unit = {},
     /** Whether notifications may show, asking the system for them first if they were never allowed. */
     private val notificationsAllowed: suspend () -> Boolean = { true },
+    soundEnabled: Flow<Boolean> = flowOf(true),
 ) : ViewModel() {
+    private val sound = WishSounds(soundEnabled.stateIn(viewModelScope, SharingStarted.Eagerly, true))
+    /** Each sound of the rite as its moment comes. */
+    val sounds: SharedFlow<ZenSound> = sound.played
+
     private val _rite = MutableStateFlow(WishRite())
     val rite: StateFlow<WishRite> = _rite.asStateFlow()
 
@@ -144,6 +160,14 @@ class WishViewModel(
     private var journal: Reading? = null
     private var paywallLogged = false
 
+    private val _journalId = MutableStateFlow<Long?>(null)
+    /** The wish's row in the journal once it is cast: what the screen opens again if the system closes the app. */
+    val journalId: StateFlow<Long?> = _journalId.asStateFlow()
+
+    private val _missing = MutableStateFlow(false)
+    /** The wish to reopen is no longer in the journal. */
+    val missing: StateFlow<Boolean> = _missing.asStateFlow()
+
     /** Kept from the rite's start, so a festival that ends mid-rite does not change the tray under the seeker. */
     private var festivalAtStart: Festival? = festival()
     val tray: List<Offering> get() = offeringsFor(festivalAtStart)
@@ -161,6 +185,7 @@ class WishViewModel(
     fun place(offering: Offering) {
         val before = _rite.value
         _rite.update { it.place(offering, tray) }
+        if (_rite.value.placed != before.placed) sound.play(ZenSound.OFFERING_SET)
         if (before.step == RiteStep.OFFERINGS && _rite.value.step == RiteStep.INCENSE) step("offerings", skipped = false)
     }
 
@@ -197,12 +222,24 @@ class WishViewModel(
         _landing.value = tossPua(random)
     }
 
+    /** The blocks hit the table, a moment before they lie still. */
+    fun touchdown() {
+        if (_landing.value != null) sound.play(ZenSound.PUA_DROP)
+    }
+
     fun onLanded() {
         val result = _landing.value ?: return
         _landing.value = null
         _rite.update { it.toss(result) }
         log("wish_pua", mapOf("result" to result.name.lowercase(), "toss" to _rite.value.tosses.size.toString()))
         if (_rite.value.step == RiteStep.ACCEPTED) step("pua", skipped = false)
+    }
+
+    /** On from the sak to the gods' yes. */
+    fun receiveBlessing() {
+        val before = _rite.value
+        _rite.update { it.receiveBlessing() }
+        if (_rite.value.blessed && !before.blessed) sound.play(ZenSound.WIND_CHIME)
     }
 
     /** The free cast, once the gods accepted the wish; a second call while it runs does nothing. */
@@ -225,7 +262,7 @@ class WishViewModel(
                     }
                     is WishCastResult.Safety -> {
                         _safety.value = res.message
-                        _rite.update { it.copy(step = RiteStep.WISH) }
+                        _rite.update { it.backToWish() }
                     }
                 }
             } catch (e: ApiException) {
@@ -239,18 +276,30 @@ class WishViewModel(
 
     private var resumed = false
 
+    /** Takes up a rite the system closed before its cast; one already under way here is left alone. */
+    fun restore(rite: WishRite) {
+        if (resumed || _rite.value.step != RiteStep.CHOOSE || rite.step == RiteStep.PAY) return
+        _rite.value = rite
+    }
+
     /**
      * Opens a wish kept in the journal where it was left: the pay card on its own cast when it was not read
-     * (the server still knows the cast for seven days), its reading when it was. Once per ViewModel.
+     * (the server still knows the cast for seven days), its reading when it was.
+     * Once per ViewModel, and never over a wish it cast itself.
      */
     fun resume(journalId: Long) {
         if (resumed) return
         resumed = true
         viewModelScope.launch {
-            val row = load(journalId) ?: return@launch
-            val wish = row.wish ?: return@launch
-            val serverId = row.serverId ?: return@launch
+            val row = load(journalId)
+            val wish = row?.wish
+            val serverId = row?.serverId
+            if (wish == null || serverId == null) {
+                _missing.value = true
+                return@launch
+            }
             journal = row
+            _journalId.value = row.id
             _rite.value = WishRite(
                 step = RiteStep.PAY,
                 category = wish.category,
@@ -262,7 +311,7 @@ class WishViewModel(
             val c = WishCast(serverId, row.lines, row.primaryId, row.relatingId, wish.festivalId)
             _toss.value = WishToss(tosses = List(LINES) { CoinToss(facesFor(c, it)) })
             if (wish.status != WishStatus.CAST) {
-                _reading.value = WishReadingUi(text = row.interpretation, done = true, reminderMonths = null)
+                _reading.value = WishReadingUi(text = row.interpretation, done = true, reminderMonths = wish.reminderMonths(row.createdAtMillis), tasksDone = wish.tasksDone)
             }
             _castHexagram.value = runCatching { hexagram(row.primaryId) }.getOrNull()
             _cast.value = c
@@ -295,7 +344,10 @@ class WishViewModel(
                 thankedAtMillis = null,
             ),
         )
-        journal = row.copy(id = save(row))
+        val id = save(row)
+        journal = row.copy(id = id)
+        resumed = true
+        _journalId.value = id
     }
 
     private suspend fun persist(change: (Reading) -> Reading) {
@@ -312,6 +364,7 @@ class WishViewModel(
         if (t.isTossing || t.done) return
         val toss = CoinToss(facesFor(c, t.tosses.size))
         _toss.value = t.copy(currentToss = toss, tossKey = t.tossKey + 1, isTossing = true)
+        sound.play(ZenSound.COIN_TOSS)
         viewModelScope.launch {
             delay(TOSS_ANIMATION_MILLIS)
             _toss.update { it.copy(tosses = it.tosses + toss, isTossing = false) }
@@ -339,8 +392,9 @@ class WishViewModel(
 
     /**
      * [quiet]: a wish reopened with too few units may already be paid for (its stream dropped, and the server kept
-     * the charge). The server is asked once, out of sight: it reads for free if so, and otherwise answers "quota"
-     * and takes nothing, so the pay card stays as it was.
+     * the charge). The server is asked once, out of sight and for paid words only: it reads if so, and otherwise
+     * answers "quota" and takes nothing, so the pay card stays. The balance may only look empty here, because the
+     * account is not heard from yet when the system reopens the app.
      */
     private fun startRead(quiet: Boolean) {
         val c = _cast.value ?: return
@@ -353,7 +407,7 @@ class WishViewModel(
         val text = StringBuilder()
         viewModelScope.launch {
             try {
-                api.readWish(c.readingId).collect { event -> onReadEvent(event, text, pay, quiet) }
+                api.readWish(c.readingId, paidOnly = quiet).collect { event -> onReadEvent(event, text, pay, quiet) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ApiException) {
@@ -361,7 +415,8 @@ class WishViewModel(
             } catch (e: Exception) {
                 if (!quiet) _reading.update { it.copy(text = "", streaming = false, failure = FailureReason.NETWORK) }
             }
-            if (_reading.value.streaming) _reading.update { it.copy(streaming = false) }
+            // A quiet ask that came to nothing leaves alone a reading the seeker has paid for meanwhile.
+            if (_reading.value.streaming && (!quiet || text.isNotEmpty())) _reading.update { it.copy(streaming = false) }
         }
     }
 
@@ -374,16 +429,18 @@ class WishViewModel(
             is DivinationEvent.Done -> {
                 updateStatus(event.status)
                 val words = text.toString().trim()
-                _reading.update { it.copy(text = words, streaming = false, done = true, shareSummary = event.shareSummary) }
                 val at = now()
                 val remindAt = wishRemindAt(at, DEFAULT_REMINDER_MONTHS)
                 persist {
                     it.copy(interpretation = words, source = InterpretationSource.AI, wish = it.wish?.copy(status = WishStatus.READ, readAtMillis = at, remindAtMillis = remindAt))
                 }
+                // Done only once kept, so a task ticked at once finds the wish read.
+                _reading.update { it.copy(text = words, streaming = false, done = true, shareSummary = event.shareSummary) }
+                sound.play(ZenSound.WIND_CHIME)
                 journal?.let { remind(it) }
                 checkNotifications(DEFAULT_REMINDER_MONTHS)
                 // The reminder starts on "๑ เดือน" (spec 4.9) whether or not the seeker touches it.
-                _cast.value?.let { c -> runCatching { api.saveWishStatus(c.readingId, WishStatus.READ, remindAt) } }
+                journal?.let { row -> saveStatus(row.id) { it } }
                 log(
                     "wish_read",
                     mapOf(
@@ -395,11 +452,12 @@ class WishViewModel(
             }
             is DivinationEvent.Limited -> {
                 updateStatus(event.status)
+                if (quiet) return
                 val failure = when (event.reason) {
                     LimitReason.QUOTA, LimitReason.AI_DISABLED -> null
                     LimitReason.RATE_LIMITED, LimitReason.FOLLOW_UP_LIMIT -> FailureReason.RATE_LIMITED
                 }
-                _reading.update { it.copy(text = "", streaming = false, failure = failure.takeUnless { quiet }) }
+                _reading.update { it.copy(text = "", streaming = false, failure = failure) }
             }
             is DivinationEvent.Failed -> _reading.update { it.copy(text = "", streaming = false, failure = event.reason.takeUnless { quiet }) }
             is DivinationEvent.Safety -> _reading.update { it.copy(text = event.message, streaming = false) }
@@ -433,17 +491,34 @@ class WishViewModel(
         }
     }
 
-    /** Sets or clears the reminder, on the server and in the journal; the device alarm follows in the screen. */
+    /** Changes the wish from the row as it stands, so a tick and a reminder never write over each other. */
+    private suspend fun changeWish(change: (WishInfo) -> WishInfo): Reading? {
+        val id = journal?.id ?: return null
+        return saveStatus(id, change)?.also { journal = it }
+    }
+
+    /** Ticks or unticks one of the sage's things to do. */
+    fun toggleTask(index: Int) {
+        if (!_reading.value.done) return
+        // Shown at once: the server may take its time to hear of it.
+        _reading.update { it.copy(tasksDone = if (index in it.tasksDone) it.tasksDone - index else it.tasksDone + index) }
+        viewModelScope.launch {
+            changeWish { it.toggleTask(index) }?.let { saved ->
+                val (name, params) = wishTaskEvent(saved, index, now())
+                log(name, params)
+            }
+        }
+    }
+
+    /** Sets or clears the reminder, on the server and in the journal, and the device's alarms with it. */
     fun setReminder(months: Int?) {
-        val c = _cast.value ?: return
+        if (_cast.value == null) return
         val from = journal?.wish?.readAtMillis ?: now()
         val at = months?.let { wishRemindAt(from, it) }
         _reading.update { it.copy(reminderMonths = months) }
         viewModelScope.launch {
             checkNotifications(months)
-            persist { it.copy(wish = it.wish?.copy(remindAtMillis = at)) }
-            journal?.let { remind(it) }
-            runCatching { api.saveWishStatus(c.readingId, WishStatus.READ, at) }
+            changeWish { it.copy(remindAtMillis = at) }
             log("wish_reminder_set", mapOf("months" to (months?.toString() ?: "none")))
         }
     }

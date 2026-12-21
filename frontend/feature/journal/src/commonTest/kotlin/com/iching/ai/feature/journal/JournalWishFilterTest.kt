@@ -7,6 +7,15 @@ import com.iching.ai.domain.model.Reading
 import com.iching.ai.domain.wish.WishCategory
 import com.iching.ai.domain.wish.WishInfo
 import com.iching.ai.domain.wish.WishStatus
+import com.iching.ai.feature.journal.WishDetailBlock.CAST
+import com.iching.ai.feature.journal.WishDetailBlock.HEAR_SAGE
+import com.iching.ai.feature.journal.WishDetailBlock.OUTCOME
+import com.iching.ai.feature.journal.WishDetailBlock.READING
+import com.iching.ai.feature.journal.WishDetailBlock.READ_AGAIN
+import com.iching.ai.feature.journal.WishDetailBlock.STATUS
+import com.iching.ai.feature.journal.WishDetailBlock.THANKS
+import com.iching.ai.feature.journal.WishDetailBlock.WAITING
+import com.iching.ai.feature.journal.WishDetailBlock.WISH
 import com.iching.ai.navigation.WishRoute
 import com.iching.ai.navigation.JournalEntryRoute
 import com.iching.ai.navigation.WishFulfilledRoute
@@ -115,5 +124,32 @@ class JournalWishFilterTest {
     @Test
     fun aWishIsFoundByItsCategory() {
         assertTrue(journalMatches(entry(wish(2)), "การงาน", com.iching.ai.domain.model.AppLanguage.TH, TH_STRINGS.common))
+    }
+
+    private val threeTasks =
+        "[ทางของคำขอ] มีทาง [จังหวะเวลา] รอ [สิ่งที่ควรทำ] ๑ เขียน ๒ คุย ๓ ช่วย [สิ่งที่ต้องระวัง] ใจร้อน [อ้างอิง] กวาที่ ๑"
+
+    @Test
+    fun aWaitingRowSaysHowManyTasksWereStarted() {
+        fun label(done: Set<Int>, remindAt: Long? = null): String {
+            val r = wish(2, remindAt = remindAt).copy(interpretation = threeTasks)
+            return wishStatusLabel(entry(r.copy(wish = r.wish!!.copy(tasksDone = done))), now = 2 * DAY, TH_STRINGS.wish)
+        }
+        assertEquals("รอสมหวัง · ลงมือแล้ว ๑ จาก ๓", label(setOf(0)))
+        assertEquals("รอสมหวัง", label(emptySet()))
+        assertEquals(TH_STRINGS.wish.statusAsk, label(setOf(0), remindAt = DAY))
+    }
+
+    @Test
+    fun thePageFollowsTheWish() {
+        fun blocks(status: WishStatus, remindAt: Long? = null) = wishDetailBlocks(wish(2, status, remindAt = remindAt).wish!!, now = 5 * DAY)
+        val waiting = listOf(WISH, WAITING, CAST, READ_AGAIN, OUTCOME)
+        assertEquals(waiting, blocks(WishStatus.READ))
+        assertEquals(waiting, blocks(WishStatus.READ, remindAt = 6 * DAY))
+        assertEquals(listOf(WISH, OUTCOME, WAITING, CAST, READ_AGAIN), blocks(WishStatus.READ, remindAt = 5 * DAY))
+        assertEquals(listOf(WISH, STATUS, CAST, HEAR_SAGE), blocks(WishStatus.CAST))
+        assertEquals(listOf(WISH, STATUS, CAST, READING, THANKS), blocks(WishStatus.FULFILLED))
+        assertEquals(listOf(WISH, STATUS, CAST, READING), blocks(WishStatus.THANKED))
+        assertEquals(listOf(WISH, STATUS, CAST, READING), blocks(WishStatus.WITHDRAWN))
     }
 }

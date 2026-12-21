@@ -2,6 +2,7 @@ package com.iching.ai.data
 
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteStatement
+import com.iching.ai.data.journal.MIGRATION_10_11
 import com.iching.ai.data.journal.MIGRATION_4_5
 import com.iching.ai.data.journal.MIGRATION_5_6
 import com.iching.ai.data.journal.MIGRATION_6_7
@@ -127,5 +128,13 @@ class JournalMigrationTest {
         MIGRATION_9_10.migrate(connection)
         assertEquals(9 to 10, MIGRATION_9_10.startVersion to MIGRATION_9_10.endVersion)
         assertEquals(listOf("ALTER TABLE readings ADD COLUMN puaMode TEXT"), connection.executed)
+    }
+
+    @Test
+    fun migration10To11AddsTheTickedTasks() {
+        val connection = RecordingConnection()
+        MIGRATION_10_11.migrate(connection)
+        assertEquals(10 to 11, MIGRATION_10_11.startVersion to MIGRATION_10_11.endVersion)
+        assertEquals(listOf("ALTER TABLE readings ADD COLUMN wishTasksDone TEXT"), connection.executed)
     }
 }

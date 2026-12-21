@@ -1,5 +1,10 @@
 package com.iching.ai.domain.wish
 
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+
 private const val DAY_MILLIS = 86_400_000L
 
 /** A month as the reminders count it. */
@@ -37,26 +42,55 @@ fun WishInfo.thanked(now: Long) =
     copy(status = WishStatus.THANKED, thankedAtMillis = now, fulfilledAtMillis = fulfilledAtMillis ?: now, remindAtMillis = null)
 
 /**
- * Changes a wish's state from the journal or screen 11: on the device first, from the row as stored, then on the
- * server. Offline, the device keeps the change and the server copy catches up the next time it is changed.
+ * Held while a wish's row and its alarms change together, so a wish deleted or wiped meanwhile neither comes back nor
+ * speaks up later. One instance serves the whole app. What it runs is finished even if its page closes.
+ */
+class WishRows {
+    private val lock = Mutex()
+
+    suspend fun <T> hold(block: suspend () -> T): T = withContext(NonCancellable) { lock.withLock { block() } }
+}
+
+/**
+ * Changes a wish's state from the journal or screen 11: on the device first, from the row as stored and with its
+ * alarms, then on the server. Offline, the device keeps the change and the server copy catches up the next time it is
+ * changed. Leaving the page stops none of it. One instance serves the whole app, so quick changes never write over
+ * each other and the server hears the last one last.
  */
 class SaveWishStatusUseCase(
     private val journal: com.iching.ai.domain.repository.JournalRepository,
-    private val saveOnServer: suspend (String, WishStatus, Long?) -> Unit,
+    private val rows: WishRows = WishRows(),
+    /** Sets the device's alarms to match the changed wish. */
+    private val remind: suspend (com.iching.ai.domain.model.Reading) -> Unit = {},
+    private val saveOnServer: suspend (String, WishInfo) -> Unit,
 ) {
-    suspend operator fun invoke(id: Long, change: (WishInfo) -> WishInfo): com.iching.ai.domain.model.Reading? {
+    private val toServer = Mutex()
+
+    suspend operator fun invoke(id: Long, change: (WishInfo) -> WishInfo): com.iching.ai.domain.model.Reading? =
+        withContext(NonCancellable) {
+            val next = rows.hold { saveOnDevice(id, change) }
+            next?.serverId?.let { send(id, it) }
+            next
+        }
+
+    private suspend fun saveOnDevice(id: Long, change: (WishInfo) -> WishInfo): com.iching.ai.domain.model.Reading? {
         val stored = journal.get(id) ?: return null
         val wish = stored.wish ?: return null
         val next = stored.copy(wish = change(wish))
         journal.save(next)
-        val serverId = next.serverId ?: return next
-        try {
-            saveOnServer(serverId, next.wish!!.status, next.wish.remindAtMillis)
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            // Kept on the device; see above.
-        }
+        remind(next)
         return next
+    }
+
+    private suspend fun send(id: Long, serverId: String) = try {
+        toServer.withLock {
+            // As it stands now: another change may have come while this one waited its turn.
+            journal.get(id)?.wish?.let { saveOnServer(serverId, it) }
+            Unit
+        }
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        // Kept on the device; see above.
     }
 }

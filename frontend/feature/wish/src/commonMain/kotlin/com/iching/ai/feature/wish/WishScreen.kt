@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -37,6 +38,8 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -52,6 +55,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -68,9 +72,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.iching.ai.domain.wish.toSaved
+import com.iching.ai.domain.wish.wishRiteFromSaved
 import com.iching.ai.ui.components.ZenDialog
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -85,6 +92,7 @@ import com.iching.ai.domain.wish.WishCast
 import com.iching.ai.domain.wish.WishCategory
 import com.iching.ai.domain.wish.WishRite
 import com.iching.ai.domain.wish.WishVow
+import com.iching.ai.domain.wish.page
 import com.iching.ai.oracle.PuaBlocks
 import com.iching.ai.platform.rememberHaptics
 import com.iching.ai.ui.components.ArtPaths
@@ -133,16 +141,27 @@ fun WishScreen(
     journalId: Long? = null,
 ) {
     val strings = LocalStrings.current.wish
-    LaunchedEffect(journalId) { journalId?.let(viewModel::resume) }
+    // What the system gives back when it closed the app behind the rite: the steps so far, or the row of a wish cast.
+    var savedRite by rememberSaveable { mutableStateOf<ArrayList<String>?>(null) }
+    var savedId by rememberSaveable { mutableStateOf(journalId) }
+    // Before the rite is first read, so the page never opens on a step the seeker is not at.
+    remember(viewModel) {
+        val id = savedId
+        if (id != null) viewModel.resume(id) else savedRite?.let(::wishRiteFromSaved)?.let(viewModel::restore)
+        viewModel
+    }
     val rite by viewModel.rite.collectAsStateWithLifecycle()
+    val castId by viewModel.journalId.collectAsStateWithLifecycle()
+    val missing by viewModel.missing.collectAsStateWithLifecycle()
+    LaunchedEffect(rite) { savedRite = ArrayList(rite.toSaved()) }
+    LaunchedEffect(castId) { castId?.let { savedId = it } }
+    LaunchedEffect(missing) { if (missing) onBack() }
+    PlaySounds(viewModel.sounds)
     val cast by viewModel.cast.collectAsStateWithLifecycle()
     val pay by viewModel.payState.collectAsStateWithLifecycle()
-    // The moon blocks' sak stays on screen until the seeker goes on to the gods' yes.
-    var blessed by rememberSaveable { mutableStateOf(false) }
-    val page = when {
-        rite.step == RiteStep.ACCEPTED && !blessed -> RiteStep.PUA
-        else -> rite.step
-    }
+    val reading by viewModel.reading.collectAsStateWithLifecycle()
+    var sharing by rememberSaveable { mutableStateOf(false) }
+    val page = rite.page
     // Until the cast is made nothing of the rite is kept, so back asks before it drops the offerings, incense and wish.
     var confirmLeave by rememberSaveable { mutableStateOf(false) }
     val underWay = rite.step != RiteStep.CHOOSE && rite.step != RiteStep.PAY
@@ -171,6 +190,11 @@ fun WishScreen(
             Box(Modifier.fillMaxWidth()) {
                 WarmTopBar(strings.title, onBack = requestBack, modifier = Modifier.padding(horizontal = ZenSpacing.screen), trailing = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        // Once the sage is heard the rite is over: no smoke and no count, only the card to share.
+                        if (page == RiteStep.PAY && (reading.streaming || reading.done)) {
+                            if (reading.done) ZenTextButton(strings.share, onClick = { sharing = true })
+                            return@Row
+                        }
                         // From the wish on, a little smoke rises beside the count: the seeker is still before the altar.
                         if (page >= RiteStep.WISH) {
                             IncenseSmoke(
@@ -185,15 +209,17 @@ fun WishScreen(
                 })
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
+                // A wish from the journal takes a moment to be read: an empty page, not the first step of a new rite.
+                if (savedId != null && rite.step == RiteStep.CHOOSE) return@Box
                 AnimatedContent(page, transitionSpec = { fadeIn(tween(400)) togetherWith fadeOut(tween(250)) }) { step ->
                     when (step) {
                         RiteStep.CHOOSE -> ChooseStep(units, pay, onStart = viewModel::choose)
                         RiteStep.OFFERINGS -> OfferingsStep(rite, viewModel.tray, festival, onPlace = viewModel::place, onSkip = viewModel::skipOfferings)
                         RiteStep.INCENSE -> IncenseStep(rite, onLight = { viewModel.light() }, onPlant = viewModel::plant)
                         RiteStep.WISH -> WishStep(viewModel, rite)
-                        RiteStep.PUA -> PuaStep(viewModel, rite, onGoOn = { blessed = true })
+                        RiteStep.PUA -> PuaStep(viewModel, rite, onGoOn = viewModel::receiveBlessing)
                         RiteStep.ACCEPTED, RiteStep.CAST -> AcceptedStep(viewModel, rite)
-                        RiteStep.PAY -> cast?.let { WishCastStep(viewModel, it, units, onPremium = onPremium, onKeep = onKeep) }
+                        RiteStep.PAY -> cast?.let { WishCastStep(viewModel, it, units, sharing, onShareDone = { sharing = false }, onPremium = onPremium, onKeep = onKeep) }
                     }
                 }
             }
@@ -201,9 +227,12 @@ fun WishScreen(
     }
 }
 
-/** The scrolling body of a step, with its buttons kept at the foot above the keyboard. */
+/**
+ * The scrolling body of a step, with its buttons kept at the foot above the keyboard. The body is told how much height
+ * it has before it must scroll.
+ */
 @Composable
-internal fun StepPage(foot: @Composable ColumnScope.() -> Unit, body: @Composable ColumnScope.() -> Unit) {
+internal fun StepPage(foot: @Composable ColumnScope.() -> Unit, body: @Composable ColumnScope.(room: Dp) -> Unit) {
     Column(Modifier.fillMaxSize()) {
         // The body is at least as tall as the room it has, so a step can put weighted spacers round its centrepiece
         // (they share the spare room, and shrink to nothing once the page has to scroll).
@@ -212,8 +241,7 @@ internal fun StepPage(foot: @Composable ColumnScope.() -> Unit, body: @Composabl
             Column(
                 Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = room)
                     .padding(horizontal = ZenSpacing.screen).padding(top = ZenSpacing.sm, bottom = ZenSpacing.md),
-                content = body,
-            )
+            ) { body(room - ZenSpacing.sm - ZenSpacing.md) }
         }
         Column(
             Modifier.fillMaxWidth()
@@ -234,16 +262,16 @@ internal fun Heading(title: String, body: String? = null) {
     }
 }
 
-/** The seeker's wish as a short quote, or the silent wish's name; two lines at most. */
+/** The seeker's wish as a short quote, or the silent wish's name, cut short at [maxLines]. */
 @Composable
-internal fun WishQuote(wish: String) {
+internal fun WishQuote(wish: String, maxLines: Int = 2) {
     val strings = LocalStrings.current.wish
     Text(
         if (wish.isBlank()) strings.silentWishTitle else "“$wish”",
         style = MaterialTheme.typography.bodyLarge,
         fontStyle = FontStyle.Italic,
         color = ZenColors.InkBlack,
-        maxLines = 2,
+        maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier.fillMaxWidth(),
     )
@@ -283,51 +311,56 @@ private fun ChooseStep(units: Int, pay: WishPayState, onStart: (WishCategory) ->
 
 // ---------- screen 3 ----------
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun OfferingsStep(rite: WishRite, tray: List<Offering>, festival: Festival?, onPlace: (Offering) -> Unit, onSkip: () -> Unit) {
     val strings = LocalStrings.current.wish
-    val haptics = rememberHaptics()
+    val rows = tray.chunked(if (tray.size > 4) 3 else 4)
     StepPage(foot = {
         ZenSecondaryButton(strings.skipOfferings, onClick = onSkip, modifier = Modifier.fillMaxWidth())
-    }) {
-        Heading(strings.offeringsTitle, strings.offeringsBody)
-        Spacer(Modifier.weight(1f))
-        AltarScene(rite.placed, incenseLit = 0, modifier = Modifier.padding(vertical = ZenSpacing.md))
-        if (festival != null && tray.size > 4) {
-            Text(
-                strings.festivalOfferings(festival.nameTh),
-                style = MaterialTheme.typography.labelSmall,
-                color = ZenColors.CinnabarRed,
-                modifier = Modifier.padding(bottom = ZenSpacing.xs),
-            )
-        }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(ZenSpacing.sm), verticalArrangement = Arrangement.spacedBy(ZenSpacing.sm)) {
-            tray.forEach { o ->
-                val placed = o in rite.placed
-                Column(
-                    Modifier
-                        .width(76.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .semantics(mergeDescendants = true) {
-                            contentDescription = strings.offeringState(o, placed)
-                            role = Role.Button
-                        }
-                        .clickable(enabled = !placed) {
-                            haptics.tick()
-                            onPlace(o)
-                        }
-                        .padding(ZenSpacing.xs),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Box(Modifier.size(56.dp)) {
-                        if (!placed) Illustration(ArtPaths.offering(o), contentDescription = null, modifier = Modifier.fillMaxSize()) {}
+    }) { room ->
+        FittedAltar(
+            room = room,
+            trayRows = rows.size,
+            heading = { Column { Heading(strings.offeringsTitle, strings.offeringsBody) } },
+            altar = { AltarScene(rite.placed, incenseLit = 0) },
+            tray = {
+                Column(verticalArrangement = Arrangement.spacedBy(TRAY_GAP)) {
+                    if (festival != null && tray.size > 4) {
+                        Text(strings.festivalOfferings(festival.nameTh), style = MaterialTheme.typography.labelSmall, color = ZenColors.CinnabarRed)
                     }
-                    Text(strings.offering(o), style = MaterialTheme.typography.labelSmall, color = if (placed) ZenColors.InkFaint else ZenColors.InkSoft)
+                    rows.forEach { row ->
+                        Row(Modifier.fillMaxWidth().weight(1f)) {
+                            row.forEach { o -> TrayOffering(o, placed = o in rite.placed, onPlace = { onPlace(o) }, modifier = Modifier.weight(1f).fillMaxHeight()) }
+                        }
+                    }
                 }
+            },
+        )
+    }
+}
+
+/** One offering on the tray: its picture takes the height left over its name, and is gone once it is on the altar. */
+@Composable
+private fun TrayOffering(o: Offering, placed: Boolean, onPlace: () -> Unit, modifier: Modifier) {
+    val strings = LocalStrings.current.wish
+    val haptics = rememberHaptics()
+    Column(
+        modifier
+            .clip(RoundedCornerShape(12.dp))
+            .semantics(mergeDescendants = true) {
+                contentDescription = strings.offeringState(o, placed)
+                role = Role.Button
             }
+            .clickable(enabled = !placed) {
+                haptics.tick()
+                onPlace()
+            },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.weight(1f).heightIn(min = TRAY_PICTURE_MIN).fillMaxWidth()) {
+            if (!placed) Illustration(ArtPaths.offering(o), contentDescription = null, modifier = Modifier.matchParentSize()) {}
         }
-        Spacer(Modifier.weight(1f))
+        Text(strings.offering(o), style = MaterialTheme.typography.labelSmall, color = if (placed) ZenColors.InkFaint else ZenColors.InkSoft)
     }
 }
 
@@ -373,6 +406,7 @@ private fun WishStep(viewModel: WishViewModel, rite: WishRite) {
     val strings = LocalStrings.current.wish
     val safety by viewModel.safety.collectAsStateWithLifecycle()
     val focus = LocalFocusManager.current
+    val ownVow = remember { BringIntoViewRequester() }
     var text by rememberSaveable { mutableStateOf(rite.wish) }
     var vowWire by rememberSaveable { mutableStateOf(rite.vow?.wire) }
     var vowText by rememberSaveable { mutableStateOf(rite.vowText.orEmpty()) }
@@ -382,6 +416,7 @@ private fun WishStep(viewModel: WishViewModel, rite: WishRite) {
         viewModel.submitWish(words, vow, vowText)
     }
     StepPage(foot = {
+        ZenTextButton(strings.silentWish, onClick = { submit("") }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp))
         ZenPrimaryButton(strings.offerWish, onClick = { submit(text) }, enabled = text.isNotBlank(), modifier = Modifier.fillMaxWidth())
     }) {
         Heading(strings.wishTitle, strings.wishBody)
@@ -406,7 +441,12 @@ private fun WishStep(viewModel: WishViewModel, rite: WishRite) {
                 ZenChip(strings.vow(v), selected = v == vow, onClick = { vowWire = if (v == vow) null else v.wire }, role = Role.Checkbox)
             }
         }
-        if (vow == WishVow.OTHER) {
+        if (vow == WishVow.OTHER) Column(Modifier.bringIntoViewRequester(ownVow)) {
+            // It opens at the foot of the page, often out of sight.
+            LaunchedEffect(Unit) {
+                withFrameNanos { }
+                ownVow.bringIntoView()
+            }
             Spacer(Modifier.height(ZenSpacing.sm))
             ZenCard(contentPadding = androidx.compose.foundation.layout.PaddingValues(4.dp)) {
                 TextField(
@@ -424,10 +464,10 @@ private fun WishStep(viewModel: WishViewModel, rite: WishRite) {
                     ),
                 )
             }
+            if (vowText.isBlank()) {
+                Text(strings.vowBlankNote, style = MaterialTheme.typography.bodySmall, color = ZenColors.InkFaint, modifier = Modifier.padding(top = ZenSpacing.xs))
+            }
         }
-        Spacer(Modifier.height(ZenSpacing.lg))
-        Text(strings.or, style = MaterialTheme.typography.bodySmall, color = ZenColors.InkFaint, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-        ZenTextButton("${strings.silentWish} · ${strings.silentWishNote}", onClick = { submit("") }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp))
     }
 }
 
@@ -462,6 +502,8 @@ private fun PuaStep(viewModel: WishViewModel, rite: WishRite, onGoOn: () -> Unit
                 onToss = if (down && rite.step == RiteStep.PUA) viewModel::toss else null,
                 landed = down,
                 onLanded = viewModel::onLanded,
+                onTouchdown = viewModel::touchdown,
+                describe = strings::puaTerm,
                 throwHeight = 0.34f,
                 modifier = Modifier.padding(vertical = ZenSpacing.md),
             )
@@ -477,6 +519,8 @@ private fun PuaStep(viewModel: WishViewModel, rite: WishRite, onGoOn: () -> Unit
                 )
                 Spacer(Modifier.height(ZenSpacing.xs))
                 Text(strings.puaMeaning(shown), style = MaterialTheme.typography.bodyMedium, color = ZenColors.InkSoft)
+                Spacer(Modifier.height(ZenSpacing.sm))
+                Text(strings.puaTerm(shown), style = MaterialTheme.typography.bodySmall, color = ZenColors.InkFaint)
             }
         }
     }

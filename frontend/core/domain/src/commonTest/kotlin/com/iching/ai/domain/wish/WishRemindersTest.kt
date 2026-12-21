@@ -28,6 +28,11 @@ private fun wishRow(id: Long, status: WishStatus, remindAt: Long?, readAt: Long?
     wish = WishInfo(WishCategory.WORK, null, null, 1, null, status, remindAt, readAt, null, null),
 )
 
+/** A wish read with its three things to do. */
+private fun taskRow(id: Long) = wishRow(id, WishStatus.READ, remindAt = 30 * DAY).copy(
+    interpretation = "[ทางของคำขอ] มีทาง [จังหวะเวลา] รอ [สิ่งที่ควรทำ] ๑ เขียน ๒ คุย ๓ ช่วย [สิ่งที่ต้องระวัง] ใจร้อน [อ้างอิง] กวาที่ ๑",
+)
+
 class WishRemindersTest {
     private val alarms = FakeAlarms()
     private var enabled = true
@@ -36,6 +41,7 @@ class WishRemindersTest {
         alarms,
         enabled = { enabled },
         text = { category, months -> texts += category to months; "คำขอของท่าน" to "BODY $months" },
+        weekText = { category, tasks -> "WEEK $category" to "TASKS $tasks" },
         now = { now },
     )
 
@@ -68,7 +74,7 @@ class WishRemindersTest {
         enabled = false
         reminders().schedule(wishRow(4, WishStatus.READ, remindAt = 30 * DAY))
         assertTrue(alarms.scheduled.isEmpty())
-        assertEquals(listOf("w4"), alarms.cancelled)
+        assertEquals(listOf("w4", "w4-week"), alarms.cancelled)
     }
 
     @Test
@@ -79,7 +85,7 @@ class WishRemindersTest {
         r.schedule(wishRow(3, WishStatus.READ, remindAt = 30 * DAY))
         r.schedule(wishRow(5, WishStatus.READ, remindAt = null))
         assertTrue(alarms.scheduled.isEmpty())
-        assertEquals(listOf("w1", "w2", "w3", "w5"), alarms.cancelled)
+        assertEquals(listOf("w1", "w2", "w3", "w5"), alarms.cancelled.filterNot { it.endsWith("-week") })
     }
 
     @Test
@@ -94,5 +100,47 @@ class WishRemindersTest {
         )
         reminders(now = 20 * DAY).resync(all)
         assertEquals(listOf("w1"), alarms.scheduled.map { it[0] })
+    }
+
+    @Test
+    fun theSeventhDayAtNineInThailand() = assertEquals(
+        Instant.parse("2027-02-04T02:00:00Z").toEpochMilliseconds(),
+        wishWeekAt(Instant.parse("2027-01-28T15:00:00Z").toEpochMilliseconds()),
+    )
+
+    @Test
+    fun aReadWishGetsBothReminders() = runTest {
+        reminders().schedule(taskRow(4))
+        assertEquals(listOf("w4", "w4-week"), alarms.scheduled.map { it[0] })
+        assertEquals(listOf<Any>("w4-week", 4L, wishWeekAt(0), "WEEK WORK", "TASKS 3"), alarms.scheduled[1])
+    }
+
+    @Test
+    fun theWeekNudgeNeedsEveryCondition() = runTest {
+        val w = taskRow(4).wish!!
+        val none = listOf(
+            taskRow(4).copy(wish = w.copy(remindAtMillis = null)),
+            taskRow(4).copy(wish = w.copy(tasksDone = setOf(0, 1, 2))),
+            taskRow(4).copy(wish = w.copy(status = WishStatus.FULFILLED)),
+            taskRow(4).copy(wish = w.copy(readAtMillis = null)),
+            taskRow(4).copy(interpretation = "ไม่มีป้าย"),
+        )
+        none.forEach { reminders().schedule(it) }
+        reminders(now = wishWeekAt(0)).schedule(taskRow(4))
+        enabled = false
+        reminders().schedule(taskRow(4))
+        assertTrue(alarms.scheduled.none { it[0] == "w4-week" })
+        assertEquals(none.size + 2, alarms.cancelled.count { it == "w4-week" })
+    }
+
+    @Test
+    fun notYetDoesNotMoveTheWeekNudge() =
+        assertEquals(wishWeekAt(0), wishWeekNudge(taskRow(4).let { it.copy(wish = it.wish!!.notYet(20 * DAY)) }))
+
+    @Test
+    fun aForgottenWishLosesBothReminders() = runTest {
+        reminders().cancel("w4")
+        reminders().cancelAll(listOf(taskRow(5), wishRow(6, WishStatus.READ, null).copy(wish = null), taskRow(7).copy(serverId = null)))
+        assertEquals(listOf("w4", "w4-week", "w5", "w5-week"), alarms.cancelled)
     }
 }

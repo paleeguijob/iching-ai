@@ -5,6 +5,10 @@ import com.iching.ai.domain.wish.WishBadge
 import com.iching.ai.domain.wish.daysBetween
 import com.iching.ai.domain.wish.fulfilled
 import com.iching.ai.domain.wish.notYet
+import com.iching.ai.domain.wish.toggleTask
+import com.iching.ai.domain.wish.wishDay
+import com.iching.ai.domain.wish.wishTaskEvent
+import com.iching.ai.domain.wish.wishTasks
 import com.iching.ai.domain.wish.withdrawn
 import com.iching.ai.domain.wish.WishInfo
 import com.iching.ai.domain.wish.WishStatus
@@ -58,6 +62,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
 
@@ -225,7 +230,10 @@ fun wishStatusLabel(entry: JournalEntry, now: Long, strings: WishStrings): Strin
     val wish = entry.wish ?: return ""
     return when (wishBadge(wish, now)) {
         WishBadge.UNPAID -> if (wishReadExpired(entry.reading.createdAtMillis, now)) strings.statusExpired else strings.statusUnpaid
-        WishBadge.WAITING -> strings.statusWaiting
+        WishBadge.WAITING -> {
+            val tasks = wishTasks(entry.reading)
+            if (tasks == null || tasks.count == 0) strings.statusWaiting else "${strings.statusWaiting} · ${strings.waitingProgress(tasks.count, tasks.actions.size)}"
+        }
         WishBadge.ASK -> if (wish.status == WishStatus.FULFILLED) strings.statusFulfilled else strings.statusAsk
         WishBadge.THANKED -> strings.statusThanked
         WishBadge.WITHDRAWN -> strings.statusWithdrawn
@@ -383,11 +391,13 @@ class JournalEntryViewModel(
     private val log: (String, Map<String, String>) -> Unit = { _, _ -> },
     private val saveWishStatus: SaveWishStatusUseCase? = null,
     private val now: () -> Long = { Clock.System.now().toEpochMilliseconds() },
-    /** Sets or clears the device's reminder to match a wish just changed. */
-    private val remind: suspend (Reading) -> Unit = {},
 ) : ViewModel() {
     private val _entry = MutableStateFlow<JournalEntry?>(null)
     val entry: StateFlow<JournalEntry?> = _entry.asStateFlow()
+
+    private val _missing = MutableStateFlow(false)
+    /** The reading is no longer in the journal (deleted, or another account's): its page has nothing to show. */
+    val missing: StateFlow<Boolean> = _missing.asStateFlow()
 
     /** "ยังไม่สมหวัง" was just tapped: the page says when it will ask again. */
     private val _snoozed = MutableStateFlow(false)
@@ -401,8 +411,8 @@ class JournalEntryViewModel(
         val at = now()
         viewModelScope.launch {
             val saved = save(current.reading.id) { change(it, at) } ?: return@launch
-            remind(saved)
-            _entry.value = current.copy(reading = current.reading.copy(wish = saved.wish))
+            // The server may have taken its time: tasks ticked meanwhile are on the page already and stay.
+            _entry.update { e -> e?.copy(reading = e.reading.copy(wish = saved.wish?.copy(tasksDone = e.wish?.tasksDone.orEmpty()))) }
             log("wish_outcome", mapOf("outcome" to outcome, "days" to daysBetween(current.reading.createdAtMillis, at).toString()))
             then()
         }
@@ -415,12 +425,41 @@ class JournalEntryViewModel(
 
     fun wishWithdrawn() = changeWish("withdrawn", { w, _ -> w.withdrawn() })
 
+    /** Ticks or unticks one of the sage's things to do, shown at once and then saved. */
+    fun toggleTask(index: Int) {
+        val current = _entry.value ?: return
+        val save = saveWishStatus ?: return
+        val wish = current.wish ?: return
+        if (wish.status != WishStatus.READ) return
+        _entry.value = current.copy(reading = current.reading.copy(wish = wish.toggleTask(index)))
+        viewModelScope.launch {
+            val saved = save(current.reading.id) { it.toggleTask(index) } ?: return@launch
+            val (name, params) = wishTaskEvent(saved, index, now())
+            log(name, params)
+        }
+    }
+
+    private var waitingLogged = false
+
+    /** Counted once per page: the seeker came back while the wish waits. */
+    private fun logWaiting(reading: Reading) {
+        val wish = reading.wish ?: return
+        if (waitingLogged || wish.status != WishStatus.READ) return
+        waitingLogged = true
+        log("wish_waiting_open", mapOf("days" to wishDay(wish.readAtMillis ?: reading.createdAtMillis, now()).toString(), "count" to (wishTasks(reading)?.count ?: 0).toString()))
+    }
+
     /** Reads the entry from the device; called each time its page comes into view. */
     fun load() {
         viewModelScope.launch {
-            val reading = getReading(id, languageHolder.language.value) ?: return@launch
+            val reading = getReading(id, languageHolder.language.value)
+            if (reading == null) {
+                _missing.value = true
+                return@launch
+            }
             val byId = getHexagrams().associateBy { it.id }
             _entry.value = journalEntry(reading, byId, setsFor(listOf(reading), siamsiSets), languageHolder.strings.journal, languageHolder.strings.common)
+            logWaiting(reading)
         }
     }
 
