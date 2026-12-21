@@ -21,7 +21,9 @@ actual fun SystemBarsEffect(darkIcons: Boolean) {
         } else {
             UIUserInterfaceStyle.UIUserInterfaceStyleDark
         }
-        UIApplication.sharedApplication.connectedScenes.forEach { scene ->
+        // Null where no app is running, as in the iOS UI tests, though its Kotlin type says otherwise.
+        val app: UIApplication? = UIApplication.sharedApplication
+        app?.connectedScenes?.forEach { scene ->
             (scene as? UIWindowScene)?.windows?.forEach { window ->
                 (window as? UIWindow)?.overrideUserInterfaceStyle = style
             }
